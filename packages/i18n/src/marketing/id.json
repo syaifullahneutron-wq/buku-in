@@ -1,0 +1,847 @@
+{
+	"meta": {
+		"titleTemplate": "%s | TurboJet",
+		"defaultTitle": "TurboJet",
+		"homeTitle": "Judul singkat yang menjelaskan manfaat produk Anda",
+		"homeDescription": "Satu atau dua kalimat yang menyebut pengguna, masalahnya, dan bagaimana produk Anda menyelesaikannya.",
+		"privacyTitle": "Kebijakan Privasi",
+		"privacyDescription": "Kebijakan Privasi",
+		"termsTitle": "Syarat Layanan",
+		"termsDescription": "Syarat Layanan",
+		"licenseTitle": "Lisensi",
+		"licenseDescription": "Lisensi"
+	},
+	"nav": {
+		"brand": "TurboJet",
+		"features": "Fitur",
+		"pricing": "Harga",
+		"socialProof": "Bukti sosial",
+		"faq": "FAQ",
+		"signIn": "Masuk",
+		"getStarted": "Mulai",
+		"docs": "Docs",
+		"menu": "Menu navigasi",
+		"localeEn": "EN",
+		"localeId": "ID"
+	},
+	"footer": {
+		"tagline": "Janji produk dalam satu baris. Ganti ini dengan positioning Anda.",
+		"product": "Produk",
+		"legal": "Legal",
+		"privacy": "Kebijakan Privasi",
+		"terms": "Syarat Layanan",
+		"license": "Lisensi",
+		"docs": "Dokumentasi",
+		"copyright": "© {year} TurboJet. Hak cipta dilindungi. Dibangun dengan ☕️ oleh",
+		"builtWith": "Dibangun dengan"
+	},
+	"hero": {
+		"badge": "Lencana singkat yang menyebut kategori atau penawaran",
+		"title": "Judul singkat<line></line>yang menjelaskan <highlight>manfaat</highlight> produk Anda.",
+		"description": "Satu atau dua kalimat yang menyebut pengguna, masalahnya, dan bagaimana produk Anda menyelesaikannya.",
+		"startNow": "Aksi utama",
+		"learnMore": "Aksi sekunder",
+		"trustedBy": "Baris bukti sosial — mis. Dipercaya 100+ tim"
+	},
+	"preview": {
+		"url": "app.yoursaas.com/dashboard",
+		"overview": "Ringkasan",
+		"analytics": "Analitik",
+		"customers": "Pelanggan",
+		"billing": "Tagihan",
+		"settings": "Pengaturan",
+		"mrr": "MRR",
+		"users": "Pengguna",
+		"churn": "Churn"
+	},
+	"carousel": {
+		"label": "Logo tools, pelanggan, atau mitra",
+		"title": "Ganti logo ini dengan stack, pelanggan, atau mitra Anda"
+	},
+	"demo": {
+		"title": "Tampilkan produk beraksi",
+		"titleHighlight": "dengan screenshot atau demo",
+		"description": "Ganti pratinjau ini dengan screenshot, video, atau demo interaktif produk Anda."
+	},
+	"pain": {
+		"title": "Sebutkan masalah",
+		"titleHighlight": "yang sudah dirasakan pelanggan",
+		"description": "Tiga pain point spesifik — bukan fitur. Edit di file i18n marketing.",
+		"items": {
+			"0": {
+				"title": "Pain point yang benar-benar dimiliki pelanggan",
+				"description": "Satu kalimat yang menjelaskan biaya jika masalah ini tidak diselesaikan."
+			},
+			"1": {
+				"title": "Frustrasi kedua yang akan mereka kenali",
+				"description": "Apa yang mereka coba hari ini, dan mengapa masih kurang."
+			},
+			"2": {
+				"title": "Konsekuensi jika tidak ada yang berubah",
+				"description": "Waktu, uang, atau risiko yang terus mereka tanggung."
+			}
+		}
+	},
+	"socialProof": {
+		"title": "Bukti bahwa manfaatnya",
+		"titleHighlight": "nyata",
+		"description": "Ganti ini dengan kutipan, logo, atau metrik nyata dari pelanggan.",
+		"items": {
+			"0": {
+				"name": "Nama pelanggan",
+				"role": "Peran di Perusahaan",
+				"content": "Kutipan yang menjelaskan hasil yang mereka dapatkan dari produk Anda."
+			},
+			"1": {
+				"name": "Nama pelanggan",
+				"role": "Peran di Perusahaan",
+				"content": "Kutipan kedua tentang masalah yang Anda selesaikan untuk mereka."
+			},
+			"2": {
+				"name": "Nama pelanggan",
+				"role": "Peran di Perusahaan",
+				"content": "Kutipan ketiga yang mengulang manfaat dengan kata-kata mereka."
+			}
+		}
+	},
+	"cta": {
+		"title": "Judul yang mengulang manfaat",
+		"text": "Subjudul yang mengulang solusi untuk pain point.",
+		"buttonLabel": "Teks tombol CTA"
+	},
+	"ctaClosing": {
+		"title": "Judul yang menjelaskan manfaat produk Anda sekali lagi",
+		"text": "Subjudul yang menjelaskan solusi untuk pain point pengguna sekali lagi.",
+		"buttonLabel": "Teks tombol CTA"
+	},
+	"features": {
+		"title": "Fitur inti",
+		"titleHighlight": "yang menyampaikan manfaat",
+		"description": "Ganti ini dengan tiga kemampuan yang paling penting.",
+		"items": {
+			"0": {
+				"title": "Judul fitur 1",
+				"description": "Satu kalimat tentang bagaimana fitur ini membantu pengguna.",
+				"badge": "Label 1"
+			},
+			"1": {
+				"title": "Judul fitur 2",
+				"description": "Satu kalimat tentang bagaimana fitur ini membantu pengguna.",
+				"badge": "Label 2"
+			},
+			"2": {
+				"title": "Judul fitur 3",
+				"description": "Satu kalimat tentang bagaimana fitur ini membantu pengguna.",
+				"badge": "Label 3"
+			}
+		}
+	},
+	"featureGrid": {
+		"title": "Cara lain menampilkan fitur",
+		"titleHighlight": "dalam grid yang setara",
+		"description": "Pakai layout ini jika setiap fitur harus punya bobot visual yang sama.",
+		"items": {
+			"0": {
+				"title": "Fitur grid 1",
+				"description": "Deskripsi singkat kemampuan pendukung."
+			},
+			"1": {
+				"title": "Fitur grid 2",
+				"description": "Deskripsi singkat kemampuan pendukung."
+			},
+			"2": {
+				"title": "Fitur grid 3",
+				"description": "Deskripsi singkat kemampuan pendukung."
+			}
+		}
+	},
+	"featuresSmall": {
+		"title": "Daftar fitur yang lebih padat",
+		"titleHighlight": "untuk kemampuan pendukung",
+		"description": "Empat item ringkas. Hapus bagian ini jika tidak diperlukan.",
+		"items": {
+			"0": {
+				"title": "Fitur kecil 1",
+				"description": "Manfaat pendukung dalam satu baris."
+			},
+			"1": {
+				"title": "Fitur kecil 2",
+				"description": "Manfaat pendukung dalam satu baris."
+			},
+			"2": {
+				"title": "Fitur kecil 3",
+				"description": "Manfaat pendukung dalam satu baris."
+			},
+			"3": {
+				"title": "Fitur kecil 4",
+				"description": "Manfaat pendukung dalam satu baris."
+			}
+		}
+	},
+	"pricing": {
+		"title": "Harga yang sederhana",
+		"titleHighlight": "dan transparan",
+		"description": "Ganti subjudul ini dengan alasan seseorang harus memilih paket.",
+		"monthly": "Bulanan",
+		"yearly": "Tahunan",
+		"popular": "Populer",
+		"perMonth": "/ bulan",
+		"billedMonthly": "Ditagih bulanan",
+		"billedYearly": "Ditagih tahunan",
+		"tryFree": "Coba gratis",
+		"included": "Yang termasuk:"
+	},
+	"plans": {
+		"STARTER": {
+			"name": "Starter",
+			"tagline": "Untuk hobi dan side project",
+			"features": {
+				"feature1": "Fitur 1",
+				"feature2": "Fitur 2",
+				"feature3": "Fitur 3",
+				"feature4": "Fitur 4",
+				"feature5": "Fitur 5",
+				"feature6": "Fitur 6"
+			}
+		}
+	},
+	"faq": {
+		"title": "Pertanyaan yang benar-benar",
+		"titleHighlight": "ditanyakan pelanggan",
+		"description": "Ganti ini dengan keberatan nyata. Jawaban harus singkat.",
+		"items": {
+			"0": {
+				"question": "Pertanyaan yang benar-benar ditanyakan pelanggan?",
+				"answer": "Jawaban singkat dan langsung yang mudah dipindai."
+			},
+			"1": {
+				"question": "Bagaimana jika mereka keberatan dengan harga atau waktu?",
+				"answer": "Jawab keberatan itu tanpa mengulang pitch beranda."
+			},
+			"2": {
+				"question": "Bisakah dipakai bersama tools yang sudah ada?",
+				"answer": "Sebutkan integrasi atau batasannya dalam satu kalimat."
+			},
+			"3": {
+				"question": "Berapa lama sampai mereka merasakan manfaatnya?",
+				"answer": "Berikan time-to-value yang realistis, bukan slogan."
+			},
+			"4": {
+				"question": "Bagaimana jika mereka melebihi paket starter?",
+				"answer": "Jelaskan jalur upgrade dengan bahasa yang sederhana."
+			},
+			"5": {
+				"question": "Untuk siapa produk ini tidak cocok?",
+				"answer": "Diskualifikasi yang jujur membangun lebih banyak kepercayaan daripada daftar fitur lagi."
+			}
+		}
+	},
+	"feedback": {
+		"trigger": "Masukan",
+		"title": "Bagikan masukan",
+		"description": "Bug, ide, atau lainnya — kami membaca setiap pesan.",
+		"typeLabel": "Jenis",
+		"types": {
+			"general": "Umum",
+			"bug": "Bug",
+			"feature": "Permintaan fitur"
+		},
+		"emailLabel": "Email",
+		"emailPlaceholder": "anda@contoh.com",
+		"messageLabel": "Pesan",
+		"messagePlaceholder": "Ceritakan yang Anda pikirkan…",
+		"submit": "Kirim masukan",
+		"submitting": "Mengirim…",
+		"success": "Terima kasih atas masukan Anda!",
+		"error": "Gagal mengirim masukan. Silakan coba lagi."
+	},
+	"errors": {
+		"notFoundTitle": "Halaman tidak ditemukan",
+		"notFoundDescription": "Halaman yang Anda cari tidak ada atau mungkin telah dipindahkan.",
+		"backHome": "Kembali ke beranda",
+		"errorTitle": "Terjadi kesalahan",
+		"errorDescription": "Kami sudah diberi tahu dan sedang menanganinya. Silakan coba lagi sebentar.",
+		"tryAgain": "Coba lagi",
+		"contactSupport": "Hubungi dukungan"
+	},
+	"legal": {
+		"backHome": "Kembali ke beranda",
+		"lastUpdated": "Terakhir diperbarui:",
+		"effectiveDate": "Berlaku sejak:",
+		"privacy": {
+			"title": "Kebijakan Privasi",
+			"contactName": "TurboJet",
+			"effectiveDate": "26 Agustus 2026",
+			"lastUpdatedDate": "26 Agustus 2026",
+			"intro": [
+				"Privasi Anda penting bagi kami. Kebijakan TurboJet adalah menghormati privasi Anda dan mematuhi hukum serta peraturan yang berlaku terkait informasi pribadi yang dapat kami kumpulkan tentang Anda, termasuk melalui situs web kami dan situs lain yang kami miliki dan kelola.",
+				"Informasi pribadi adalah setiap informasi tentang Anda yang dapat digunakan untuk mengidentifikasi Anda. Ini mencakup informasi tentang Anda sebagai individu (seperti nama, alamat, dan tanggal lahir), perangkat Anda, detail pembayaran, serta informasi tentang bagaimana Anda memakai situs web atau layanan daring.",
+				"Jika situs kami berisi tautan ke situs dan layanan pihak ketiga, ketahuilah bahwa situs dan layanan tersebut memiliki kebijakan privasi sendiri. Setelah mengikuti tautan ke konten pihak ketiga, Anda sebaiknya membaca kebijakan privasi mereka tentang bagaimana mereka mengumpulkan dan memakai informasi pribadi. Kebijakan Privasi ini tidak berlaku untuk aktivitas Anda setelah meninggalkan situs kami."
+			],
+			"sections": [
+				{
+					"title": "Informasi yang Kami Kumpulkan",
+					"blocks": [
+						{
+							"type": "siteLink",
+							"before": "Kebijakan ini berlaku di situs web kami di",
+							"after": "dan situs lain yang kami miliki dan kelola."
+						},
+						{
+							"type": "p",
+							"text": "Informasi yang kami kumpulkan masuk ke salah satu dari dua kategori: informasi yang “diberikan secara sukarela” dan informasi yang “dikumpulkan secara otomatis”."
+						},
+						{
+							"type": "p",
+							"text": "Informasi yang “diberikan secara sukarela” merujuk pada informasi apa pun yang Anda berikan secara sadar dan aktif saat memakai atau mengikuti layanan serta promosi kami."
+						},
+						{
+							"type": "p",
+							"text": "Informasi yang “dikumpulkan secara otomatis” merujuk pada informasi apa pun yang secara otomatis dikirim oleh perangkat Anda saat mengakses produk dan layanan kami."
+						},
+						{
+							"type": "h4",
+							"text": "Pengumpulan dan Penggunaan Informasi"
+						},
+						{
+							"type": "p",
+							"text": "Kami dapat mengumpulkan informasi pribadi dari Anda ketika Anda melakukan salah satu hal berikut di situs kami:"
+						},
+						{
+							"type": "ul",
+							"items": [
+								"Menggunakan perangkat seluler atau browser web untuk mengakses konten kami",
+								"Membuat akun, membeli produk, atau mengelola langganan",
+								"Menghubungi kami melalui email, media sosial, atau teknologi serupa",
+								"Ketika Anda menyebut kami di media sosial"
+							]
+						},
+						{
+							"type": "p",
+							"text": "Kami dapat mengumpulkan, menyimpan, memakai, dan mengungkapkan informasi untuk tujuan berikut, dan informasi pribadi tidak akan diproses lebih lanjut dengan cara yang tidak sesuai dengan tujuan tersebut:"
+						},
+						{
+							"type": "ul",
+							"items": [
+								"menyediakan fitur dan layanan inti platform kami",
+								"mengirimkan produk dan/atau layanan kepada Anda",
+								"memproses pembayaran dan mengelola langganan",
+								"meningkatkan produk, situs web, dan pengalaman pengguna",
+								"memberikan dukungan pelanggan dan menanggapi pertanyaan"
+							]
+						},
+						{
+							"type": "p",
+							"text": "Kami dapat menggabungkan informasi yang diberikan secara sukarela dan yang dikumpulkan secara otomatis dengan informasi umum atau data riset dari sumber tepercaya lainnya. Misalnya, aktivitas pemasaran dan riset pasar kami dapat menghasilkan data dan wawasan yang kami gabungkan dengan informasi tentang bagaimana pengunjung memakai situs kami untuk meningkatkan situs dan pengalaman Anda."
+						},
+						{
+							"type": "h4",
+							"text": "Keamanan Informasi Pribadi Anda"
+						},
+						{
+							"type": "p",
+							"text": "Ketika kami mengumpulkan dan memproses informasi pribadi, dan selama kami menyimpannya, kami akan melindunginya dengan cara yang secara komersial dapat diterima untuk mencegah kehilangan dan pencurian, serta akses, pengungkapan, penyalinan, penggunaan, atau modifikasi yang tidak sah."
+						},
+						{
+							"type": "p",
+							"text": "Meskipun kami akan melakukan yang terbaik untuk melindungi informasi pribadi yang Anda berikan, kami mengingatkan bahwa tidak ada metode transmisi atau penyimpanan elektronik yang 100% aman, dan tidak ada yang dapat menjamin keamanan data secara mutlak."
+						},
+						{
+							"type": "p",
+							"text": "Anda bertanggung jawab memilih kata sandi dan kekuatan keamanannya secara keseluruhan, serta menjaga keamanan informasi Anda sendiri dalam batasan layanan kami. Misalnya, pastikan Anda tidak membuat informasi pribadi tersedia secara publik melalui platform kami."
+						},
+						{
+							"type": "h4",
+							"text": "Berapa Lama Kami Menyimpan Informasi Pribadi Anda"
+						},
+						{
+							"type": "p",
+							"text": "Kami menyimpan informasi pribadi Anda hanya selama diperlukan. Periode ini dapat bergantung pada tujuan penggunaan informasi sesuai kebijakan privasi ini. Misalnya, jika Anda memberikan alamat email saat menghubungi kami tentang pertanyaan tertentu, kami dapat menyimpan informasi tersebut selama pertanyaan masih terbuka serta untuk catatan internal agar kami dapat menangani pertanyaan serupa di masa depan. Jika informasi pribadi Anda tidak lagi diperlukan untuk tujuan tersebut, kami akan menghapusnya atau membuatnya anonim dengan menghapus semua detail yang mengidentifikasi Anda."
+						},
+						{
+							"type": "p",
+							"text": "Namun, jika diperlukan, kami dapat menyimpan informasi pribadi Anda untuk kepatuhan terhadap kewajiban hukum, akuntansi, atau pelaporan, atau untuk tujuan pengarsipan demi kepentingan publik, penelitian ilmiah atau historis, atau tujuan statistik."
+						}
+					]
+				},
+				{
+					"title": "Privasi Anak",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Kami tidak mengarahkan produk atau layanan kami kepada anak di bawah usia 13 tahun, dan kami tidak dengan sengaja mengumpulkan informasi pribadi tentang anak di bawah 13 tahun."
+						}
+					]
+				},
+				{
+					"title": "Transfer Informasi Pribadi secara Internasional",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Informasi pribadi yang kami kumpulkan disimpan dan/atau diproses di Indonesia, atau di tempat kami atau mitra, afiliasi, dan penyedia pihak ketiga kami memiliki fasilitas."
+						},
+						{
+							"type": "p",
+							"text": "Negara tempat kami menyimpan, memproses, atau mentransfer informasi pribadi Anda mungkin tidak memiliki hukum perlindungan data yang sama dengan negara tempat Anda pertama kali memberikan informasi. Jika kami mentransfer informasi pribadi Anda kepada pihak ketiga di negara lain: (i) kami akan melakukan transfer tersebut sesuai persyaratan hukum yang berlaku; dan (ii) kami akan melindungi informasi pribadi yang ditransfer sesuai kebijakan privasi ini."
+						}
+					]
+				},
+				{
+					"title": "Hak Anda dan Pengendalian Informasi Pribadi",
+					"blocks": [
+						{
+							"type": "lead",
+							"lead": "Pilihan Anda:",
+							"text": "Dengan memberikan informasi pribadi kepada kami, Anda memahami bahwa kami akan mengumpulkan, menyimpan, memakai, dan mengungkapkan informasi pribadi Anda sesuai kebijakan privasi ini. Anda tidak wajib memberikan informasi pribadi kepada kami; namun jika tidak, hal itu dapat memengaruhi penggunaan situs web atau produk dan/atau layanan yang ditawarkan melalui situs kami."
+						},
+						{
+							"type": "lead",
+							"lead": "Informasi dari pihak ketiga:",
+							"text": "Jika kami menerima informasi pribadi tentang Anda dari pihak ketiga, kami akan melindunginya sebagaimana diatur dalam kebijakan privasi ini. Jika Anda adalah pihak ketiga yang memberikan informasi pribadi tentang orang lain, Anda menyatakan dan menjamin bahwa Anda memiliki persetujuan orang tersebut untuk memberikan informasi pribadi kepada kami."
+						},
+						{
+							"type": "lead",
+							"lead": "Izin pemasaran:",
+							"text": "Jika sebelumnya Anda menyetujui penggunaan informasi pribadi Anda untuk pemasaran langsung, Anda dapat mengubah keputusan tersebut kapan saja dengan menghubungi kami menggunakan detail di bawah ini."
+						},
+						{
+							"type": "lead",
+							"lead": "Akses:",
+							"text": "Anda dapat meminta detail informasi pribadi yang kami simpan tentang Anda."
+						},
+						{
+							"type": "lead",
+							"lead": "Koreksi:",
+							"text": "Jika Anda percaya bahwa informasi yang kami simpan tentang Anda tidak akurat, kedaluwarsa, tidak lengkap, tidak relevan, atau menyesatkan, hubungi kami menggunakan detail dalam kebijakan privasi ini. Kami akan mengambil langkah yang wajar untuk memperbaiki informasi yang ditemukan tidak akurat, tidak lengkap, menyesatkan, atau kedaluwarsa."
+						},
+						{
+							"type": "lead",
+							"lead": "Non-diskriminasi:",
+							"text": "Kami tidak akan mendiskriminasi Anda karena menjalankan hak atas informasi pribadi Anda. Kecuali informasi pribadi Anda diperlukan untuk menyediakan layanan atau penawaran tertentu (misalnya dukungan pengguna), kami tidak akan menolak barang atau jasa dan/atau mengenakan harga atau tarif berbeda, termasuk dengan memberikan diskon atau manfaat lain, atau menjatuhkan sanksi, atau memberikan tingkat atau kualitas layanan yang berbeda."
+						},
+						{
+							"type": "lead",
+							"lead": "Pemberitahuan pelanggaran data:",
+							"text": "Kami akan mematuhi hukum yang berlaku bagi kami terkait pelanggaran data apa pun."
+						},
+						{
+							"type": "lead",
+							"lead": "Keluhan:",
+							"text": "Jika Anda percaya kami telah melanggar hukum perlindungan data yang relevan dan ingin mengajukan keluhan, hubungi kami menggunakan detail di bawah ini dan berikan detail lengkap dugaan pelanggaran. Kami akan segera menyelidiki keluhan Anda dan menanggapi secara tertulis, menjelaskan hasil investigasi serta langkah yang akan kami ambil. Anda juga berhak menghubungi badan pengatur atau otoritas perlindungan data terkait keluhan Anda."
+						},
+						{
+							"type": "lead",
+							"lead": "Berhenti berlangganan:",
+							"text": "Untuk berhenti dari basis data email kami atau menolak komunikasi (termasuk komunikasi pemasaran), hubungi kami menggunakan detail dalam kebijakan privasi ini, atau gunakan fasilitas opt-out yang tersedia dalam komunikasi tersebut. Kami mungkin perlu meminta informasi spesifik untuk membantu mengonfirmasi identitas Anda."
+						}
+					]
+				},
+				{
+					"title": "Penggunaan Cookie",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Kami memakai “cookie” untuk mengumpulkan informasi tentang Anda dan aktivitas Anda di situs kami. Cookie adalah potongan data kecil yang disimpan situs kami di komputer Anda dan diakses setiap kali Anda mengunjungi, agar kami memahami bagaimana Anda memakai situs. Ini membantu kami menyajikan konten berdasarkan preferensi yang Anda tentukan. Anda dapat mengatur cookie melalui preferensi browser."
+						}
+					]
+				},
+				{
+					"title": "Pengalihan Bisnis",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Jika kami atau aset kami diakuisisi, atau dalam kejadian yang tidak mungkin kami tutup atau bangkrut, kami akan menyertakan data, termasuk informasi pribadi Anda, di antara aset yang dialihkan kepada pihak yang mengakuisisi kami. Anda mengakui bahwa pengalihan tersebut dapat terjadi, dan bahwa pihak yang mengakuisisi kami, sejauh diizinkan hukum yang berlaku, dapat terus memakai informasi pribadi Anda sesuai kebijakan ini, yang wajib mereka asumsikan sebagai dasar hak kepemilikan atau penggunaan atas informasi tersebut."
+						}
+					]
+				},
+				{
+					"title": "Batasan Kebijakan Kami",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Situs web kami dapat menautkan ke situs eksternal yang tidak dioperasikan oleh kami. Ketahuilah bahwa kami tidak mengendalikan konten dan kebijakan situs tersebut, dan tidak dapat menerima tanggung jawab atau liabilitas atas praktik privasi mereka."
+						}
+					]
+				},
+				{
+					"title": "Perubahan Kebijakan Ini",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Atas kebijaksanaan kami, kami dapat mengubah kebijakan privasi untuk mencerminkan pembaruan proses bisnis, praktik yang diterima saat ini, atau perubahan peraturan perundang-undangan. Jika kami memutuskan mengubah kebijakan privasi ini, kami akan memposting perubahan di tautan yang sama tempat Anda mengakses kebijakan privasi ini."
+						},
+						{
+							"type": "p",
+							"text": "Jika diwajibkan hukum, kami akan meminta izin Anda atau memberi kesempatan untuk ikut serta atau menolak, sesuai keadaan, penggunaan baru atas informasi pribadi Anda."
+						}
+					]
+				},
+				{
+					"title": "Pengungkapan Tambahan untuk Kepatuhan Australian Privacy Act (AU)",
+					"blocks": [
+						{
+							"type": "h4",
+							"text": "Transfer Informasi Pribadi secara Internasional"
+						},
+						{
+							"type": "p",
+							"text": "Jika pengungkapan informasi pribadi Anda semata-mata tunduk pada hukum privasi Australia, Anda mengakui bahwa beberapa pihak ketiga mungkin tidak diatur oleh Privacy Act dan Australian Privacy Principles. Anda mengakui bahwa jika pihak ketiga tersebut melakukan tindakan yang melanggar Australian Privacy Principles, mereka tidak akan bertanggung jawab di bawah Privacy Act, dan Anda tidak dapat mencari pemulihan di bawah Privacy Act."
+						}
+					]
+				},
+				{
+					"title": "Pengungkapan Tambahan untuk Kepatuhan General Data Protection Regulation (GDPR) (UE)",
+					"blocks": [
+						{
+							"type": "h4",
+							"text": "Pengendali Data / Prosesor Data"
+						},
+						{
+							"type": "p",
+							"text": "GDPR membedakan organisasi yang memproses informasi pribadi untuk tujuan mereka sendiri (disebut “pengendali data”) dan organisasi yang memproses informasi pribadi atas nama organisasi lain (disebut “prosesor data”). Kami, TurboJet, dengan alamat yang tercantum di bagian Hubungi Kami, adalah Pengendali Data sehubungan dengan informasi pribadi yang Anda berikan kepada kami."
+						},
+						{
+							"type": "h4",
+							"text": "Dasar Hukum Pemrosesan Informasi Pribadi Anda"
+						},
+						{
+							"type": "p",
+							"text": "Kami hanya akan mengumpulkan dan memakai informasi pribadi Anda ketika kami memiliki hak hukum untuk melakukannya. Dalam hal ini, kami akan mengumpulkan dan memakai informasi pribadi Anda secara sah, adil, dan transparan. Jika kami meminta persetujuan Anda untuk memproses informasi pribadi, dan Anda berusia di bawah 16 tahun, kami akan meminta persetujuan orang tua atau wali hukum untuk memproses informasi pribadi Anda untuk tujuan tertentu tersebut."
+						},
+						{
+							"type": "p",
+							"text": "Dasar hukum kami bergantung pada layanan yang Anda gunakan dan bagaimana Anda menggunakannya. Artinya kami hanya mengumpulkan dan memakai informasi Anda atas dasar berikut:"
+						},
+						{ "type": "h5", "text": "Persetujuan Dari Anda" },
+						{
+							"type": "p",
+							"text": "Ketika Anda memberikan persetujuan kepada kami untuk mengumpulkan dan memakai informasi pribadi untuk tujuan tertentu. Anda dapat menarik persetujuan kapan saja menggunakan fasilitas yang kami sediakan; namun ini tidak memengaruhi penggunaan informasi yang telah terjadi. Saat menghubungi kami, Anda dapat menyetujui nama dan alamat email Anda dipakai agar kami dapat menanggapi pertanyaan. Meskipun Anda dapat meminta kami menghapus detail kontak kapan saja, kami tidak dapat menarik email yang sudah dikirim. Jika ada pertanyaan lebih lanjut tentang cara menarik persetujuan, silakan tanyakan menggunakan detail di bagian Hubungi Kami."
+						},
+						{
+							"type": "h5",
+							"text": "Pelaksanaan Kontrak atau Transaksi"
+						},
+						{
+							"type": "p",
+							"text": "Ketika Anda telah memasuki kontrak atau transaksi dengan kami, atau untuk mengambil langkah persiapan sebelum memasuki kontrak atau transaksi dengan Anda. Misalnya, jika Anda menghubungi kami dengan pertanyaan, kami mungkin memerlukan informasi pribadi seperti nama dan detail kontak untuk menanggapi."
+						},
+						{ "type": "h5", "text": "Kepentingan Sah Kami" },
+						{
+							"type": "p",
+							"text": "Ketika kami menilai bahwa diperlukan untuk kepentingan sah kami, seperti menyediakan, mengoperasikan, meningkatkan, dan mengomunikasikan layanan kami. Kami menganggap kepentingan sah kami mencakup riset dan pengembangan, memahami audiens, memasarkan dan mempromosikan layanan, langkah agar layanan beroperasi efisien, analisis pemasaran, serta langkah melindungi hak dan kepentingan hukum kami."
+						},
+						{ "type": "h5", "text": "Kepatuhan terhadap Hukum" },
+						{
+							"type": "p",
+							"text": "Dalam beberapa kasus, kami mungkin memiliki kewajiban hukum untuk memakai atau menyimpan informasi pribadi Anda. Kasus tersebut dapat mencakup (tetapi tidak terbatas pada) perintah pengadilan, investigasi kriminal, permintaan pemerintah, dan kewajiban regulasi. Jika ada pertanyaan lebih lanjut tentang bagaimana kami menyimpan informasi pribadi untuk mematuhi hukum, silakan tanyakan menggunakan detail di bagian Hubungi Kami."
+						},
+						{
+							"type": "h4",
+							"text": "Transfer Internasional di Luar European Economic Area (EEA)"
+						},
+						{
+							"type": "p",
+							"text": "Kami akan memastikan bahwa setiap transfer informasi pribadi dari negara di European Economic Area (EEA) ke negara di luar EEA dilindungi oleh pengamanan yang sesuai, misalnya dengan menggunakan klausul perlindungan data standar yang disetujui Komisi Eropa, atau penggunaan binding corporate rules, atau cara lain yang diterima secara hukum."
+						},
+						{
+							"type": "h4",
+							"text": "Hak Anda dan Pengendalian Informasi Pribadi"
+						},
+						{
+							"type": "lead",
+							"lead": "Membatasi:",
+							"text": "Anda berhak meminta kami membatasi pemrosesan informasi pribadi jika (i) Anda khawatir tentang keakuratan informasi pribadi; (ii) Anda percaya informasi pribadi telah diproses secara tidak sah; (iii) Anda memerlukan kami mempertahankan informasi pribadi semata-mata untuk klaim hukum; atau (iv) kami sedang mempertimbangkan keberatan Anda terkait pemrosesan berdasarkan kepentingan sah."
+						},
+						{
+							"type": "lead",
+							"lead": "Keberatan terhadap pemrosesan:",
+							"text": "Anda berhak keberatan terhadap pemrosesan informasi pribadi yang didasarkan pada kepentingan sah kami atau kepentingan publik. Jika demikian, kami harus memberikan alasan sah yang kuat untuk pemrosesan yang mengalahkan kepentingan, hak, dan kebebasan Anda, agar pemrosesan dapat dilanjutkan."
+						},
+						{
+							"type": "lead",
+							"lead": "Portabilitas data:",
+							"text": "Anda mungkin berhak meminta salinan informasi pribadi yang kami simpan tentang Anda. Jika memungkinkan, kami akan menyediakan informasi ini dalam format CSV atau format mesin lain yang mudah dibaca. Anda juga mungkin berhak meminta kami mentransfer informasi pribadi ini kepada pihak ketiga."
+						},
+						{
+							"type": "lead",
+							"lead": "Penghapusan:",
+							"text": "Anda mungkin berhak meminta kami menghapus informasi pribadi yang kami simpan tentang Anda kapan saja, dan kami akan mengambil langkah yang wajar untuk menghapus informasi pribadi dari catatan kami saat ini. Jika Anda meminta penghapusan, kami akan memberitahu bagaimana penghapusan memengaruhi penggunaan situs atau produk dan layanan. Mungkin ada pengecualian terhadap hak ini karena alasan hukum tertentu yang, jika berlaku, akan kami jelaskan dalam tanggapan. Jika Anda mengakhiri atau menghapus akun, kami akan menghapus informasi pribadi Anda dalam 14 hari setelah penghapusan akun. Ketahuilah bahwa mesin pencari dan pihak ketiga serupa mungkin masih menyimpan salinan informasi pribadi yang pernah dipublikasikan setidaknya sekali, seperti informasi profil tertentu dan komentar publik, bahkan setelah Anda menghapus informasi dari layanan kami atau menonaktifkan akun."
+						}
+					]
+				},
+				{
+					"title": "Pengungkapan Tambahan untuk Kepatuhan California (AS)",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Berdasarkan California Civil Code Section 1798.83, jika Anda tinggal di California dan hubungan bisnis Anda dengan kami terutama untuk tujuan pribadi, keluarga, atau rumah tangga, Anda dapat menanyakan kepada kami tentang informasi yang kami lepaskan kepada organisasi lain untuk tujuan pemasaran mereka."
+						},
+						{
+							"type": "p",
+							"text": "Untuk membuat permintaan tersebut, hubungi kami menggunakan detail dalam kebijakan privasi ini dengan subjek “Request for California privacy information”. Anda dapat membuat permintaan jenis ini sekali setiap tahun kalender. Kami akan mengirimkan daftar kategori informasi pribadi yang kami ungkapkan kepada organisasi lain untuk tujuan pemasaran mereka pada tahun kalender terakhir, beserta nama dan alamat mereka. Tidak semua informasi pribadi yang dibagikan dengan cara ini dicakup oleh Section 1798.83 of the California Civil Code."
+						},
+						{ "type": "h4", "text": "Do Not Track" },
+						{
+							"type": "p",
+							"text": "Beberapa browser memiliki fitur “Do Not Track” yang memungkinkan Anda memberi tahu situs web bahwa Anda tidak ingin aktivitas daring dilacak. Saat ini, kami tidak menanggapi sinyal “Do Not Track” browser."
+						},
+						{
+							"type": "p",
+							"text": "Kami mematuhi standar yang diuraikan dalam kebijakan privasi ini, memastikan kami mengumpulkan dan memproses informasi pribadi secara sah, adil, transparan, dan dengan alasan hukum yang sah."
+						},
+						{ "type": "h4", "text": "Cookie dan Piksel" },
+						{
+							"type": "p",
+							"text": "Setiap saat, Anda dapat menolak cookie dari situs kami jika browser mengizinkan. Sebagian besar browser memungkinkan Anda mengaktifkan pengaturan untuk menolak semua atau sebagian cookie. Dengan demikian, kemampuan Anda membatasi cookie hanya bergantung pada kemampuan browser. Silakan lihat bagian Penggunaan Cookie dalam kebijakan privasi ini untuk informasi lebih lanjut."
+						},
+						{
+							"type": "h4",
+							"text": "Insentif keuangan yang diizinkan CCPA"
+						},
+						{
+							"type": "p",
+							"text": "Sesuai hak Anda atas non-diskriminasi, kami dapat menawarkan insentif keuangan tertentu yang diizinkan CCPA yang dapat menghasilkan harga, tarif, atau tingkat kualitas berbeda untuk barang atau jasa yang kami sediakan."
+						},
+						{
+							"type": "p",
+							"text": "Setiap insentif keuangan yang diizinkan CCPA yang kami tawarkan akan berkaitan secara wajar dengan nilai informasi pribadi Anda, dan kami akan memberikan syarat tertulis yang menjelaskan dengan jelas sifat penawaran tersebut. Partisipasi dalam program insentif keuangan memerlukan persetujuan opt-in sebelumnya, yang dapat Anda cabut kapan saja."
+						},
+						{
+							"type": "h4",
+							"text": "Pemberitahuan Pengumpulan California"
+						},
+						{
+							"type": "p",
+							"text": "Untuk informasi lebih lanjut tentang informasi yang kami kumpulkan, termasuk sumber dari mana kami menerima informasi, tinjau bagian “Informasi yang Kami Kumpulkan”. Kami mengumpulkan dan memakai kategori informasi pribadi ini untuk tujuan bisnis yang dijelaskan di bagian “Pengumpulan dan Penggunaan Informasi”, termasuk untuk menyediakan dan mengelola Layanan kami."
+						},
+						{
+							"type": "h4",
+							"text": "Hak untuk Mengetahui dan Menghapus"
+						},
+						{
+							"type": "p",
+							"text": "Jika Anda adalah penduduk California, Anda berhak menghapus informasi pribadi yang kami kumpulkan dan mengetahui informasi tertentu tentang praktik data kami dalam 12 bulan sebelumnya. Secara khusus, Anda berhak meminta hal berikut dari kami:"
+						},
+						{
+							"type": "ul",
+							"items": [
+								"Kategori informasi pribadi yang telah kami kumpulkan tentang Anda;",
+								"Kategori sumber dari mana informasi pribadi dikumpulkan;",
+								"Kategori informasi pribadi tentang Anda yang kami ungkapkan untuk tujuan bisnis atau jual;",
+								"Kategori pihak ketiga kepada siapa informasi pribadi diungkapkan untuk tujuan bisnis atau jual;",
+								"Tujuan bisnis atau komersial untuk mengumpulkan atau menjual informasi pribadi; dan",
+								"Bagian spesifik informasi pribadi yang telah kami kumpulkan tentang Anda."
+							]
+						},
+						{
+							"type": "p",
+							"text": "Untuk menjalankan hak-hak ini, hubungi kami menggunakan detail dalam kebijakan privasi ini."
+						},
+						{ "type": "h4", "text": "Shine the Light" },
+						{
+							"type": "p",
+							"text": "Jika Anda adalah penduduk California, selain hak yang dibahas di atas, Anda berhak meminta informasi dari kami mengenai cara kami membagikan informasi pribadi tertentu sebagaimana didefinisikan oleh “Shine the Light” California kepada pihak ketiga dan afiliasi untuk tujuan pemasaran langsung mereka sendiri."
+						},
+						{
+							"type": "p",
+							"text": "Untuk menerima informasi ini, kirimkan permintaan menggunakan detail kontak dalam kebijakan privasi ini. Permintaan harus mencakup “California Privacy Rights Request” di baris pertama deskripsi serta nama, alamat jalan, kota, negara bagian, dan kode ZIP Anda."
+						}
+					]
+				},
+				{
+					"title": "Hubungi Kami",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Untuk pertanyaan atau kekhawatiran terkait privasi Anda, hubungi kami menggunakan detail berikut:"
+						},
+						{ "type": "contact" }
+					]
+				}
+			]
+		},
+		"terms": {
+			"title": "Syarat Layanan",
+			"contactName": "TurboJet",
+			"lastUpdatedDate": "26 Agustus 2026",
+			"intro": [
+				"Syarat Layanan ini mengatur penggunaan situs web yang dioperasikan oleh TurboJet serta layanan terkait yang kami sediakan.",
+				"Dengan mengakses situs web kami, Anda setuju untuk mematuhi Syarat Layanan ini dan semua hukum serta peraturan yang berlaku. Jika Anda tidak setuju dengan Syarat Layanan ini, Anda dilarang memakai atau mengakses situs web ini atau memakai layanan lain yang disediakan TurboJet.",
+				"Kami, TurboJet, berhak meninjau dan mengubah Syarat Layanan ini atas kebijaksanaan kami sendiri. Setelah melakukannya, kami akan memperbarui halaman ini. Setiap perubahan pada Syarat Layanan ini berlaku segera sejak tanggal publikasi."
+			],
+			"sections": [
+				{
+					"title": "Batasan Penggunaan",
+					"blocks": [
+						{
+							"type": "siteLink",
+							"before": "Syarat ini mengatur penggunaan situs web yang berlokasi di",
+							"after": "dan layanan terkait yang disediakan TurboJet."
+						},
+						{
+							"type": "p",
+							"text": "Dengan memakai situs web ini, Anda menjamin atas nama diri sendiri, pengguna Anda, dan pihak lain yang Anda wakili bahwa Anda tidak akan:"
+						},
+						{
+							"type": "ol",
+							"items": [
+								"memodifikasi, menyalin, menyiapkan karya turunan, mendekompilasi, atau merekayasa balik materi dan perangkat lunak di situs web ini kecuali diizinkan oleh lisensi Anda;",
+								"menghapus notasi hak cipta atau kepemilikan lainnya dari materi dan perangkat lunak di situs web ini;",
+								"mentransfer materi kepada orang lain atau “mencerminkan” materi di server lain;",
+								"dengan sengaja atau lalai memakai situs web ini atau layanan terkait dengan cara yang menyalahgunakan atau mengganggu jaringan kami atau layanan lain yang disediakan TurboJet;",
+								"memakai situs web ini atau layanan terkait untuk mengirimkan atau mempublikasikan materi yang melecehkan, tidak senonoh, cabul, penipuan, atau melanggar hukum;",
+								"memakai situs web ini atau layanan terkait yang melanggar hukum atau peraturan yang berlaku;",
+								"memakai situs web ini bersama dengan pengiriman iklan atau spam yang tidak sah;",
+								"memanen, mengumpulkan, atau mengambil data pengguna tanpa persetujuan pengguna; atau",
+								"memakai situs web ini atau layanan terkait dengan cara yang dapat melanggar privasi, hak kekayaan intelektual, atau hak lain pihak ketiga."
+							]
+						}
+					]
+				},
+				{
+					"title": "Kekayaan Intelektual",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Kekayaan intelektual dalam materi di situs web ini dimiliki oleh atau dilisensikan kepada TurboJet dan dilindungi oleh hukum hak cipta dan merek dagang yang berlaku. Sesuai pembelian Anda dan halaman Lisensi, kami memberi lisensi untuk memakai boilerplate pada proyek personal dan komersial sebagaimana dijelaskan di sana."
+						},
+						{
+							"type": "p",
+							"text": "Ini merupakan pemberian lisensi, bukan pengalihan hak. Lisensi ini secara otomatis berakhir jika Anda melanggar pembatasan atau Syarat Layanan ini, dan dapat diakhiri oleh TurboJet kapan saja."
+						}
+					]
+				},
+				{
+					"title": "Tanggung Jawab",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Situs web kami dan materi di dalamnya disediakan 'apa adanya'. Sejauh diizinkan hukum, TurboJet tidak memberikan jaminan, tersurat maupun tersirat, dan dengan ini menolak semua jaminan lain termasuk, tanpa batasan, jaminan tersirat atau kondisi kelayakan jual, kesesuaian untuk tujuan tertentu, atau non-pelanggaran kekayaan intelektual, atau pelanggaran hak lainnya."
+						},
+						{
+							"type": "p",
+							"text": "Dalam keadaan apa pun TurboJet atau pemasoknya tidak bertanggung jawab atas kerugian konsekuensial yang diderita atau ditanggung oleh Anda atau pihak ketiga yang timbul dari penggunaan atau ketidakmampuan memakai situs web ini atau materinya, bahkan jika TurboJet atau perwakilan yang berwenang telah diberitahu, secara lisan atau tertulis, tentang kemungkinan kerusakan tersebut."
+						},
+						{
+							"type": "p",
+							"text": "Dalam konteks perjanjian ini, “kerugian konsekuensial” mencakup kerugian konsekuensial, kerugian tidak langsung, kerugian keuntungan nyata atau yang diantisipasi, kerugian manfaat, kerugian pendapatan, kerugian bisnis, kerugian goodwill, kerugian peluang, kerugian tabungan, kerugian reputasi, kerugian penggunaan dan/atau kerugian atau kerusakan data, baik berdasarkan undang-undang, kontrak, ekuitas, tort (termasuk kelalaian), indemnitas, atau lainnya."
+						},
+						{
+							"type": "p",
+							"text": "Karena beberapa yurisdiksi tidak mengizinkan batasan pada jaminan tersirat, atau batasan tanggung jawab untuk kerusakan konsekuensial atau insidental, batasan ini mungkin tidak berlaku bagi Anda."
+						}
+					]
+				},
+				{
+					"title": "Akurasi Materi",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Materi di situs web kami tidak komprehensif dan hanya untuk tujuan informasi umum. TurboJet tidak menjamin atau membuat pernyataan tentang akurasi, kemungkinan hasil, atau keandalan penggunaan materi di situs web ini, atau terkait materi tersebut atau sumber daya yang ditautkan ke situs web ini."
+						}
+					]
+				},
+				{
+					"title": "Tautan",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "TurboJet belum meninjau semua situs yang ditautkan ke situs webnya dan tidak bertanggung jawab atas isi situs tertaut tersebut. Penyertaan tautan apa pun tidak menyiratkan dukungan, persetujuan, atau pengendalian oleh TurboJet atas situs tersebut. Penggunaan situs tertaut apa pun adalah risiko Anda sendiri dan kami sangat menyarankan Anda melakukan investigasi sendiri mengenai kesesuaian situs tersebut."
+						}
+					]
+				},
+				{
+					"title": "Hak untuk Mengakhiri",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Kami dapat menangguhkan atau mengakhiri hak Anda untuk memakai situs web kami dan mengakhiri Syarat Layanan ini segera setelah pemberitahuan tertulis kepada Anda atas setiap pelanggaran terhadap Syarat Layanan ini."
+						}
+					]
+				},
+				{
+					"title": "Keterpisahan",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Setiap syarat dalam Syarat Layanan ini yang seluruhnya atau sebagian batal atau tidak dapat dilaksanakan dipisahkan sejauh batal atau tidak dapat dilaksanakan. Keabsahan sisa Syarat Layanan ini tidak terpengaruh."
+						}
+					]
+				},
+				{
+					"title": "Hukum yang Berlaku",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Syarat Layanan ini diatur oleh dan ditafsirkan sesuai hukum Indonesia. Anda secara tidak dapat dibatalkan tunduk pada yurisdiksi eksklusif pengadilan di lokasi tersebut."
+						}
+					]
+				},
+				{
+					"title": "Produk dan layanan",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Semua produk dan layanan dikirimkan oleh TurboJet. Pembelian boilerplate dapat diakses melalui saluran yang dijelaskan saat pembelian (misalnya repositori privat atau tautan unduhan)."
+						},
+						{
+							"type": "internalLink",
+							"before": "Lisensi produk dijelaskan lebih lanjut di halaman",
+							"href": "/license",
+							"linkText": "Lisensi",
+							"after": "kami."
+						}
+					]
+				},
+				{
+					"title": "Keamanan",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "TurboJet tidak memproses pembayaran kartu secara langsung melalui situs web. Pembayaran diproses secara aman melalui Mayar (atau penyedia pembayaran lain yang dikonfigurasi untuk deployment Anda), penyedia pembayaran daring pihak ketiga."
+						}
+					]
+				},
+				{
+					"title": "Privasi",
+					"blocks": [
+						{
+							"type": "internalLink",
+							"before": "Baca",
+							"href": "/privacy-policy",
+							"linkText": "kebijakan privasi",
+							"after": "kami untuk informasi lebih lanjut."
+						}
+					]
+				},
+				{
+					"title": "Kontak",
+					"blocks": [
+						{
+							"type": "p",
+							"text": "Pertanyaan tentang Syarat Layanan ini dapat dikirim ke:"
+						},
+						{ "type": "contact" }
+					]
+				}
+			]
+		},
+		"license": {
+			"title": "Lisensi",
+			"intro": "Lisensi ini menjelaskan bagaimana Anda boleh memakai boilerplate TurboJet setelah pembelian.",
+			"lastUpdatedDate": "26 Agustus 2026",
+			"s1Title": "1. Pemberian Lisensi",
+			"s1Body": "Anda boleh memakai boilerplate ini untuk proyek personal dan komersial tanpa batas.",
+			"s2Title": "2. Pembatasan",
+			"s2Body": "Anda tidak boleh menjual ulang, mendistribusikan ulang, atau membagikan boilerplate asli yang belum dimodifikasi sebagai starter kit saingan.",
+			"s3Title": "3. Atribusi",
+			"s3Body": "Atribusi dihargai tetapi tidak wajib pada aplikasi produksi.",
+			"s4Title": "4. Pembaruan",
+			"s4Body": "Pemegang lisensi mendapat akses pembaruan boilerplate saat kami merilisnya.",
+			"s5Title": "5. Pengakhiran",
+			"s5Body": "Lisensi ini berakhir jika Anda secara material melanggar syarat ini dan tidak memperbaikinya.",
+			"s6Title": "6. Kontak",
+			"s6Body": "Untuk pertanyaan lisensi, hubungi kami di"
+		}
+	}
+}

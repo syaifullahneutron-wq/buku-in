@@ -1,0 +1,34 @@
+---
+description: Used for frontend development, creating components
+globs: apps/**/*.tsx,packages/ui/src/**
+alwaysApply: false
+---
+# React Component Rules
+
+## Structure
+- Use functional components
+- Explicit prop typing
+- Named exports only (except Next.js pages)
+- Prefer `@repo/ui` over new one-off primitives
+- Single responsibility principle
+
+## Component Template
+```typescript
+type ComponentProps = {
+  // Props definition
+};
+
+export function ComponentName({ prop1, prop2 }: ComponentProps) {
+  return (
+    // JSX
+  );
+}
+
+export { ComponentName };
+```
+
+## Best Practices
+- Extract complex logic to hooks
+- Keep components pure
+- Use composition over inheritance
+- Memoize expensive computations

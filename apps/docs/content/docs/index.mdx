@@ -1,0 +1,101 @@
+---
+title: Introduction
+description: A production-ready Next.js SaaS kit with auth, multi-provider billing, admin, i18n, and marketing — all in one Turborepo monorepo.
+---
+
+Welcome to the **TurboJet** documentation. This is a reusable, fullstack Next.js SaaS kit organized as a Turborepo monorepo — everything you need to go from idea to launch without assembling auth, billing, and a landing page from scratch.
+
+## What is TurboJet?
+
+TurboJet is a production-ready starter kit for SaaS applications. The codebase is organized as dedicated Next.js apps for each surface:
+
+- `apps/marketing` — public landing page and legal documents
+- `apps/saas` — authentication, onboarding, dashboard, billing, admin, and API
+- `apps/docs` — this documentation site
+
+Shared logic lives in `packages/*` — UI components, database, auth, payments, env validation, and i18n — so every app stays consistent and DRY.
+
+<Callout title="Locales">
+	English (`en`) and Indonesian (`id`) are supported out of the box. English
+	is the source copy; Indonesian files are starter translations and fall back
+	to English when a page is missing.
+</Callout>
+
+## App architecture
+
+| App       | Package           | Port   | Role                                     |
+| --------- | ----------------- | ------ | ---------------------------------------- |
+| Marketing | `@repo/marketing` | `3001` | Landing page, legal pages, SEO           |
+| SaaS      | `@repo/saas`      | `3000` | Auth, dashboard, admin, billing, and API |
+| Docs      | `@repo/docs`      | `3002` | This documentation site (Fumadocs)       |
+
+Each app is a standalone Next.js application with its own layouts and configuration. They share packages for UI, database, payments, auth, env, and i18n.
+
+### Admin dashboard
+
+- User management with search, ban/unban, and role assignment
+- Subscription statistics with plan breakdown charts
+- User profile detail view with billing info
+
+### Marketing & landing page
+
+- Responsive landing page with placeholder hero, demo, features, pricing, FAQ, and CTA sections
+- SEO optimization with meta tags and sitemap
+- Legal pages (Terms of Service, Privacy Policy)
+- Newsletter and contact sections
+
+### Developer experience
+
+- **Turborepo** monorepo with pnpm workspaces
+- **TypeScript** end-to-end
+- **Tailwind CSS** + **shadcn/ui** components
+- **Hono** API framework with Zod validation and rate limiting
+- **Resend** for transactional emails
+- Shared env validation across all apps
+
+## Shared packages
+
+| Package               | Purpose                                        |
+| --------------------- | ---------------------------------------------- |
+| `@repo/ai`            | AI SDK integrations & LLM providers            |
+| `@repo/analytics`     | Analytics and event tracking utilities         |
+| `@repo/api`           | Hono routers and API procedures                |
+| `@repo/auth`          | Better auth configuration and session handling |
+| `@repo/config`        | shared config                                  |
+| `@repo/database`      | Prisma client and schema (SaaS only)           |
+| `@repo/env`           | Zod-validated server and client env            |
+| `@repo/i18n`          | Locale list (`en`, `id`) and message catalogs  |
+| `@repo/mail`          | Mail templates and provider                    |
+| `@repo/monitoring`    | Error tracking and observability               |
+| `@repo/payments`      | Payment providers and billing logic            |
+| `@repo/shared`        | Shared utilities and functions                 |
+| `@repo/storage`       | S3-compatible file storage and uploads         |
+| `@repo/ui`            | shared ui components and theme tokens          |
+| `@repo/validations`   | Zod validated types                            |
+| `@repo/vitest-config` | Unit test and e2e test configuration           |
+
+| `@repo/auth` | Better Auth configuration (SaaS only) |
+| `@repo/payments` | Payment provider SDKs and subscription plan catalog |
+| `@repo/shared` | Utilities (cn, date, URL, feature flags) |
+| `@repo/api` | Hono API modules (billing, admin, onboarding) |
+
+## Tech stack
+
+- **Next.js 16** — React framework
+- **Turborepo** — monorepo build system
+- **TypeScript** — type safety
+- **Tailwind CSS** — utility-first styling
+- **shadcn/ui** — UI component library
+- **Better Auth** — authentication (magic link + Google OAuth)
+- **Mayar / Polar / Midtrans / DOKU** — payment providers
+- **PostgreSQL + Prisma** — database
+- **Hono** — API framework
+- **Resend** — transactional email
+- **Fumadocs** — documentation site
+- **next-intl** — internationalization
+- **TanStack Query** — data fetching
+- **React Hook Form + Zod** — form handling
+
+## Get started
+
+Ready to build? Head to the [Official TurboJet Documentation](https://hilmirf.com) for a more complete guide.

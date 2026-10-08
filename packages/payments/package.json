@@ -1,0 +1,29 @@
+{
+	"name": "@repo/payments",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./plans": "./src/subscription-plans.ts",
+		"./mayar": "./src/mayar.ts",
+		"./polar": "./src/polar.ts",
+		"./midtrans": "./src/midtrans.ts",
+		"./doku": "./src/doku.ts",
+		"./types": "./src/types.ts",
+		"./webhooks": "./src/webhook-handlers.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@repo/database": "workspace:*",
+		"@repo/env": "workspace:*",
+		"@repo/validations": "workspace:*"
+	},
+	"devDependencies": {
+		"@repo/config": "workspace:*",
+		"@types/node": "^20",
+		"typescript": "^5"
+	}
+}

@@ -1,0 +1,28 @@
+---
+description: Used for styling in frontend
+globs: apps/**/*.tsx,packages/ui/src/**
+alwaysApply: false
+---
+# Styling Rules
+
+## Tailwind CSS
+- Use utility-first approach
+- Consistent spacing scale
+- Semantic color variables
+- Use the color variables in `src/app/globals.css` to follow my theme
+
+## shadcn/ui
+- Never modify components in `packages/ui/src`
+- Extend via composition
+- Follow latest documentation 
+
+## Component Example
+```typescript
+function StyledComponent({ children }: PropsWithChildren) {
+  return (
+    <section className="rounded-lg bg-background p-4 shadow-sm dark:bg-secondary">
+      {children}
+    </section>
+  );
+}
+```

@@ -1,0 +1,26 @@
+{
+  "name": "@repo/config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./typescript/base.json": "./typescript/base.json",
+    "./typescript/nextjs.json": "./typescript/nextjs.json",
+    "./typescript/react.json": "./typescript/react.json",
+    "./eslint/next": "./eslint/next.js"
+  },
+  "files": [
+    "typescript/base.json",
+    "typescript/nextjs.json",
+    "typescript/react.json",
+    "eslint/next.js"
+  ],
+  "dependencies": {
+    "@eslint/eslintrc": "^3",
+    "eslint-config-next": "16.3.0"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5"
+  }
+}

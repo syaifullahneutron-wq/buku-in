@@ -1,0 +1,10 @@
+{
+	"title": "Documentation",
+	"root": true,
+	"pages": [
+		"---Getting Started---",
+		"index",
+		"---Example Docs---",
+		"example-docs"
+	]
+}

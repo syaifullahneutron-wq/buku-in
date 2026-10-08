@@ -1,0 +1,32 @@
+services:
+    postgres:
+        image: postgres:15
+        env_file:
+            - .env
+        environment:
+            POSTGRES_PASSWORD: root
+            POSTGRES_USER: admin
+            POSTGRES_DB: turbojet
+        ports:
+            - "${POSTGRES_PORT:-5432}:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        restart: unless-stopped
+        networks:
+            - app-network
+
+    mailpit:
+        image: axllent/mailpit:latest
+        ports:
+            - "${MAILPIT_SMTP_PORT:-1025}:1025"
+            - "${MAILPIT_UI_PORT:-8025}:8025"
+        restart: unless-stopped
+        networks:
+            - app-network
+
+volumes:
+    postgres_data:
+
+networks:
+    app-network:
+        driver: bridge

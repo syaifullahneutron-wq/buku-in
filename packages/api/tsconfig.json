@@ -1,0 +1,9 @@
+{
+	"extends": "@repo/config/typescript/base.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"jsx": "react-jsx",
+		"types": ["node"]
+	},
+	"include": ["src"]
+}

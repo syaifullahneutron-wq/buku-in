@@ -1,0 +1,45 @@
+{
+	"name": "turbojet",
+	"private": true,
+	"scripts": {
+		"dev": "dotenv -- turbo dev",
+		"dev:mail": "pnpm --filter @repo/mail dev",
+		"build": "dotenv -- turbo build",
+		"check": "turbo check",
+		"lint": "turbo lint",
+		"start": "dotenv -- turbo start",
+		"test": "turbo run test",
+		"test:watch": "turbo run test:watch",
+		"test:projects": "vitest run",
+		"test:projects:watch": "vitest",
+		"test:coverage": "turbo run test:coverage && turbo run report --filter=@repo/vitest-config",
+		"test:coverage:view": "pnpm --filter @repo/vitest-config view-report",
+		"test:e2e": "pnpm --filter @repo/saas test:e2e",
+		"docker:down": "docker compose --env-file .env down",
+		"docker:up": "docker compose --env-file .env up -d",
+		"prisma:seed": "pnpm --filter @repo/database db:seed",
+		"prisma:studio": "pnpm --filter @repo/database db:studio",
+		"prisma:format": "pnpm --filter @repo/database db:format",
+		"prisma:generate": "pnpm --filter @repo/database db:generate",
+		"prisma:push": "pnpm --filter @repo/database db:push",
+		"prisma:pull": "pnpm --filter @repo/database db:pull",
+		"prisma:migrate": "pnpm --filter @repo/database db:migrate",
+		"prisma:migrate:init": "pnpm --filter @repo/database db:migrate:init",
+		"prisma:migrate:reset": "pnpm --filter @repo/database db:migrate:reset",
+		"prisma:migrate:deploy": "pnpm --filter @repo/database db:migrate:deploy"
+	},
+	"devDependencies": {
+		"dotenv-cli": "^11.0.0",
+		"turbo": "^2.5.8",
+		"vitest": "^3.2.4"
+	},
+	"packageManager": "pnpm@10.30.3",
+	"pnpm": {
+		"overrides": {
+			"@types/react": "19.2.18",
+			"@types/react-dom": "19.2.4",
+			"react": "19.2.8",
+			"react-dom": "19.2.8"
+		}
+	}
+}

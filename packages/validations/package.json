@@ -1,0 +1,35 @@
+{
+  "name": "@repo/validations",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./admin": "./src/admin/admin.ts",
+    "./auth": "./src/auth/auth.ts",
+    "./feedback": "./src/feedback/feedback.ts",
+    "./landing": "./src/landing/landing.ts",
+    "./onboarding": "./src/onboarding/onboarding.ts",
+    "./profile": "./src/profile/profile.ts",
+    "./storage": "./src/storage/storage.ts",
+    "./subscription": "./src/subscription/subscription.ts",
+    "./subscription/mayar-webhook": "./src/subscription/mayar-webhook.ts",
+    "./user": "./src/user/user.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@repo/database": "workspace:*",
+    "zod": "^4.0.14"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "@repo/vitest-config": "workspace:*",
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  }
+}

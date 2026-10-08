@@ -1,0 +1,29 @@
+{
+	"name": "@repo/vitest-config",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./dist/index.js",
+		"./base": "./dist/configs/base-config.js",
+		"./ui": "./dist/configs/ui-config.js"
+	},
+	"scripts": {
+		"build": "tsc",
+		"check": "tsc --noEmit",
+		"dev": "tsc --watch",
+		"merge-blob-reports": "node dist/scripts/merge-blob-reports.js",
+		"report": "vitest --merge-reports coverage/merged-blob --passWithNoTests --coverage --coverage.provider=istanbul --coverage.reporter=html --coverage.reporter=text --coverage.reportsDirectory=coverage/report",
+		"view-report": "open coverage/report/index.html"
+	},
+	"dependencies": {
+		"vitest": "^3.2.4"
+	},
+	"devDependencies": {
+		"@repo/config": "workspace:*",
+		"@types/node": "^20",
+		"@vitest/coverage-istanbul": "^3.2.4",
+		"jsdom": "^26.1.0",
+		"typescript": "^5"
+	}
+}

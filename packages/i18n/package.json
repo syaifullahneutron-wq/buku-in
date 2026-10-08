@@ -1,0 +1,26 @@
+{
+  "name": "@repo/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./routing": "./src/routing.ts",
+    "./marketing/en.json": "./src/marketing/en.json",
+    "./marketing/id.json": "./src/marketing/id.json",
+    "./saas/en.json": "./src/saas/en.json",
+    "./saas/id.json": "./src/saas/id.json",
+    "./mail/en.json": "./src/mail/en.json",
+    "./mail/id.json": "./src/mail/id.json"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next-intl": "^4.13.7"
+  },
+  "devDependencies": {
+    "@repo/config": "workspace:*",
+    "typescript": "^5"
+  }
+}

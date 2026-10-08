@@ -1,0 +1,37 @@
+---
+description: Error handling in project
+globs: packages/api/src/**/*
+alwaysApply: false
+---
+# Error Handling Rules
+
+## Type Definitions
+```typescript
+import { fail } from "../../lib/http";
+```
+
+## Error Handling Pattern
+```typescript
+function handleError(error: unknown) {
+  if (error instanceof DatabaseError) {
+    fail(500, "Database operation failed");
+  }
+  
+  // Handle other error types
+  if (error instanceof ValidationError) {
+    fail(400, "Validation failed");
+  }
+
+  // Default case for unknown errors
+  fail(500, "An unexpected error occurred");
+}
+```
+
+`fail()` throws a Hono `HTTPException` (`packages/api/src/lib/http.ts`). The app `onError` in `packages/api/src/index.ts` returns `{ message }` with the matching status.
+
+## Best Practices
+- Use `fail()` / `HTTPException` for consistent API errors
+- Map HTTP statuses to the scenario (`400`, `401`, `403`, `404`, `429`, `500`, `503`)
+- Implement error boundaries in React for client-side error handling
+- Include meaningful error messages for debugging
+- Client `handle()` throws `Error` with `body.message` when a request fails

@@ -1,0 +1,32 @@
+{
+  "name": "@repo/mail",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./emails/magic-link": "./src/emails/MagicLinkSignIn.tsx",
+    "./emails/email-otp": "./src/emails/EmailOtpSignIn.tsx"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "dev": "email dev --dir src/emails --port 3003"
+  },
+  "dependencies": {
+    "@react-email/components": "^0.5.7",
+    "@repo/env": "workspace:*",
+    "@repo/i18n": "workspace:*",
+    "nodemailer": "^7.0.5",
+    "react": "19.2.8",
+    "resend": "^6.9.3"
+  },
+  "devDependencies": {
+    "@react-email/ui": "^6.9.2",
+    "@repo/config": "workspace:*",
+    "@types/node": "^20",
+    "@types/nodemailer": "^6.4.17",
+    "@types/react": "19.2.18",
+    "react-email": "^6.9.2",
+    "typescript": "^5"
+  }
+}

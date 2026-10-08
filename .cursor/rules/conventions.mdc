@@ -1,0 +1,146 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+
+# Project Conventions
+
+## Clean Code
+
+- Respect SOLID principles
+- Write clean code
+- Focus on easy and readability code, over being performant.
+- Use early returns whenever possible to make the code more readable.
+- Include all required imports, and ensure proper naming of key components.
+- Always write correct, best practice, DRY principle (Dont Repeat Yourself), bug free, fully functional and working code
+
+## File & Directory Structure
+
+### Feature-based Organization
+
+src/app/(feature)/
+├── \_components/ # Feature-specific components
+├── \_hooks/ # Feature-specific hooks
+├── \_contexts/ # Feature-specific React context
+├── \_reducers/ # Feature-specific reducers
+├── \_types/ # Feature-specific types
+├── page.tsx # Page component
+└── layout.tsx # (if needed)
+
+### Global Structure
+
+- `src/components/` for shared components
+- `src/hooks/` for shared hooks
+- `packages/utils` for shared utilities
+- `src/lib/` for third-party integrations
+- `packages/api/src/modules/` for Hono API (router / service / repository)
+
+### Hooks
+
+- Wrap TanStack queries and mutations in hooks. Do not add `src/queries/` or `src/mutations/` folders.
+- Put a hook in `src/app/(feature)/_hooks/` when only that feature uses it: `useBanUser.ts`, `useUsers.ts`
+- Put a hook in `src/hooks/` when several features or shared components use it: `useAuth.ts`, `useAuthorization.ts`
+
+## Naming Conventions
+
+### Files
+
+- React components: PascalCase folder and file matching the export: `StepLayout/StepLayout.tsx`
+- Hooks, contexts, reducers, and utils: camelCase: `useBanUser.ts`, `adminContext.tsx`
+- Colocated non-component helpers: camelCase in the component folder: `usersTableColumns.tsx`
+- API / schema layers: camelCase with dotted suffix: `user.repository.ts`, `userBan.schema.ts`
+- Special Next.js files use their exact names: `page.tsx`, `layout.tsx`
+- Type files use `*.types.ts` or `_types/index.ts` (not `.d.ts`)
+
+### Components
+
+- Use PascalCase for the component name, folder, and file: `UserProfile/UserProfile.tsx`
+- One component per file
+- Named exports only (except for Next.js pages)
+- Suffix with type when applicable: `UserProfileButton`
+
+### Functions & Variables
+
+- Use camelCase: `getUserData`
+- Prefix booleans with question words: `isLoading`, `hasError`
+- Prefix event handlers with 'handle': `handleSubmit`
+- Prefix callbacks with 'on': `onSubmit`
+- Use verb-noun format for actions: `fetchUserData`
+
+### Types & Interfaces
+
+- Use PascalCase
+- Suffix props with 'Props': `ButtonProps`
+- Suffix states with 'State': `UserState`
+- Prefix enums with category: `NodeNames`
+
+## Code Style
+
+### Functions
+
+- Keep functions small and focused (max 20-30 lines)
+- Single responsibility principle
+- Early returns for guard clauses
+- Explicit return types for non-React functions
+- Max 3 parameters per function
+- Prefer regular function declarations over arrow functions for better readability and consistency:
+
+### Components
+
+- Functional components only
+- Explicit prop typing
+- Destructure props
+- Extract complex logic to hooks
+- Keep JSX clean and readable
+- Max JSX depth of 8 levels
+
+### TypeScript
+
+#### Type Definitions
+
+- Use `type` over `interface`
+- Avoid `any` and `unknown`
+- Define explicit return types
+- Use generics for reusable types
+- Enable strict mode
+
+#### Common Type Patterns
+
+```typescript
+type ApiResponse<T> = {
+	data: T;
+	status: number;
+	message: string;
+};
+
+type PaginatedResponse<T> = {
+	items: T[];
+	total: number;
+	page: number;
+	pageSize: number;
+};
+```
+
+#### Type Safety
+
+- Use discriminated unions for complex state
+- Leverage const assertions
+- Use `Required<T>` and `Partial<T>` appropriately
+
+## Formatting & Syntax
+
+### Import Order
+
+1. External packages
+2. Type imports
+3. Internal absolute imports
+4. Relative imports
+5. Style imports
+
+## Performance
+
+- Lazy load components when possible
+- Use proper React hooks dependencies
+- Implement proper caching strategies
+- Optimize images using Next.js Image component

@@ -1,0 +1,96 @@
+---
+title: Pengenalan
+description: Kit SaaS Next.js siap produksi dengan auth, billing multi-provider, admin, i18n, dan marketing — semua dalam satu monorepo Turborepo.
+---
+
+Selamat datang di dokumentasi **TurboJet**. Ini adalah kit SaaS Next.js fullstack yang bisa dipakai ulang, diorganisasi sebagai monorepo Turborepo — semua yang Anda butuhkan dari ide ke peluncuran tanpa merakit auth, billing, dan landing page dari nol.
+
+## Apa itu TurboJet?
+
+TurboJet adalah starter kit siap produksi untuk aplikasi SaaS. Kodebase diorganisasi sebagai aplikasi Next.js terpisah untuk setiap permukaan:
+
+- `apps/marketing` — landing page publik dan dokumen legal
+- `apps/saas` — autentikasi, onboarding, dasbor, billing, admin, dan API
+- `apps/docs` — situs dokumentasi ini
+
+Logika bersama ada di `packages/*` — komponen UI, database, auth, payments, validasi env, dan i18n — sehingga setiap aplikasi konsisten dan DRY.
+
+<Callout title="Locale">
+	Bahasa Inggris (`en`) dan Indonesia (`id`) didukung langsung. Bahasa Inggris
+	adalah salinan sumber; file Indonesia adalah terjemahan awal dan jatuh ke
+	Inggris jika halaman belum ada.
+</Callout>
+
+## Arsitektur aplikasi
+
+| Aplikasi  | Paket             | Port   | Peran                                 |
+| --------- | ----------------- | ------ | ------------------------------------- |
+| Marketing | `@repo/marketing` | `3001` | Landing page, halaman legal, SEO      |
+| SaaS      | `@repo/saas`      | `3000` | Auth, dasbor, admin, billing, dan API |
+| Docs      | `@repo/docs`      | `3002` | Situs dokumentasi ini (Fumadocs)      |
+
+Setiap aplikasi adalah aplikasi Next.js mandiri dengan layout dan konfigurasi sendiri. Mereka berbagi paket untuk UI, database, payments, auth, env, dan i18n.
+
+### Dasbor admin
+
+- Manajemen pengguna dengan pencarian, ban/unban, dan penugasan peran
+- Statistik langganan dengan grafik breakdown per plan
+- Tampilan detail profil pengguna dengan info billing
+
+### Marketing & landing page
+
+- Landing page responsif dengan placeholder hero, demo, fitur, harga, FAQ, dan CTA
+- Optimisasi SEO dengan meta tags dan sitemap
+- Halaman legal (Syarat Layanan, Kebijakan Privasi)
+- Bagian newsletter dan kontak
+
+### Pengalaman developer
+
+- **Turborepo** monorepo dengan pnpm workspaces
+- **TypeScript** end-to-end
+- **Tailwind CSS** + komponen **shadcn/ui**
+- Framework API **Hono** dengan validasi Zod dan rate limiting
+- **Resend** untuk email transaksional
+- Validasi env bersama di semua aplikasi
+
+## Paket bersama
+
+| Paket                 | Kegunaan                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `@repo/ai`            | Integrasi AI SDK & LLM providers                            |
+| `@repo/analytics`     | Utilitas analitik dan pelacakan event                       |
+| `@repo/api`           | Hono routers dan prosedur API                               |
+| `@repo/auth`          | Konfigurasi Better auth dan penanganan session              |
+| `@repo/config`        | shared config                                               |
+| `@repo/database`      | Prisma client dan skema database (Untuk SaaS)               |
+| `@repo/env`           | Server dan Client env yang divalidasi Zod                   |
+| `@repo/i18n`          | Daftar locale (`en`, `id`) dan katalog pesan                |
+| `@repo/mail`          | Template dan provider email                                 |
+| `@repo/monitoring`    | Pelacakan error dan observabilitas                          |
+| `@repo/payments`      | Penyedia dan logic layanan pembayaran                       |
+| `@repo/shared`        | Shared utilities dan functions                              |
+| `@repo/storage`       | Penyimpanan dan pengunggahan file yang kompatibel dengan S3 |
+| `@repo/ui`            | UI komponen dan token tema bersama                          |
+| `@repo/validations`   | Tipe yang divalidasi Zod                                    |
+| `@repo/vitest-config` | Konfigurasi Unit test dan e2e test                          |
+
+## Tech stack
+
+- **Next.js 16** — framework React
+- **Turborepo** — sistem build monorepo
+- **TypeScript** — keamanan tipe
+- **Tailwind CSS** — styling utility-first
+- **shadcn/ui** — pustaka komponen UI
+- **Better Auth** — autentikasi (magic link + Google OAuth)
+- **Mayar / Polar / Midtrans / DOKU** — provider pembayaran
+- **PostgreSQL + Prisma** — database
+- **Hono** — framework API
+- **Resend** — email transaksional
+- **Fumadocs** — situs dokumentasi
+- **next-intl** — internasionalisasi
+- **TanStack Query** — pengambilan data
+- **React Hook Form + Zod** — penanganan form
+
+## Mulai
+
+Siap membangun? Buka panduan [Dokumentasi Resmi TurboJet](https://hilmirf.com) untuk panduan yang lebih lengkap.

@@ -1,0 +1,83 @@
+---
+description: Used for backend, creating api routes with Hono and fetching in frontend with TanStack Query
+globs: packages/api/src/**/*,apps/saas/src/hooks/**/*,apps/saas/src/app/**/_hooks/**/*
+alwaysApply: false
+---
+# Hono Architecture Rules
+
+## Layer Structure
+```
+packages/api/src/
+  ├── modules/
+  │   └── feature/
+  │       ├── feature.router.ts        # Route definitions
+  │       ├── service/
+  │       │   ├── feature.service.ts   # Business logic
+  │       │   |── feature.service.types.ts  # Service types/interfaces
+  |       |   |── file-upload.service.ts # Optional additional service file to split logic
+  │       └── repository/
+  │           ├── feature.repository.ts # Data access
+  │           └── feature.repository.types.ts # Repository types/interfaces
+  ├── middleware/
+  └── lib/
+```
+
+Chain the Hono app (`.get().post()`) and mount with `.route()` in `packages/api/src/index.ts` so `hc<AppRouter>` infers types. Write handlers inline after the path (do not extract RoR-style controllers).
+
+## Router Conventions
+```typescript
+// feature.router.ts
+export const featureRouter = new Hono()
+  .get("/", zValidator("query", zodSchema), async (c) => {
+    const result = await featureService.someMethod(c.req.valid("query"));
+    return c.json(result);
+  })
+  .post("/", zValidator("json", zodSchema), async (c) => {
+    const result = await featureService.someMethod(c.req.valid("json"));
+    return c.json(result);
+  });
+```
+
+## Service Layer
+```typescript
+// feature.service.ts
+class FeatureService {  
+  async someMethod(input: InputType): Promise<OutputType> {
+    // Business logic implementation
+  }
+}
+
+export const featureService = new FeatureService()
+```
+
+## Repository Layer
+```typescript
+// feature.repository.ts
+class FeatureRepository {
+  async getData(criteria: CriteriaType): Promise<DataType> {
+    // Database operations
+  }
+}
+
+export const featureRepository = new FeatureRepository()
+```
+
+## Frontend Usage
+- Client Components:
+```typescript
+import { useQuery } from "@tanstack/react-query"
+import { api, handle } from "@/lib/api"
+
+const { data } = useQuery({
+  queryKey: ["someFeature"],
+  queryFn: () => handle(api.someFeature.$get()),
+})
+```
+
+- Server Components:
+```typescript
+import { createApiClient, handle } from "@repo/api/client"
+
+const api = createApiClient("/api")
+const data = await handle(api.someFeature.$get())
+```
