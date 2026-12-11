@@ -1,0 +1,308 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@repo/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@repo/ui/card";
+import { Input } from "@repo/ui/input";
+import { Label } from "@repo/ui/label";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/native-select";
+import { Switch } from "@repo/ui/switch";
+import { toast } from "sonner";
+import {
+	downloadDataExport,
+	useAuditLogs,
+	useBusinessProfile,
+	useUpdateBusinessProfile,
+} from "@/hooks/useBusinessSettings";
+import {
+	useRentSetting,
+	useSyncRent,
+	useUpdateRentSetting,
+} from "@/hooks/useFinance";
+import { useUser } from "@/hooks/useUser";
+import type { BusinessProfileRow, RentSettingRow } from "@/lib/finance-types";
+import { formatDate, formatRupiah } from "@/lib/format";
+
+export function PengaturanPage() {
+	const { user } = useUser();
+	const isOwner = user?.user.appRole === "OWNER";
+
+	const { data: profile } = useBusinessProfile();
+	const { data: rent } = useRentSetting();
+
+	return (
+		<section className="flex flex-col gap-4">
+			<div>
+				<h1 className="text-2xl font-semibold tracking-tight">Pengaturan</h1>
+				<p className="text-sm text-muted-foreground">
+					Profil usaha dan biaya sewa otomatis.
+				</p>
+			</div>
+
+			<div className="grid gap-4 lg:grid-cols-2">
+				<ProfileCard
+					profile={profile ?? null}
+					disabled={!isOwner}
+					description={
+						isOwner
+							? "Tampil pada laporan dan struk."
+							: "Hanya Owner yang dapat mengubah profil usaha."
+					}
+				/>
+				<RentCard rent={rent ?? null} isOwner={isOwner} />
+			</div>
+
+			{isOwner && <DataCard />}
+		</section>
+	);
+}
+
+function DataCard() {
+	const { data: logs } = useAuditLogs();
+	const [busy, setBusy] = useState(false);
+
+	async function onExport() {
+		setBusy(true);
+		try {
+			await downloadDataExport();
+			toast.success("Backup diunduh");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal mengekspor");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>Data &amp; Keamanan</CardTitle>
+				<CardDescription>
+					Unduh seluruh data toko dan pantau aktivitas terakhir.
+				</CardDescription>
+			</CardHeader>
+			<CardContent className="flex flex-col gap-4">
+				<Button
+					type="button"
+					variant="outline"
+					className="w-fit"
+					disabled={busy}
+					onClick={onExport}
+				>
+					{busy ? "Menyiapkan..." : "Ekspor Data (JSON)"}
+				</Button>
+				<div>
+					<p className="mb-2 text-sm font-medium">Audit Log Terakhir</p>
+					{logs && logs.length > 0 ? (
+						<ul className="divide-y text-sm">
+							{logs.slice(0, 8).map((log) => (
+								<li key={log.id} className="flex justify-between gap-2 py-1.5">
+									<span>
+										{log.action} · {log.entity}
+									</span>
+									<span className="text-muted-foreground">
+										{formatDate(log.createdAt)}
+									</span>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="text-sm text-muted-foreground">
+							Belum ada aktivitas tercatat.
+						</p>
+					)}
+				</div>
+			</CardContent>
+		</Card>
+	);
+}
+
+function ProfileCard({
+	profile,
+	disabled,
+	description,
+}: {
+	profile: BusinessProfileRow | null;
+	disabled: boolean;
+	description: string;
+}) {
+	const updateProfile = useUpdateBusinessProfile();
+	const [businessName, setBusinessName] = useState(profile?.businessName ?? "");
+	const [address, setAddress] = useState(profile?.address ?? "");
+	const [phone, setPhone] = useState(profile?.phone ?? "");
+
+	async function submit(e: React.FormEvent) {
+		e.preventDefault();
+		try {
+			await updateProfile.mutateAsync({
+				businessName: businessName.trim(),
+				address: address || undefined,
+				phone: phone || undefined,
+			});
+			toast.success("Profil usaha disimpan");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>Profil Usaha</CardTitle>
+				<CardDescription>{description}</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<form onSubmit={submit} className="flex flex-col gap-3">
+					<div className="flex flex-col gap-1.5">
+						<Label>Nama Usaha</Label>
+						<Input
+							value={businessName}
+							disabled={disabled}
+							onChange={(e) => setBusinessName(e.target.value)}
+						/>
+					</div>
+					<div className="flex flex-col gap-1.5">
+						<Label>Alamat</Label>
+						<Input
+							value={address}
+							disabled={disabled}
+							onChange={(e) => setAddress(e.target.value)}
+						/>
+					</div>
+					<div className="flex flex-col gap-1.5">
+						<Label>Telepon</Label>
+						<Input
+							value={phone}
+							disabled={disabled}
+							onChange={(e) => setPhone(e.target.value)}
+						/>
+					</div>
+					<Button type="submit" disabled={disabled || updateProfile.isPending}>
+						{updateProfile.isPending ? "Menyimpan..." : "Simpan Profil"}
+					</Button>
+				</form>
+			</CardContent>
+		</Card>
+	);
+}
+
+function RentCard({
+	rent,
+	isOwner,
+}: {
+	rent: RentSettingRow | null;
+	isOwner: boolean;
+}) {
+	const updateRent = useUpdateRentSetting();
+	const syncRent = useSyncRent();
+	const [rentAmount, setRentAmount] = useState(
+		rent ? String(rent.amount ?? "") : "",
+	);
+	const [rentMethod, setRentMethod] = useState<"CASH" | "TRANSFER">(
+		rent?.method ?? "CASH",
+	);
+	const [rentActive, setRentActive] = useState(Boolean(rent?.isActive ?? true));
+
+	async function save(e: React.FormEvent) {
+		e.preventDefault();
+		const value = Number(rentAmount);
+		if (!value || value <= 0) {
+			toast.error("Nominal sewa harus lebih dari 0");
+			return;
+		}
+		try {
+			await updateRent.mutateAsync({
+				amount: value,
+				method: rentMethod,
+				isActive: rentActive,
+			});
+			toast.success("Pengaturan sewa disimpan");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	async function runSync() {
+		try {
+			const result = await syncRent.mutateAsync();
+			const created = result.results.reduce((s, r) => s + r.created, 0);
+			toast.success(`Sinkronisasi selesai. ${created} sewa dicatat.`);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal sinkronisasi");
+		}
+	}
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>Sewa Otomatis</CardTitle>
+				<CardDescription>
+					Dipotong sekali per hari. Sinkronisasi berjalan otomatis harian lewat
+					cron.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<form onSubmit={save} className="flex flex-col gap-3">
+					<div className="flex flex-col gap-1.5">
+						<Label>Nominal Sewa Harian (Rp)</Label>
+						<Input
+							type="number"
+							min={0}
+							inputMode="numeric"
+							value={rentAmount}
+							disabled={!isOwner}
+							onChange={(e) => setRentAmount(e.target.value)}
+						/>
+					</div>
+					<div className="flex flex-col gap-1.5">
+						<Label>Sumber Saldo</Label>
+						<NativeSelect
+							className="w-full"
+							value={rentMethod}
+							disabled={!isOwner}
+							onChange={(e) =>
+								setRentMethod(e.target.value as "CASH" | "TRANSFER")
+							}
+						>
+							<NativeSelectOption value="CASH">Cash</NativeSelectOption>
+							<NativeSelectOption value="TRANSFER">Transfer</NativeSelectOption>
+						</NativeSelect>
+					</div>
+					<div className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+						<span>Aktifkan sewa otomatis</span>
+						<Switch
+							checked={rentActive}
+							disabled={!isOwner}
+							onCheckedChange={setRentActive}
+						/>
+					</div>
+					{rent?.effectiveFrom && (
+						<p className="text-xs text-muted-foreground">
+							Berlaku sejak {formatDate(rent.effectiveFrom)} ·{" "}
+							{formatRupiah(rent.amount)}/hari
+						</p>
+					)}
+					<div className="flex flex-wrap gap-2">
+						<Button type="submit" disabled={!isOwner || updateRent.isPending}>
+							{updateRent.isPending ? "Menyimpan..." : "Simpan Sewa"}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={!isOwner || syncRent.isPending}
+							onClick={runSync}
+						>
+							{syncRent.isPending ? "Menyinkronkan..." : "Sinkronkan Sekarang"}
+						</Button>
+					</div>
+				</form>
+			</CardContent>
+		</Card>
+	);
+}

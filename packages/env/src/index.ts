@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-const optionalNonEmptyString = z.string().min(1).optional();
+// Accepts an empty string (as `.env` placeholder files commonly have) as "not set".
+const optionalNonEmptyString = z
+	.string()
+	.optional()
+	.transform((value) => (value && value.length > 0 ? value : undefined));
 
 export const envSchema = z.object({
 	NEXT_PUBLIC_APP_URL: z.url("Must be a valid URL").min(1),
@@ -60,6 +64,8 @@ export const envSchema = z.object({
 	S3_ACCESS_KEY_ID: optionalNonEmptyString,
 	S3_SECRET_ACCESS_KEY: optionalNonEmptyString,
 	S3_PUBLIC_URL: optionalNonEmptyString,
+	// Shared secret for the rent scheduler cron endpoint.
+	CRON_SECRET: optionalNonEmptyString,
 });
 
 export function isMidtransProduction() {

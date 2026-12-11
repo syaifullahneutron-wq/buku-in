@@ -10,6 +10,10 @@ import { adminRouter } from "./modules/admin/router";
 import { feedbackRouter } from "./modules/feedback/router";
 import { aiRouter } from "./modules/ai/router";
 import { storageRouter } from "./modules/storage/router";
+import { financeRouter } from "./modules/finance/router";
+import { notificationsRouter } from "./modules/notifications/router";
+import { businessSettingsRouter } from "./modules/business-settings/router";
+import { payrollRouter } from "./modules/payroll/router";
 import { openApiRouter } from "./openapi";
 
 const routes = new Hono()
@@ -19,7 +23,11 @@ const routes = new Hono()
 	.route("/admin", adminRouter)
 	.route("/feedback", feedbackRouter)
 	.route("/ai", aiRouter)
-	.route("/storage", storageRouter);
+	.route("/storage", storageRouter)
+	.route("/finance", financeRouter)
+	.route("/notifications", notificationsRouter)
+	.route("/business-settings", businessSettingsRouter)
+	.route("/payroll", payrollRouter);
 
 const allowedOrigins = [
 	env.NEXT_PUBLIC_APP_URL,

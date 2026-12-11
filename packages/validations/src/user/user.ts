@@ -9,6 +9,8 @@ export const safeUserSchema = z.object({
 	image: z.string().url().nullable(),
 	hasOnboarded: z.boolean().nullable(),
 	role: z.enum($Enums.Role),
+	appRole: z.enum($Enums.AppRole),
+	username: z.string().nullable().optional(),
 	createdAt: z.string().datetime(),
 	updatedAt: z.string().datetime(),
 	isBanned: z.boolean(),

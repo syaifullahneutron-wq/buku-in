@@ -14,7 +14,7 @@ export async function getSessionFromHeaders(
 
 	const userData = await db.user.findUnique({
 		where: { id: session.user.id },
-		select: { hasOnboarded: true },
+		select: { hasOnboarded: true, appRole: true, username: true },
 	});
 
 	if (!userData) {
@@ -31,6 +31,8 @@ export async function getSessionFromHeaders(
 			image: session.user.image,
 			hasOnboarded: userData.hasOnboarded,
 			role: session.user.role,
+			appRole: userData.appRole,
+			username: userData.username,
 			createdAt: session.user.createdAt.toISOString(),
 			updatedAt: session.user.updatedAt.toISOString(),
 			isBanned: session.user.isBanned,

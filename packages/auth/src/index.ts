@@ -16,7 +16,7 @@ import {
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP, magicLink } from "better-auth/plugins";
+import { emailOTP, magicLink, username } from "better-auth/plugins";
 import { cookies, headers } from "next/headers";
 import { generateAppleClientSecret } from "./social-providers";
 
@@ -87,6 +87,10 @@ export const auth = betterAuth({
 				type: "string",
 				default: $Enums.Role.USER,
 			},
+			appRole: {
+				type: "string",
+				default: $Enums.AppRole.ADMIN,
+			},
 			isBanned: {
 				type: "boolean",
 				default: false,
@@ -115,8 +119,29 @@ export const auth = betterAuth({
 	database: prismaAdapter(db, {
 		provider: "postgresql",
 	}),
+	emailAndPassword: {
+		enabled: true,
+		requireEmailVerification: false,
+	},
+	databaseHooks: {
+		user: {
+			create: {
+				// The first account of a fresh install is the shop owner.
+				after: async (user) => {
+					const count = await db.user.count();
+					if (count === 1) {
+						await db.user.update({
+							where: { id: user.id },
+							data: { appRole: $Enums.AppRole.OWNER },
+						});
+					}
+				},
+			},
+		},
+	},
 	socialProviders,
 	plugins: [
+		username(),
 		magicLink({
 			sendMagicLink: async ({ email, url }) => {
 				const locale = await resolveMailLocale();

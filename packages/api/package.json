@@ -6,7 +6,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./client": "./src/client.ts",
-		"./billing": "./src/modules/billing/payments.service.ts"
+		"./billing": "./src/modules/billing/payments.service.ts",
+		"./finance": "./src/modules/finance/service.ts"
 	},
 	"dependencies": {
 		"@hono/zod-validator": "^0.7.6",
@@ -26,9 +27,11 @@
 	"devDependencies": {
 		"@repo/config": "workspace:*",
 		"@types/node": "^20",
+		"tsx": "^4.23.12",
 		"typescript": "^5"
 	},
 	"scripts": {
-		"check": "tsc --noEmit"
+		"check": "tsc --noEmit",
+		"check:rent": "dotenv -e ../../.env -- tsx src/modules/finance/rent-sync.check.ts"
 	}
 }

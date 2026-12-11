@@ -1,0 +1,292 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@repo/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@repo/ui/card";
+import { Input } from "@repo/ui/input";
+import { Label } from "@repo/ui/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@repo/ui/native-select";
+import { toast } from "sonner";
+import {
+	useCategories,
+	useCreateIncome,
+	useCreateShiftRecap,
+	useMovements,
+} from "@/hooks/useFinance";
+import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
+
+type Tab = "tambahan" | "rekap";
+
+export function PemasukanPage() {
+	const [tab, setTab] = useState<Tab>("tambahan");
+	const [date, setDate] = useState(toDateInput(new Date()));
+	const [categoryId, setCategoryId] = useState("");
+	const [description, setDescription] = useState("");
+	const [amount, setAmount] = useState("");
+	const [method, setMethod] = useState<"CASH" | "TRANSFER">("CASH");
+
+	const [shift, setShift] = useState<"PAGI" | "MALAM">("PAGI");
+	const [cashIncome, setCashIncome] = useState("");
+	const [transferIncome, setTransferIncome] = useState("");
+
+	const { data: categories } = useCategories();
+	const { data: movements } = useMovements();
+	const createIncome = useCreateIncome();
+	const createRecap = useCreateShiftRecap();
+
+	const incomes = (movements ?? []).filter((m) => m.type === "INCOME");
+
+	async function submitIncome(e: React.FormEvent) {
+		e.preventDefault();
+		const value = Number(amount);
+		if (!value || value <= 0) {
+			toast.error("Nominal harus lebih dari 0");
+			return;
+		}
+		try {
+			await createIncome.mutateAsync({
+				date: new Date(date),
+				categoryId: categoryId || undefined,
+				description: description || undefined,
+				amount: value,
+				method,
+			});
+			toast.success("Pemasukan tercatat");
+			setAmount("");
+			setDescription("");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	async function submitRecap(e: React.FormEvent) {
+		e.preventDefault();
+		try {
+			await createRecap.mutateAsync({
+				date: new Date(date),
+				shift,
+				cashIncome: Number(cashIncome) || 0,
+				transferIncome: Number(transferIncome) || 0,
+			});
+			toast.success("Rekap shift disimpan");
+			setCashIncome("");
+			setTransferIncome("");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	return (
+		<section className="flex flex-col gap-4">
+			<div>
+				<h1 className="text-2xl font-semibold tracking-tight">Pemasukan</h1>
+				<p className="text-sm text-muted-foreground">
+					Catat pemasukan tambahan atau rekap omzet per shift.
+				</p>
+			</div>
+
+			<div className="flex gap-2">
+				<Button
+					size="sm"
+					variant={tab === "tambahan" ? "default" : "outline"}
+					onClick={() => setTab("tambahan")}
+				>
+					Pemasukan Tambahan
+				</Button>
+				<Button
+					size="sm"
+					variant={tab === "rekap" ? "default" : "outline"}
+					onClick={() => setTab("rekap")}
+				>
+					Rekap Shift
+				</Button>
+			</div>
+
+			<div className="grid gap-4 lg:grid-cols-2">
+				<Card>
+					<CardHeader>
+						<CardTitle>
+							{tab === "tambahan"
+								? "Pemasukan Tambahan"
+								: "Rekap Omzet Shift"}
+						</CardTitle>
+						<CardDescription>
+							{tab === "tambahan"
+								? "Di luar omzet shift, misalnya tips atau penjualan barang."
+								: "Total omzet cash dan transfer pada satu shift."}
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						{tab === "tambahan" ? (
+							<form onSubmit={submitIncome} className="flex flex-col gap-3">
+								<div className="grid gap-3 sm:grid-cols-2">
+									<div className="flex flex-col gap-1.5">
+										<Label>Tanggal</Label>
+										<Input
+											type="date"
+											value={date}
+											onChange={(e) => setDate(e.target.value)}
+										/>
+									</div>
+									<div className="flex flex-col gap-1.5">
+										<Label>Metode</Label>
+										<NativeSelect
+											className="w-full"
+											value={method}
+											onChange={(e) =>
+												setMethod(e.target.value as "CASH" | "TRANSFER")
+											}
+										>
+											<NativeSelectOption value="CASH">
+												Cash
+											</NativeSelectOption>
+											<NativeSelectOption value="TRANSFER">
+												Transfer
+											</NativeSelectOption>
+										</NativeSelect>
+									</div>
+								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label>Kategori</Label>
+									<NativeSelect
+										className="w-full"
+										value={categoryId}
+										onChange={(e) => setCategoryId(e.target.value)}
+									>
+										<NativeSelectOption value="">
+											Tanpa kategori
+										</NativeSelectOption>
+										{(categories?.income ?? []).map((c) => (
+											<NativeSelectOption key={c.id} value={c.id}>
+												{c.name}
+											</NativeSelectOption>
+										))}
+									</NativeSelect>
+								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label>Keterangan</Label>
+									<Input
+										placeholder="Contoh: penjualan ATK"
+										value={description}
+										onChange={(e) => setDescription(e.target.value)}
+									/>
+								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label>Nominal (Rp)</Label>
+									<Input
+										type="number"
+										min={0}
+										inputMode="numeric"
+										placeholder="0"
+										value={amount}
+										onChange={(e) => setAmount(e.target.value)}
+									/>
+								</div>
+								<Button type="submit" disabled={createIncome.isPending}>
+									{createIncome.isPending ? "Menyimpan..." : "Simpan Pemasukan"}
+								</Button>
+							</form>
+						) : (
+							<form onSubmit={submitRecap} className="flex flex-col gap-3">
+								<div className="grid gap-3 sm:grid-cols-2">
+									<div className="flex flex-col gap-1.5">
+										<Label>Tanggal</Label>
+										<Input
+											type="date"
+											value={date}
+											onChange={(e) => setDate(e.target.value)}
+										/>
+									</div>
+									<div className="flex flex-col gap-1.5">
+										<Label>Shift</Label>
+										<NativeSelect
+											className="w-full"
+											value={shift}
+											onChange={(e) =>
+												setShift(e.target.value as "PAGI" | "MALAM")
+											}
+										>
+											<NativeSelectOption value="PAGI">
+												Pagi
+											</NativeSelectOption>
+											<NativeSelectOption value="MALAM">
+												Malam
+											</NativeSelectOption>
+										</NativeSelect>
+									</div>
+								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label>Omzet Cash (Rp)</Label>
+									<Input
+										type="number"
+										min={0}
+										inputMode="numeric"
+										value={cashIncome}
+										onChange={(e) => setCashIncome(e.target.value)}
+									/>
+								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label>Omzet Transfer (Rp)</Label>
+									<Input
+										type="number"
+										min={0}
+										inputMode="numeric"
+										value={transferIncome}
+										onChange={(e) => setTransferIncome(e.target.value)}
+									/>
+								</div>
+								<Button type="submit" disabled={createRecap.isPending}>
+									{createRecap.isPending ? "Menyimpan..." : "Simpan Rekap"}
+								</Button>
+							</form>
+						)}
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle>Riwayat Pemasukan</CardTitle>
+						<CardDescription>10 pemasukan terakhir.</CardDescription>
+					</CardHeader>
+					<CardContent>
+						{incomes.length > 0 ? (
+							<ul className="divide-y">
+								{incomes.slice(0, 10).map((m) => (
+									<li
+										key={m.id}
+										className="flex items-center justify-between gap-3 py-2 text-sm"
+									>
+										<div className="min-w-0">
+											<p className="truncate font-medium">
+												{m.description}
+											</p>
+											<p className="text-xs text-muted-foreground">
+												{formatDate(m.createdAt)}
+											</p>
+										</div>
+										<span className="shrink-0 font-medium text-emerald-500">
+											+{formatRupiah(m.amountIn)}
+										</span>
+									</li>
+								))}
+							</ul>
+						) : (
+							<p className="py-6 text-center text-sm text-muted-foreground">
+								Belum ada pemasukan.
+							</p>
+						)}
+					</CardContent>
+				</Card>
+			</div>
+		</section>
+	);
+}

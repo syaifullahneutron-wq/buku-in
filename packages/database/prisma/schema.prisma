@@ -18,6 +18,8 @@ model User {
   emailVerified Boolean  @default(false)
   image         String?
   mobile        String?
+  username      String?  @unique
+  displayUsername String?
   hasOnboarded  Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -27,6 +29,7 @@ model User {
   accounts      Account[]
   subscriptions Subscription[]
   role          Role      @default(USER)
+  appRole       AppRole   @default(ADMIN)
 
   isBanned Boolean @default(false)
 
@@ -36,8 +39,34 @@ model User {
   feedbacks       Feedback[]
   files           File[]
 
+  // Finance
+  balanceAccounts    BalanceAccount[]
+  balanceMovements   BalanceMovement[]
+  shiftRecaps        ShiftRecap[]
+  incomes            Income[]
+  expenses           Expense[]
+  incomeCategories   IncomeCategory[]
+  expenseCategories  ExpenseCategory[]
+  balanceAdjustments BalanceAdjustment[]
+  rentSettings       RentSetting[]
+  rentCharges        RentCharge[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+  notificationPreference NotificationPreference?
+
+  // Business
+  businessProfiles BusinessProfile[]
+  adminInvitations AdminInvitation[]
+
+  // Payroll
+  employees         Employee[]
+  attendanceImports AttendanceImport[]
+  payrollPeriods    PayrollPeriod[]
+
   @@index([email])
   @@index([role])
+  @@index([appRole])
+  @@index([username])
   @@index([createdAt])
   @@index([hasOnboarded])
   @@map("user")
@@ -156,6 +185,11 @@ enum Role {
   ADMIN
 }
 
+enum AppRole {
+  OWNER
+  ADMIN
+}
+
 enum SubscriptionStatus {
   incomplete
   trialing
@@ -216,4 +250,459 @@ model File {
 
   @@index([userId, status])
   @@map("file")
+}
+
+// ============================================
+// BUKU-IN Finance
+// ============================================
+
+enum BalanceAccountType {
+  CASH
+  TRANSFER
+}
+
+enum ShiftType {
+  PAGI
+  MALAM
+}
+
+enum IncomeType {
+  SHIFT
+  ADDITIONAL
+}
+
+enum ExpenseType {
+  SHIFT_PAGI
+  SHIFT_MALAM
+  GENERAL
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  RENT
+  SALARY
+  ADJUSTMENT
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  ADJUST
+}
+
+model BalanceAccount {
+  id        String             @id @default(cuid())
+  userId    String
+  type      BalanceAccountType
+  name      String
+  balance   Int                @default(0)
+  isActive  Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movements   BalanceMovement[]
+  adjustments BalanceAdjustment[]
+
+  @@unique([userId, type])
+  @@index([userId])
+  @@map("balance_account")
+}
+
+model BalanceMovement {
+  id            String          @id @default(cuid())
+  userId        String
+  accountId     String
+  type          TransactionType
+  description   String
+  amountIn      Int             @default(0)
+  amountOut     Int             @default(0)
+  balanceBefore Int
+  balanceAfter  Int
+  referenceId   String?
+  referenceType String?
+  createdAt     DateTime        @default(now())
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account BalanceAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([accountId, createdAt])
+  @@map("balance_movement")
+}
+
+model ShiftRecap {
+  id             String    @id @default(cuid())
+  userId         String
+  date           DateTime
+  shift          ShiftType
+  cashIncome     Int       @default(0)
+  transferIncome Int       @default(0)
+  totalIncome    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, shift])
+  @@index([userId, date])
+  @@map("shift_recap")
+}
+
+model Income {
+  id          String      @id @default(cuid())
+  userId      String
+  type        IncomeType
+  date        DateTime
+  shift       ShiftType?
+  categoryId  String?
+  description String?
+  amount      Int
+  method      PaymentMethod
+  referenceId String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category IncomeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([userId, type])
+  @@map("income")
+}
+
+model Expense {
+  id            String      @id @default(cuid())
+  userId        String
+  type          ExpenseType
+  date          DateTime
+  shift         ShiftType?
+  categoryId    String?
+  description   String?
+  amount        Int
+  method        PaymentMethod
+  attachmentUrl String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([userId, type])
+  @@map("expense")
+}
+
+model IncomeCategory {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  incomes Income[]
+
+  @@index([userId])
+  @@map("income_category")
+}
+
+model ExpenseCategory {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@index([userId])
+  @@map("expense_category")
+}
+
+model BalanceAdjustment {
+  id        String          @id @default(cuid())
+  userId    String
+  accountId String
+  amount    Int
+  reason    String
+  createdAt DateTime        @default(now())
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account BalanceAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("balance_adjustment")
+}
+
+model RentSetting {
+  id            String        @id @default(cuid())
+  userId        String
+  amount        Int
+  method        PaymentMethod
+  isActive      Boolean       @default(true)
+  effectiveFrom DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  charges RentCharge[]
+
+  @@index([userId])
+  @@map("rent_setting")
+}
+
+model RentCharge {
+  id            String        @id @default(cuid())
+  userId        String
+  rentSettingId String
+  date          DateTime
+  amount        Int
+  method        PaymentMethod
+  createdAt     DateTime      @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rentSetting RentSetting @relation(fields: [rentSettingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+  @@map("rent_charge")
+}
+
+model AuditLog {
+  id        String      @id @default(cuid())
+  userId    String
+  action    AuditAction
+  entity    String
+  entityId  String?
+  oldValues Json?
+  newValues Json?
+  reason    String?
+  createdAt DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+  @@map("audit_log")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notification")
+}
+
+model NotificationPreference {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  negativeBalance       Boolean  @default(true)
+  shiftReminder         Boolean  @default(true)
+  transactionCorrection Boolean  @default(true)
+  rentSuccess           Boolean  @default(true)
+  rentFailed            Boolean  @default(true)
+  emailEnabled          Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preference")
+}
+
+model BusinessProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  businessName String
+  address      String?
+  phone        String?
+  logoUrl      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("business_profile")
+}
+
+model AdminInvitation {
+  id         String    @id @default(cuid())
+  userId     String
+  email      String
+  token      String    @unique
+  status     String    @default("pending")
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  acceptedAt DateTime?
+
+  inviter User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([token])
+  @@map("admin_invitation")
+}
+
+// ============================================
+// BUKU-IN Payroll
+// ============================================
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PayrollStatus {
+  DRAFT
+  PENDING_PAYMENT
+  PAID
+}
+
+model Employee {
+  id         String         @id @default(cuid())
+  userId     String
+  fullName   String
+  phone      String?
+  address    String?
+  position   String?
+  startDate  DateTime?
+  shift      ShiftType?
+  baseSalary Int            @default(0)
+  photoUrl   String?
+  status     EmployeeStatus @default(ACTIVE)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payrollItems      PayrollItem[]
+  payrollPayments   PayrollPayment[]
+  attendanceRecords AttendanceRecord[]
+
+  @@index([userId, status])
+  @@map("employee")
+}
+
+model AttendanceImport {
+  id          String   @id @default(cuid())
+  userId      String
+  fileName    String
+  fileUrl     String
+  periodStart DateTime
+  periodEnd   DateTime
+  uploadedAt  DateTime @default(now())
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  records AttendanceRecord[]
+
+  @@index([userId, periodStart, periodEnd])
+  @@map("attendance_import")
+}
+
+model AttendanceRecord {
+  id              String   @id @default(cuid())
+  importId        String
+  employeeId      String?
+  date            DateTime
+  shift           String?
+  statusKehadiran String?
+  jamMasuk        String?
+  jamPulang       String?
+  statusKetepatan String?
+  statusLembur    String?
+  durasiLembur    Int?
+  keterangan      String?
+  isMapped        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  import   AttendanceImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  employee Employee?        @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([importId, date])
+  @@map("attendance_record")
+}
+
+model PayrollPeriod {
+  id            String        @id @default(cuid())
+  userId        String
+  startDate     DateTime
+  endDate       DateTime
+  status        PayrollStatus @default(DRAFT)
+  totalGross    Int           @default(0)
+  totalBonus    Int           @default(0)
+  totalDeduct   Int           @default(0)
+  totalNet      Int           @default(0)
+  paidAt        DateTime?
+  paymentMethod PaymentMethod?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items    PayrollItem[]
+  payments PayrollPayment[]
+
+  @@index([userId, status])
+  @@index([userId, startDate, endDate])
+  @@map("payroll_period")
+}
+
+model PayrollItem {
+  id            String   @id @default(cuid())
+  periodId      String
+  employeeId    String
+  baseSalary    Int
+  bonusOnTime   Int      @default(0)
+  bonusTarget   Int      @default(0)
+  bonusProject  Int      @default(0)
+  bonusOvertime Int      @default(0)
+  deductLate    Int      @default(0)
+  deductOther   Int      @default(0)
+  grossSalary   Int
+  netSalary     Int
+  status        String   @default("draft")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  period   PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([periodId, employeeId])
+  @@map("payroll_item")
+}
+
+model PayrollPayment {
+  id             String   @id @default(cuid())
+  periodId       String
+  employeeId     String?
+  amount         Int
+  method         PaymentMethod
+  paidAt         DateTime @default(now())
+  reversalReason String?
+  createdAt      DateTime @default(now())
+
+  period   PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee Employee?     @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([periodId])
+  @@map("payroll_payment")
 }

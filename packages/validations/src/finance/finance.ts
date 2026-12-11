@@ -1,0 +1,70 @@
+import { z } from "zod";
+
+const idrAmount = z.coerce
+	.number()
+	.int("Nominal harus bilangan bulat rupiah")
+	.min(0, "Nominal tidak boleh negatif");
+
+const dateInput = z.coerce.date();
+
+export const incomeSchema = z.object({
+	date: dateInput,
+	categoryId: z.string().min(1).optional(),
+	description: z.string().max(500).optional(),
+	amount: idrAmount,
+	method: z.enum(["CASH", "TRANSFER"]),
+});
+
+export const expenseSchema = z.object({
+	date: dateInput,
+	type: z.enum(["SHIFT_PAGI", "SHIFT_MALAM", "GENERAL"]),
+	categoryId: z.string().min(1).optional(),
+	description: z.string().max(500).optional(),
+	amount: idrAmount,
+	method: z.enum(["CASH", "TRANSFER"]),
+	attachmentUrl: z.string().optional(),
+});
+
+export const shiftRecapSchema = z.object({
+	date: dateInput,
+	shift: z.enum(["PAGI", "MALAM"]),
+	cashIncome: idrAmount,
+	transferIncome: idrAmount,
+});
+
+export const adjustmentSchema = z.object({
+	accountType: z.enum(["CASH", "TRANSFER"]),
+	// adjustment may be negative, so override min
+	amount: z.coerce.number().int("Nominal harus bilangan bulat rupiah"),
+	reason: z.string().min(3, "Alasan wajib diisi").max(500),
+});
+
+export const rentSettingSchema = z.object({
+	amount: idrAmount,
+	method: z.enum(["CASH", "TRANSFER"]),
+	isActive: z.boolean().default(true),
+	effectiveFrom: dateInput.optional(),
+});
+
+export const rentSyncSchema = z.object({
+	targetDate: dateInput.optional(),
+});
+
+export const categorySchema = z.object({
+	kind: z.enum(["income", "expense"]),
+	name: z.string().min(1, "Nama kategori wajib diisi").max(100),
+	sortOrder: z.coerce.number().int().min(0).default(0),
+});
+
+export const movementQuerySchema = z.object({
+	accountType: z.enum(["CASH", "TRANSFER"]).optional(),
+	limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+export type IncomeInputData = z.infer<typeof incomeSchema>;
+export type ExpenseInputData = z.infer<typeof expenseSchema>;
+export type ShiftRecapInputData = z.infer<typeof shiftRecapSchema>;
+export type AdjustmentInputData = z.infer<typeof adjustmentSchema>;
+export type RentSettingInputData = z.infer<typeof rentSettingSchema>;
+export type CategoryInputData = z.infer<typeof categorySchema>;
+export type MovementQueryData = z.infer<typeof movementQuerySchema>;

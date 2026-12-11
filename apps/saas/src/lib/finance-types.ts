@@ -1,0 +1,163 @@
+// Shapes returned by the finance/notifications/payroll API.
+// Kept explicit (not Prisma model types) so the client stays decoupled.
+
+export type BalanceAccountRow = {
+	id: string;
+	type: "CASH" | "TRANSFER";
+	name: string;
+	balance: number;
+};
+
+export type BalanceSummary = {
+	cash: number;
+	transfer: number;
+	accounts: BalanceAccountRow[];
+};
+
+export type CategoryRow = {
+	id: string;
+	name: string;
+	sortOrder: number;
+};
+
+export type CategoryGroups = {
+	income: CategoryRow[];
+	expense: CategoryRow[];
+};
+
+export type MovementRow = {
+	id: string;
+	accountId: string;
+	type: string;
+	description: string;
+	amountIn: number;
+	amountOut: number;
+	balanceBefore: number;
+	balanceAfter: number;
+	referenceId: string | null;
+	referenceType: string | null;
+	createdAt: string;
+	account?: { id: string; name: string } | null;
+};
+
+export type RentSettingRow = {
+	id: string;
+	amount: number;
+	method: "CASH" | "TRANSFER";
+	isActive: boolean;
+	effectiveFrom: string;
+};
+
+export type NotificationRow = {
+	id: string;
+	title: string;
+	message: string;
+	type: string;
+	isRead: boolean;
+	createdAt: string;
+};
+
+export type NotificationList = {
+	items: NotificationRow[];
+	unreadCount: number;
+};
+
+export type NotificationPreferenceRow = {
+	negativeBalance: boolean;
+	shiftReminder: boolean;
+	transactionCorrection: boolean;
+	rentSuccess: boolean;
+	rentFailed: boolean;
+	emailEnabled: boolean;
+};
+
+export type BusinessProfileRow = {
+	id: string;
+	businessName: string;
+	address: string | null;
+	phone: string | null;
+	logoUrl: string | null;
+};
+
+export type AdminRow = {	id: string;
+	name: string;
+	username: string | null;
+	email: string | null;
+	appRole: string;
+	isBanned: boolean;
+	createdAt: string;
+};
+
+export type AuditLogRow = {
+	id: string;
+	action: string;
+	entity: string;
+	entityId: string | null;
+	reason: string | null;
+	createdAt: string;
+};
+
+export type EmployeeRow = {	id: string;
+	fullName: string;
+	phone: string | null;
+	address: string | null;
+	position: string | null;
+	startDate: string | null;
+	shift: "PAGI" | "MALAM" | null;
+	baseSalary: number;
+	photoUrl: string | null;
+	status: "ACTIVE" | "INACTIVE";
+};
+
+export type AttendanceRecordRow = {
+	id: string;
+	date: string;
+	shift: string | null;
+	statusKehadiran: string | null;
+	jamMasuk: string | null;
+	jamPulang: string | null;
+	employee?: { id: string; fullName: string } | null;
+};
+
+export type AttendanceImportRow = {
+	id: string;
+	fileName: string;
+	periodStart: string;
+	periodEnd: string;
+	records: AttendanceRecordRow[];
+};
+
+export type PayrollItemRow = {
+	id: string;
+	employeeId: string;
+	baseSalary: number;
+	bonusOnTime: number;
+	bonusTarget: number;
+	bonusProject: number;
+	bonusOvertime: number;
+	deductLate: number;
+	deductOther: number;
+	grossSalary: number;
+	netSalary: number;
+	status: string;
+	employee?: { id: string; fullName: string } | null;
+};
+
+export type PayrollPeriodRow = {
+	id: string;
+	startDate: string;
+	endDate: string;
+	status: "DRAFT" | "PENDING_PAYMENT" | "PAID";
+	totalGross: number;
+	totalBonus: number;
+	totalDeduct: number;
+	totalNet: number;
+	paidAt: string | null;
+	paymentMethod: "CASH" | "TRANSFER" | null;
+	items: PayrollItemRow[];
+};
+
+export type RentSyncResult = {
+	processed: number;
+	results: Array<{ userId: string; created: number }>;
+};

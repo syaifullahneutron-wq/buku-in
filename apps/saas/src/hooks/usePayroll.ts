@@ -1,0 +1,142 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, handle } from "@/lib/api";
+import type {
+	AttendanceImportRow,
+	EmployeeRow,
+	PayrollPeriodRow,
+} from "@/lib/finance-types";
+import type {
+	AttendanceImportInputData,
+	AttendanceRecordInputData,
+	EmployeeInputData,
+	PayrollItemUpdateData,
+	PayrollPeriodInputData,
+} from "@repo/validations/payroll";
+
+export const employeesQueryKey = ["payroll", "employees"] as const;
+export const attendanceQueryKey = ["payroll", "attendance"] as const;
+export const payrollPeriodsQueryKey = ["payroll", "periods"] as const;
+
+export function useEmployees() {
+	return useQuery({
+		queryKey: employeesQueryKey,
+		queryFn: () => handle<EmployeeRow[]>(api.payroll.employees.$get()),
+	});
+}
+
+export function useCreateEmployee() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: EmployeeInputData) =>
+			handle(api.payroll.employees.$post({ json: data as never })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: employeesQueryKey }),
+	});
+}
+
+export function useUpdateEmployee() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; data: Partial<EmployeeInputData> }) =>
+			handle(
+				api.payroll.employees[":id"].$patch({
+					param: { id: input.id },
+					json: input.data as never,
+				}),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: employeesQueryKey }),
+	});
+}
+
+export function useDeleteEmployee() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(api.payroll.employees[":id"].$delete({ param: { id } })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: employeesQueryKey }),
+	});
+}
+
+export function useAttendance() {
+	return useQuery({
+		queryKey: attendanceQueryKey,
+		queryFn: () =>
+			handle<AttendanceImportRow[]>(api.payroll.attendance.$get()),
+	});
+}
+
+export function useCreateAttendanceImport() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: AttendanceImportInputData) =>
+			handle<{ id: string }>(
+				api.payroll.attendance.import.$post({ json: data as never }),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: attendanceQueryKey }),
+	});
+}
+
+export function useAddAttendanceRecord() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: AttendanceRecordInputData) =>
+			handle(api.payroll.attendance.records.$post({ json: data as never })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: attendanceQueryKey }),
+	});
+}
+
+export function usePayrollPeriods() {
+	return useQuery({
+		queryKey: payrollPeriodsQueryKey,
+		queryFn: () => handle<PayrollPeriodRow[]>(api.payroll.periods.$get()),
+	});
+}
+
+export function useCreatePayrollPeriod() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: PayrollPeriodInputData) =>
+			handle(api.payroll.periods.$post({ json: data })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),
+	});
+}
+
+export function usePayrollPeriod(id?: string) {
+	return useQuery({
+		queryKey: [...payrollPeriodsQueryKey, id],
+		queryFn: () =>
+			handle<PayrollPeriodRow>(
+				api.payroll.periods[":id"].$get({ param: { id: id! } }),
+			),
+		enabled: Boolean(id),
+	});
+}
+
+export function useUpdatePayrollItem() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; data: PayrollItemUpdateData }) =>
+			handle(
+				api.payroll.items[":id"].$patch({
+					param: { id: input.id },
+					json: input.data,
+				}),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),
+	});
+}
+
+export function usePayPayrollPeriod() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; method: "CASH" | "TRANSFER" }) =>
+			handle<{ negative: boolean }>(
+				api.payroll.periods[":id"].pay.$post({
+					param: { id: input.id },
+					json: { method: input.method },
+				}),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),
+	});
+}

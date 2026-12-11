@@ -33,6 +33,10 @@ export default async function Layout({
 		redirect("/banned");
 	}
 
+	if (!session?.user?.id) {
+		redirect("/sign-in");
+	}
+
 	if (isBillingReturn) {
 		return <DashboardLayout>{children}</DashboardLayout>;
 	} else if (features.onboardingFlow && session?.user?.id) {

@@ -1,4 +1,5 @@
 "use client";
+
 import {
 	Sidebar,
 	SidebarContent,
@@ -12,88 +13,68 @@ import {
 	SidebarMenuItem,
 } from "@repo/ui/sidebar";
 import {
-	CreditCard,
-	Rocket,
-	HardDrive,
-	HelpCircle,
-	Home,
-	Info,
-	MessageSquare,
+	ArrowDownLeft,
+	ArrowUpRight,
+	Banknote,
+	BarChart3,
+	Bell,
+	CalendarCheck,
+	LayoutDashboard,
+	Rss,
+	Settings,
 	ShieldCheck,
-	ShieldPlus,
-	User,
+	Tags,
+	Users,
+	Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
 
 import { UserProfile } from "@/components/profile/UserProfile/UserProfile";
-import { clientEnv } from "@repo/env/client";
-import { Authorization } from "../Authorization/Authorization";
-import {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger,
-} from "@repo/ui/accordion";
-import { cn } from "@repo/ui/cn";
+import { useUser } from "@/hooks/useUser";
+
+type NavItem = {
+	title: string;
+	url: string;
+	icon: typeof Rss;
+	ownerOnly?: boolean;
+};
+
+const financeItems: NavItem[] = [
+	{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+	{ title: "Pemasukan", url: "/pemasukan", icon: ArrowDownLeft },
+	{ title: "Pengeluaran", url: "/pengeluaran", icon: ArrowUpRight },
+	{ title: "Kategori", url: "/kategori", icon: Tags },
+	{ title: "Laporan", url: "/laporan", icon: BarChart3 },
+	{ title: "Notifikasi", url: "/notifikasi", icon: Bell },
+];
+
+const ownerItems: NavItem[] = [
+	{ title: "Karyawan", url: "/karyawan", icon: Users, ownerOnly: true },
+	{ title: "Absensi", url: "/absensi", icon: CalendarCheck, ownerOnly: true },
+	{ title: "Penggajian", url: "/penggajian", icon: Banknote, ownerOnly: true },
+];
+
+const settingItems: NavItem[] = [
+	{ title: "Pengaturan", url: "/pengaturan", icon: Settings },
+	{
+		title: "Manajemen Admin",
+		url: "/manajemen-admin",
+		icon: ShieldCheck,
+		ownerOnly: true,
+	},
+];
 
 export function DashboardSideNav() {
-	const t = useTranslations("nav");
-	const locale = useLocale();
 	const pathname = usePathname();
-	const isAdminRoute = pathname?.startsWith("/admin");
+	const { user } = useUser();
+	const isOwner = user?.user.appRole === "OWNER";
 
-	const items = [
-		{
-			title: t("dashboard"),
-			url: "/dashboard",
-			icon: Home,
-		},
-		{
-			title: t("ai"),
-			url: "/ai",
-			icon: MessageSquare,
-		},
-		{
-			title: t("storage"),
-			url: "/storage",
-			icon: HardDrive,
-		},
-		{
-			title: t("billing"),
-			url: "/billing",
-			icon: CreditCard,
-		},
-		{
-			title: t("profile"),
-			url: "/profile",
-			icon: User,
-		},
-	];
+	const visible = (items: NavItem[]) =>
+		items.filter((item) => !item.ownerOnly || isOwner);
 
-	const supportItems = [
-		{
-			title: t("help"),
-			url: `${clientEnv.NEXT_PUBLIC_DOCS_URL.replace(/\/$/, "")}/${locale}`,
-			icon: HelpCircle,
-		},
-	];
-
-	const adminLinks = [
-		{
-			title: t("overview"),
-			url: "/admin",
-			icon: ShieldPlus,
-			description: t("overviewHint"),
-		},
-		{
-			title: t("users"),
-			url: "/admin/users",
-			icon: Info,
-			description: t("usersHint"),
-		},
-	];
+	const isActive = (url: string) =>
+		pathname === url || pathname.startsWith(`${url}/`);
 
 	return (
 		<Sidebar>
@@ -101,16 +82,14 @@ export function DashboardSideNav() {
 				<SidebarMenu>
 					<SidebarMenuItem>
 						<SidebarMenuButton asChild size="lg">
-							<Link href={clientEnv.NEXT_PUBLIC_MARKETING_URL}>
+							<Link href="/dashboard">
 								<div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-									<Rocket className="size-4" />
+									<Wallet className="size-4" />
 								</div>
 								<div className="grid flex-1 text-left text-sm leading-tight">
-									<span className="truncate font-semibold">
-										{t("brand")}
-									</span>
+									<span className="truncate font-semibold">BUKU-IN</span>
 									<span className="truncate text-xs">
-										{t("tagline")}
+										Keuangan Toko
 									</span>
 								</div>
 							</Link>
@@ -120,94 +99,47 @@ export function DashboardSideNav() {
 			</SidebarHeader>
 			<SidebarContent>
 				<SidebarGroup>
-					<SidebarGroupLabel>{t("platform")}</SidebarGroupLabel>
+					<SidebarGroupLabel>Keuangan</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu>
-							{items.map((item) => (
-								<SidebarMenuItem key={item.title}>
-									<SidebarMenuButton
-										asChild
-										isActive={pathname === item.url}
-									>
-										<Link href={item.url}>
-											<item.icon />
-											<span>{item.title}</span>
-										</Link>
-									</SidebarMenuButton>
-								</SidebarMenuItem>
+							{visible(financeItems).map((item) => (
+								<NavRow
+									key={item.url}
+									item={item}
+									active={isActive(item.url)}
+								/>
 							))}
-							<SidebarMenuItem key="admin">
-								<Authorization allowedRoles={["ADMIN"]}>
-									<Accordion
-										type="single"
-										collapsible
-										defaultValue={
-											isAdminRoute ? "admin" : undefined
-										}
-										className="w-full"
-									>
-										<AccordionItem
-											value="admin"
-											className="border-none"
-										>
-											<AccordionTrigger
-												className={cn(
-													"w-full flex items-start justify-start gap-2 p-2 text-sm text-muted-foreground transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&[data-state=open]]:rounded-b-none",
-												)}
-											>
-												<ShieldCheck className="size-4 shrink-0 text-sidebar-accent-foreground" />
-												<span className="text-sidebar-accent-foreground">
-													{t("admin")}
-												</span>
-											</AccordionTrigger>
-											<AccordionContent className="space-y-1 rounded-b-lg bg-muted/40 p-2">
-												{adminLinks.map((link) => (
-													<SidebarMenuButton
-														key={link.url}
-														asChild
-														isActive={
-															pathname ===
-																link.url ||
-															(pathname.startsWith(
-																link.url + "/",
-															) &&
-																link.url !==
-																	"/admin")
-														}
-														className="w-full justify-start gap-2 rounded-md px-2"
-													>
-														<Link
-															href={link.url}
-															className="flex w-full items-center gap-2 text-sm"
-														>
-															<link.icon className="size-4 shrink-0 text-sidebar-accent-foreground" />
-															<span>
-																{link.title}
-															</span>
-														</Link>
-													</SidebarMenuButton>
-												))}
-											</AccordionContent>
-										</AccordionItem>
-									</Accordion>
-								</Authorization>
-							</SidebarMenuItem>
 						</SidebarMenu>
 					</SidebarGroupContent>
 				</SidebarGroup>
+
+				{isOwner && (
+					<SidebarGroup>
+						<SidebarGroupLabel>Karyawan</SidebarGroupLabel>
+						<SidebarGroupContent>
+							<SidebarMenu>
+								{visible(ownerItems).map((item) => (
+									<NavRow
+										key={item.url}
+										item={item}
+										active={isActive(item.url)}
+									/>
+								))}
+							</SidebarMenu>
+						</SidebarGroupContent>
+					</SidebarGroup>
+				)}
+
 				<SidebarGroup>
-					<SidebarGroupLabel>{t("support")}</SidebarGroupLabel>
+					<SidebarGroupLabel>Sistem</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu>
-							{supportItems.map((item) => (
-								<SidebarMenuItem key={item.title}>
-									<SidebarMenuButton asChild>
-										<Link href={item.url}>
-											<item.icon />
-											<span>{item.title}</span>
-										</Link>
-									</SidebarMenuButton>
-								</SidebarMenuItem>
+							{visible(settingItems).map((item) => (
+								<NavRow
+									key={item.url}
+									item={item}
+									active={isActive(item.url)}
+								/>
 							))}
 						</SidebarMenu>
 					</SidebarGroupContent>
@@ -221,5 +153,18 @@ export function DashboardSideNav() {
 				</SidebarMenu>
 			</SidebarFooter>
 		</Sidebar>
+	);
+}
+
+function NavRow({ item, active }: { item: NavItem; active: boolean }) {
+	return (
+		<SidebarMenuItem>
+			<SidebarMenuButton asChild isActive={active}>
+				<Link href={item.url}>
+					<item.icon />
+					<span>{item.title}</span>
+				</Link>
+			</SidebarMenuButton>
+		</SidebarMenuItem>
 	);
 }

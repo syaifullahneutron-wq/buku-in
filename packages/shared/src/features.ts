@@ -14,7 +14,7 @@ export type Features = {
 };
 
 export const features: Features = {
-	onboardingFlow: true,
+	onboardingFlow: false,
 	paymentsProvider: PaymentProvider.Mayar,
 	apiDocs: process.env.NODE_ENV !== "production",
 	sentry: process.env.NEXT_PUBLIC_ENABLE_SENTRY !== "false",

@@ -17,6 +17,12 @@ export const emailOtpVerifySchema = z.object({
 		.regex(/^\d{6}$/, "Code must be 6 digits"),
 });
 
+export const usernamePasswordSchema = z.object({
+	username: z.string().min(3, "Username minimal 3 karakter").max(30),
+	password: z.string().min(8, "Password minimal 8 karakter").max(100),
+});
+
 export type MagicLinkData = z.infer<typeof magicLinkSchema>;
 export type EmailOtpSendData = z.infer<typeof emailOtpSendSchema>;
 export type EmailOtpVerifyData = z.infer<typeof emailOtpVerifySchema>;
+export type UsernamePasswordData = z.infer<typeof usernamePasswordSchema>;

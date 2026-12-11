@@ -19,9 +19,9 @@ export function Providers({ children, initialSession }: ProvidersProps) {
 				<UserProvider initialData={initialSession}>
 					<ThemeProvider
 						disableTransitionOnChange
-						enableSystem
+						enableSystem={false}
 						attribute="class"
-						defaultTheme="system"
+						defaultTheme="dark"
 					>
 						{children}
 					</ThemeProvider>

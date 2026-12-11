@@ -40,6 +40,7 @@ import { useMagicLink } from "@/hooks/useMagicLink";
 import { useSendEmailOtp } from "@/hooks/useSendEmailOtp";
 import { useVerifyEmailOtp } from "@/hooks/useVerifyEmailOtp";
 import { SocialAuthButtons } from "@/components/auth/SocialAuthButtons/SocialAuthButtons";
+import { SignInPasswordForm } from "@/components/auth/SignInPasswordForm/SignInPasswordForm";
 
 type AuthFormMode = "sign-in" | "sign-up";
 
@@ -86,8 +87,19 @@ export function AuthForm({ mode, providers, className }: AuthFormProps) {
 				</span>
 			</div>
 
-			<Tabs defaultValue="magic-link" className="w-full gap-2">
+			<Tabs
+				defaultValue={isSignIn ? "password" : "magic-link"}
+				className="w-full gap-2"
+			>
 				<TabsList className="w-full bg-muted">
+					{isSignIn && (
+						<TabsTrigger
+							value="password"
+							className="w-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground data-[state=inactive]:bg-transparent data-[state=inactive]:text-muted-foreground"
+						>
+							Username
+						</TabsTrigger>
+					)}
 					<TabsTrigger
 						value="magic-link"
 						className="w-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm dark:data-[state=active]:bg-primary dark:data-[state=active]:text-primary-foreground data-[state=inactive]:bg-transparent data-[state=inactive]:text-muted-foreground"
@@ -104,6 +116,11 @@ export function AuthForm({ mode, providers, className }: AuthFormProps) {
 				<TabsContent value="magic-link" className="mt-4 w-full">
 					<MagicLinkPanel />
 				</TabsContent>
+				{isSignIn && (
+					<TabsContent value="password" className="mt-4 w-full">
+						<SignInPasswordForm />
+					</TabsContent>
+				)}
 				<TabsContent value="otp" className="mt-4 w-full">
 					<OtpPanel mode={mode} />
 				</TabsContent>

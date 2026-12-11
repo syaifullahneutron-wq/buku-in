@@ -1,0 +1,137 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, handle } from "@/lib/api";
+import type {
+	BalanceSummary,
+	CategoryGroups,
+	MovementRow,
+	RentSettingRow,
+	RentSyncResult,
+} from "@/lib/finance-types";
+import type {
+	AdjustmentInputData,
+	CategoryInputData,
+	ExpenseInputData,
+	IncomeInputData,
+	RentSettingInputData,
+	ShiftRecapInputData,
+} from "@repo/validations/finance";
+
+export const balancesQueryKey = ["finance", "balances"] as const;
+export const movementsQueryKey = ["finance", "movements"] as const;
+export const categoriesQueryKey = ["finance", "categories"] as const;
+export const rentQueryKey = ["finance", "rent"] as const;
+
+export function useBalances() {
+	return useQuery({
+		queryKey: balancesQueryKey,
+		queryFn: () => handle<BalanceSummary>(api.finance.balances.$get()),
+	});
+}
+
+export function useMovements(accountType?: "CASH" | "TRANSFER") {
+	return useQuery({
+		queryKey: [...movementsQueryKey, accountType ?? "all"],
+		queryFn: () =>
+			handle<MovementRow[]>(
+				api.finance.movements.$get({
+					query: accountType ? { accountType } : {},
+				}),
+			),
+	});
+}
+
+export function useCategories() {
+	return useQuery({
+		queryKey: categoriesQueryKey,
+		queryFn: () => handle<CategoryGroups>(api.finance.categories.$get()),
+	});
+}
+
+export function useCreateCategory() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: CategoryInputData) =>
+			handle(api.finance.categories.$post({ json: data })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: categoriesQueryKey }),
+	});
+}
+
+export function useCreateIncome() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: IncomeInputData) =>
+			handle(api.finance.income.$post({ json: data as never })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+		},
+	});
+}
+
+export function useCreateExpense() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: ExpenseInputData) =>
+			handle<{ negative: boolean }>(
+				api.finance.expense.$post({ json: data as never }),
+			),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+		},
+	});
+}
+
+export function useCreateShiftRecap() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: ShiftRecapInputData) =>
+			handle(api.finance["shift-recap"].$post({ json: data as never })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+		},
+	});
+}
+
+export function useCreateAdjustment() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: AdjustmentInputData) =>
+			handle(api.finance.adjustment.$post({ json: data })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+		},
+	});
+}
+
+export function useRentSetting() {
+	return useQuery({
+		queryKey: rentQueryKey,
+		queryFn: () => handle<RentSettingRow | null>(api.finance.rent.$get()),
+	});
+}
+
+export function useUpdateRentSetting() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: RentSettingInputData) =>
+			handle(api.finance.rent.$put({ json: data })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: rentQueryKey }),
+	});
+}
+
+export function useSyncRent() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: () =>
+			handle<RentSyncResult>(api.finance.rent.sync.$post({ json: {} })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+		},
+	});
+}

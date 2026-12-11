@@ -1,0 +1,426 @@
+import { db, Prisma } from "@repo/database";
+import type {
+	AdjustmentInputData,
+	CategoryInputData,
+	ExpenseInputData,
+	IncomeInputData,
+	MovementQueryData,
+	RentSettingInputData,
+	ShiftRecapInputData,
+} from "@repo/validations/finance";
+import { fail } from "../../lib/http";
+
+type Tx = Prisma.TransactionClient;
+type AccountType = "CASH" | "TRANSFER";
+
+const MS_PER_DAY = 86_400_000;
+
+/** Normalizes a date to UTC calendar day (business date convention). */
+export function utcDay(input: Date = new Date()): Date {
+	return new Date(
+		Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()),
+	);
+}
+
+function addDays(date: Date, days: number): Date {
+	return new Date(date.getTime() + days * MS_PER_DAY);
+}
+
+export async function ensureAccountTx(
+	tx: Tx,
+	userId: string,
+	type: AccountType,
+) {
+	return tx.balanceAccount.upsert({
+		where: { userId_type: { userId, type } },
+		create: {
+			userId,
+			type,
+			name: type === "CASH" ? "Cash" : "Transfer",
+		},
+		update: {},
+	});
+}
+
+export async function ensureAccounts(userId: string) {
+	await db.$transaction([
+		db.balanceAccount.upsert({
+			where: { userId_type: { userId, type: "CASH" } },
+			create: { userId, type: "CASH", name: "Cash" },
+			update: {},
+		}),
+		db.balanceAccount.upsert({
+			where: { userId_type: { userId, type: "TRANSFER" } },
+			create: { userId, type: "TRANSFER", name: "Transfer" },
+			update: {},
+		}),
+	]);
+}
+
+export async function getBalances(userId: string) {
+	await ensureAccounts(userId);
+	const accounts = await db.balanceAccount.findMany({
+		where: { userId },
+		orderBy: { type: "asc" },
+	});
+	return {
+		cash: accounts.find((a) => a.type === "CASH")?.balance ?? 0,
+		transfer: accounts.find((a) => a.type === "TRANSFER")?.balance ?? 0,
+		accounts,
+	};
+}
+
+export async function listMovements(userId: string, query: MovementQueryData) {
+	const account = query.accountType
+		? await db.balanceAccount.findUnique({
+				where: { userId_type: { userId, type: query.accountType } },
+			})
+		: null;
+	return db.balanceMovement.findMany({
+		where: { userId, ...(account ? { accountId: account.id } : {}) },
+		orderBy: { createdAt: "desc" },
+		take: query.limit,
+		include: { account: { select: { id: true, name: true } } },
+	});
+}
+
+export async function createIncome(userId: string, data: IncomeInputData) {
+	return db.$transaction(async (tx) => {
+		const account = await ensureAccountTx(tx, userId, data.method);
+		const before = account.balance;
+		const after = before + data.amount;
+		await tx.balanceAccount.update({
+			where: { id: account.id },
+			data: { balance: after },
+		});
+		const income = await tx.income.create({
+			data: {
+				userId,
+				type: "ADDITIONAL",
+				date: utcDay(data.date),
+				categoryId: data.categoryId,
+				description: data.description,
+				amount: data.amount,
+				method: data.method,
+			},
+		});
+		await tx.balanceMovement.create({
+			data: {
+				userId,
+				accountId: account.id,
+				type: "INCOME",
+				description: data.description ?? "Pemasukan tambahan",
+				amountIn: data.amount,
+				amountOut: 0,
+				balanceBefore: before,
+				balanceAfter: after,
+				referenceId: income.id,
+				referenceType: "income",
+			},
+		});
+		return income;
+	});
+}
+
+export async function createExpense(userId: string, data: ExpenseInputData) {
+	return db.$transaction(async (tx) => {
+		const account = await ensureAccountTx(tx, userId, data.method);
+		const before = account.balance;
+		const after = before - data.amount;
+		await tx.balanceAccount.update({
+			where: { id: account.id },
+			data: { balance: after },
+		});
+		const expense = await tx.expense.create({
+			data: {
+				userId,
+				type: data.type,
+				date: utcDay(data.date),
+				shift:
+					data.type === "SHIFT_PAGI"
+						? "PAGI"
+						: data.type === "SHIFT_MALAM"
+							? "MALAM"
+							: null,
+				categoryId: data.categoryId,
+				description: data.description,
+				amount: data.amount,
+				method: data.method,
+				attachmentUrl: data.attachmentUrl,
+			},
+		});
+		await tx.balanceMovement.create({
+			data: {
+				userId,
+				accountId: account.id,
+				type: "EXPENSE",
+				description: data.description ?? "Pengeluaran",
+				amountIn: 0,
+				amountOut: data.amount,
+				balanceBefore: before,
+				balanceAfter: after,
+				referenceId: expense.id,
+				referenceType: "expense",
+			},
+		});
+		return { expense, balanceAfter: after, negative: after < 0 };
+	});
+}
+
+export async function createShiftRecap(userId: string, data: ShiftRecapInputData) {
+	const date = utcDay(data.date);
+	const total = data.cashIncome + data.transferIncome;
+	return db.$transaction(async (tx) => {
+		const existing = await tx.shiftRecap.findUnique({
+			where: { userId_date_shift: { userId, date, shift: data.shift } },
+		});
+		if (existing) {
+			fail(400, "Rekap shift untuk tanggal dan shift ini sudah ada");
+		}
+		const recap = await tx.shiftRecap.create({
+			data: {
+				userId,
+				date,
+				shift: data.shift,
+				cashIncome: data.cashIncome,
+				transferIncome: data.transferIncome,
+				totalIncome: total,
+			},
+		});
+		if (data.cashIncome > 0) {
+			await applyMovementTx(tx, userId, "CASH", {
+				type: "INCOME",
+				description: `Rekap shift ${data.shift}`,
+				amountIn: data.cashIncome,
+				referenceId: recap.id,
+				referenceType: "shift_recap",
+			});
+		}
+		if (data.transferIncome > 0) {
+			await applyMovementTx(tx, userId, "TRANSFER", {
+				type: "INCOME",
+				description: `Rekap shift ${data.shift}`,
+				amountIn: data.transferIncome,
+				referenceId: recap.id,
+				referenceType: "shift_recap",
+			});
+		}
+		return recap;
+	});
+}
+
+export type MovementDelta = {
+	type: "INCOME" | "EXPENSE" | "RENT" | "SALARY" | "ADJUSTMENT";
+	description: string;
+	amountIn?: number;
+	amountOut?: number;
+	referenceId?: string;
+	referenceType?: string;
+};
+
+export async function applyMovementTx(
+	tx: Tx,
+	userId: string,
+	accountType: AccountType,
+	delta: MovementDelta,
+) {
+	const account = await ensureAccountTx(tx, userId, accountType);
+	const amountIn = delta.amountIn ?? 0;
+	const amountOut = delta.amountOut ?? 0;
+	const before = account.balance;
+	const after = before + amountIn - amountOut;
+	await tx.balanceAccount.update({
+		where: { id: account.id },
+		data: { balance: after },
+	});
+	await tx.balanceMovement.create({
+		data: {
+			userId,
+			accountId: account.id,
+			type: delta.type,
+			description: delta.description,
+			amountIn,
+			amountOut,
+			balanceBefore: before,
+			balanceAfter: after,
+			referenceId: delta.referenceId,
+			referenceType: delta.referenceType,
+		},
+	});
+	return { before, after };
+}
+
+export async function createAdjustment(
+	userId: string,
+	data: AdjustmentInputData,
+) {
+	return db.$transaction(async (tx) => {
+		const { after, before } = await applyMovementTx(tx, userId, data.accountType, {
+			type: "ADJUSTMENT",
+			description: data.reason,
+			amountIn: data.amount > 0 ? data.amount : 0,
+			amountOut: data.amount < 0 ? Math.abs(data.amount) : 0,
+		});
+		const adjustment = await tx.balanceAdjustment.create({
+			data: {
+				userId,
+				accountId: (
+					await ensureAccountTx(tx, userId, data.accountType)
+				).id,
+				amount: data.amount,
+				reason: data.reason,
+			},
+		});
+		return { adjustment, balanceBefore: before, balanceAfter: after };
+	});
+}
+
+export async function getRentSetting(userId: string) {
+	return db.rentSetting.findFirst({
+		where: { userId, isActive: true },
+		orderBy: { effectiveFrom: "desc" },
+	});
+}
+
+export async function upsertRentSetting(
+	userId: string,
+	data: RentSettingInputData,
+) {
+	const existing = await getRentSetting(userId);
+	if (existing) {
+		return db.rentSetting.update({
+			where: { id: existing.id },
+			data: {
+				amount: data.amount,
+				method: data.method,
+				isActive: data.isActive,
+			},
+		});
+	}
+	return db.rentSetting.create({
+		data: {
+			userId,
+			amount: data.amount,
+			method: data.method,
+			isActive: data.isActive,
+			effectiveFrom: data.effectiveFrom ? utcDay(data.effectiveFrom) : utcDay(),
+		},
+	});
+}
+
+async function applyRentCharge(
+	setting: { id: string; userId: string; amount: number; method: AccountType },
+	date: Date,
+): Promise<boolean> {
+	try {
+		await db.$transaction(async (tx) => {
+			await tx.rentCharge.create({
+				data: {
+					userId: setting.userId,
+					rentSettingId: setting.id,
+					date,
+					amount: setting.amount,
+					method: setting.method,
+				},
+			});
+			const { after } = await applyMovementTx(tx, setting.userId, setting.method, {
+				type: "RENT",
+				description: `Sewa toko harian ${date.toISOString().slice(0, 10)}`,
+				amountOut: setting.amount,
+			});
+			await tx.expense.create({
+				data: {
+					userId: setting.userId,
+					type: "GENERAL",
+					date,
+					description: "Sewa toko otomatis",
+					amount: setting.amount,
+					method: setting.method,
+				},
+			});
+			if (after < 0) {
+				const pref = await tx.notificationPreference.findUnique({
+					where: { userId: setting.userId },
+				});
+				if (!pref || pref.negativeBalance) {
+					await tx.notification.create({
+						data: {
+							userId: setting.userId,
+							title: "Saldo negatif",
+							message: `Saldo ${setting.method === "CASH" ? "Cash" : "Transfer"} menjadi negatif setelah pencatatan sewa harian.`,
+							type: "negative_balance",
+						},
+					});
+				}
+			}
+		});
+		return true;
+	} catch (error) {
+		// P2002 = unique ([userId, date]) hit → already charged, safe to skip.
+		if (
+			error instanceof Prisma.PrismaClientKnownRequestError &&
+			error.code === "P2002"
+		) {
+			return false;
+		}
+		throw error;
+	}
+}
+
+// Catch-up window cap: avoid unbounded backfill if effectiveFrom is very old.
+const MAX_CATCHUP_DAYS = 366;
+
+export async function syncRentCharges(targetDate?: Date) {
+	const target = utcDay(targetDate);
+	const settings = await db.rentSetting.findMany({
+		where: { isActive: true },
+		orderBy: { effectiveFrom: "asc" },
+	});
+
+	const results: Array<{ userId: string; created: number }> = [];
+
+	for (const setting of settings) {
+		const from = utcDay(setting.effectiveFrom);
+		const earliest = addDays(target, -(MAX_CATCHUP_DAYS - 1));
+		const last = await db.rentCharge.findFirst({
+			where: { userId: setting.userId },
+			orderBy: { date: "desc" },
+		});
+
+		let cursor = last
+			? addDays(utcDay(last.date), 1)
+			: from > earliest
+				? from
+				: earliest;
+		if (cursor < from) cursor = from;
+
+		let created = 0;
+		while (cursor <= target) {
+			const ok = await applyRentCharge(setting, cursor);
+			if (ok) created += 1;
+			cursor = addDays(cursor, 1);
+		}
+		results.push({ userId: setting.userId, created });
+	}
+
+	return { processed: settings.length, results };
+}
+
+export async function createCategory(userId: string, data: CategoryInputData) {
+	if (data.kind === "income") {
+		return db.incomeCategory.create({
+			data: { userId, name: data.name, sortOrder: data.sortOrder },
+		});
+	}
+	return db.expenseCategory.create({
+		data: { userId, name: data.name, sortOrder: data.sortOrder },
+	});
+}
+
+export async function listCategories(userId: string) {
+	const [income, expense] = await Promise.all([
+		db.incomeCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
+		db.expenseCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
+	]);
+	return { income, expense };
+}
