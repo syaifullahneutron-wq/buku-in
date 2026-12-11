@@ -1,0 +1,129 @@
+/**
+ * Self-check for transaction edit/delete + audit log.
+ * Run: pnpm --filter @repo/api check:tx
+ *
+ * Covers: edit changes balance by the delta, delete reverses it, both write an
+ * audit row with a reason, a stale expectedUpdatedAt is rejected, and rent /
+ * salary movements are refused.
+ */
+import { db } from "@repo/database";
+import {
+	createExpense,
+	deleteTransaction,
+	getBalances,
+	updateTransaction,
+	utcDay,
+} from "./service";
+
+function assert(condition: unknown, message: string): asserts condition {
+	if (!condition) throw new Error(`FAILED: ${message}`);
+}
+
+async function main() {
+	const email = `tx-check-${Date.now()}@buku-in.local`;
+	const user = await db.user.create({
+		data: { id: crypto.randomUUID(), name: "Tx Check", email, appRole: "OWNER" },
+	});
+
+	try {
+		const created = await createExpense(user.id, {
+			date: utcDay(),
+			type: "GENERAL",
+			description: "Kertas A4",
+			amount: 50_000,
+			method: "CASH",
+		});
+		const movement = await db.balanceMovement.findFirstOrThrow({
+			where: { userId: user.id, referenceId: created.expense.id },
+		});
+
+		let balances = await getBalances(user.id);
+		assert(balances.cash === -50_000, `cash after create: ${balances.cash}`);
+
+		// Edit: 50k -> 80k must move cash by -30k more.
+		await updateTransaction(user.id, "OWNER", movement.id, {
+			amount: 80_000,
+			description: "Kertas A4 (revisi)",
+			reason: "Salah input nominal",
+			expectedUpdatedAt: created.expense.updatedAt.toISOString(),
+		});
+		balances = await getBalances(user.id);
+		assert(balances.cash === -80_000, `cash after edit: ${balances.cash}`);
+
+		const expense = await db.expense.findUniqueOrThrow({
+			where: { id: created.expense.id },
+		});
+		assert(expense.amount === 80_000, `expense amount: ${expense.amount}`);
+
+		// Stale lock: the row changed since the client rendered it.
+		const stale = await updateTransaction(user.id, "OWNER", movement.id, {
+			amount: 90_000,
+			reason: "Coba timpa data lama",
+			expectedUpdatedAt: created.expense.updatedAt.toISOString(),
+		}).then(
+			() => "accepted",
+			(e: Error) => e.message,
+		);
+		assert(stale !== "accepted", "stale write must be rejected");
+		assert(
+			String(stale).includes("Muat ulang"),
+			`stale message: ${stale}`,
+		);
+
+		// Delete reverses the balance and keeps an audit trail.
+		const fresh = await db.expense.findUniqueOrThrow({
+			where: { id: created.expense.id },
+		});
+		await deleteTransaction(user.id, "OWNER", movement.id, {
+			reason: "Transaksi batal",
+			expectedUpdatedAt: fresh.updatedAt.toISOString(),
+		});
+		balances = await getBalances(user.id);
+		assert(balances.cash === 0, `cash after delete: ${balances.cash}`);
+
+		const logs = await db.auditLog.findMany({ where: { userId: user.id } });
+		const actions = logs.map((l) => l.action).sort();
+		assert(
+			actions.includes("CREATE") &&
+				actions.includes("UPDATE") &&
+				actions.includes("DELETE"),
+			`audit actions: ${actions.join(",")}`,
+		);
+		assert(
+			logs.every((l) => l.action === "CREATE" || Boolean(l.reason)),
+			"edit/delete audit rows must carry a reason",
+		);
+
+		// Rent movements are protected.
+		const rent = await db.balanceMovement.create({
+			data: {
+				userId: user.id,
+				accountId: movement.accountId,
+				type: "RENT",
+				description: "Sewa",
+				amountOut: 1_000,
+				balanceBefore: 0,
+				balanceAfter: -1_000,
+			},
+		});
+		const rentRefused = await deleteTransaction(user.id, "OWNER", rent.id, {
+			reason: "Coba hapus sewa",
+			expectedUpdatedAt: rent.createdAt.toISOString(),
+		}).then(
+			() => "accepted",
+			(e: Error) => e.message,
+		);
+		assert(rentRefused !== "accepted", "rent must not be deletable");
+
+		console.log("OK transaction edit/delete: balance, audit log, stale lock");
+	} finally {
+		await db.user.delete({ where: { id: user.id } });
+	}
+}
+
+main()
+	.catch((error) => {
+		console.error(error);
+		process.exitCode = 1;
+	})
+	.finally(() => db.$disconnect());

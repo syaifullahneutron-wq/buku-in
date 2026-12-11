@@ -32,6 +32,7 @@
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
-		"check:rent": "dotenv -e ../../.env -- tsx src/modules/finance/rent-sync.check.ts"
+		"check:rent": "dotenv -e ../../.env -- tsx src/modules/finance/rent-sync.check.ts",
+		"check:tx": "dotenv -e ../../.env -- tsx src/modules/finance/transaction.check.ts"
 	}
 }

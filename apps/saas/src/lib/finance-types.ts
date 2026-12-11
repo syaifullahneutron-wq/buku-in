@@ -37,7 +37,23 @@ export type MovementRow = {
 	referenceId: string | null;
 	referenceType: string | null;
 	createdAt: string;
+	/** Source row's updatedAt — send back as expectedUpdatedAt when editing. */
+	updatedAt: string;
+	attachmentUrl: string | null;
+	editable: boolean;
 	account?: { id: string; name: string } | null;
+};
+
+export type TransactionUpdateInput = {
+	date?: string;
+	type?: "SHIFT_PAGI" | "SHIFT_MALAM" | "GENERAL";
+	categoryId?: string | null;
+	description?: string | null;
+	amount?: number;
+	method?: "CASH" | "TRANSFER";
+	attachmentUrl?: string | null;
+	reason: string;
+	expectedUpdatedAt: string;
 };
 
 export type RentSettingRow = {

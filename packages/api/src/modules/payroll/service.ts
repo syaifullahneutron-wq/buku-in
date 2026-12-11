@@ -7,6 +7,7 @@ import type {
 	PayrollPeriodInputData,
 } from "@repo/validations/payroll";
 import { fail } from "../../lib/http";
+import { writeAuditTx } from "../../lib/audit";
 import { applyMovementTx, ensureAccountTx } from "../finance/service";
 import { utcDay } from "../finance/service";
 
@@ -309,6 +310,13 @@ export async function payPayrollPeriod(
 				paidAt: new Date(),
 				paymentMethod: method,
 			},
+		});
+		await writeAuditTx(tx, userId, {
+			action: "CREATE",
+			entity: "payroll_period",
+			entityId: period.id,
+			newValues: { totalNet: period.totalNet, method },
+			reason: "Pembayaran gaji",
 		});
 		return { period: paid, balanceAfter: after, negative: after < 0 };
 	});

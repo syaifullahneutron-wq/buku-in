@@ -271,6 +271,8 @@ Acceptance Criteria
 
 Catatan implementasi Fitur 2
 - Tabel: `balance_account`, `balance_movement`, `shift_recap`, `income`, `expense`, `income_category`, `expense_category`, `balance_adjustment`, `rent_setting`, `rent_charge`, `audit_log`. Role aplikasi: `User.appRole` (`OWNER`/`ADMIN`).
+- Edit/hapus transaksi: `PATCH /api/finance/transactions/:id` dan `DELETE /api/finance/transactions/:id`. Wajib menyertakan `reason` dan `expectedUpdatedAt` (optimistic lock dari `income.updatedAt`/`expense.updatedAt` yang dikirim di daftar mutasi). Owner bebas waktu; Admin hanya 24 jam dan tidak boleh hapus. Sewa (`RENT`) dan gaji (`SALARY`) ditolak (400). Setiap perubahan menulis `audit_log` di transaksi DB yang sama (`packages/api/src/lib/audit.ts`).
+- Self-check: `pnpm --filter @repo/api check:tx` (saldo, audit log, stale lock, proteksi sewa) dan `check:rent`.
 - API: `packages/api/src/modules/finance/` (service, settings, router) di-mount di `/api/finance`.
 - UI: `/pemasukan`, `/pengeluaran`, `/kategori`, `/pengaturan` di `apps/saas`.
 - Lampiran bukti: format JPG/PNG divalidasi di klien (maks 2MB) dan disimpan sebagai data URL di kolom `attachment_url` sampai object storage dikonfigurasi.

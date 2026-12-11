@@ -61,6 +61,25 @@ export const movementQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
+// Editing/deleting a regular transaction requires a reason (audit trail) and the
+// updatedAt the client last saw, so a stale form cannot overwrite newer data.
+export const transactionUpdateSchema = z.object({
+	date: dateInput.optional(),
+	type: z.enum(["SHIFT_PAGI", "SHIFT_MALAM", "GENERAL"]).optional(),
+	categoryId: z.string().min(1).nullish(),
+	description: z.string().max(500).nullish(),
+	amount: idrAmount.optional(),
+	method: z.enum(["CASH", "TRANSFER"]).optional(),
+	attachmentUrl: z.string().nullish(),
+	reason: z.string().min(3, "Alasan wajib diisi").max(500),
+	expectedUpdatedAt: z.string().min(1, "Muat ulang data terbaru"),
+});
+
+export const transactionDeleteSchema = z.object({
+	reason: z.string().min(3, "Alasan wajib diisi").max(500),
+	expectedUpdatedAt: z.string().min(1, "Muat ulang data terbaru"),
+});
+
 export type IncomeInputData = z.infer<typeof incomeSchema>;
 export type ExpenseInputData = z.infer<typeof expenseSchema>;
 export type ShiftRecapInputData = z.infer<typeof shiftRecapSchema>;
@@ -68,3 +87,5 @@ export type AdjustmentInputData = z.infer<typeof adjustmentSchema>;
 export type RentSettingInputData = z.infer<typeof rentSettingSchema>;
 export type CategoryInputData = z.infer<typeof categorySchema>;
 export type MovementQueryData = z.infer<typeof movementQuerySchema>;
+export type TransactionUpdateData = z.infer<typeof transactionUpdateSchema>;
+export type TransactionDeleteData = z.infer<typeof transactionDeleteSchema>;

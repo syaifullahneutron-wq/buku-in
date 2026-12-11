@@ -15,11 +15,33 @@ export async function upsertBusinessProfile(
 	userId: string,
 	data: BusinessProfileInputData,
 ) {
-	return db.businessProfile.upsert({
+	const before = await db.businessProfile.findUnique({ where: { userId } });
+	const profile = await db.businessProfile.upsert({
 		where: { userId },
 		create: { userId, ...data },
 		update: data,
 	});
+	await db.auditLog.create({
+		data: {
+			userId,
+			action: before ? "UPDATE" : "CREATE",
+			entity: "business_profile",
+			entityId: profile.id,
+			oldValues: before
+				? {
+						businessName: before.businessName,
+						address: before.address,
+						phone: before.phone,
+					}
+				: undefined,
+			newValues: {
+				businessName: profile.businessName,
+				address: profile.address,
+				phone: profile.phone,
+			},
+		},
+	});
+	return profile;
 }
 
 export async function listAdmins(ownerId: string) {

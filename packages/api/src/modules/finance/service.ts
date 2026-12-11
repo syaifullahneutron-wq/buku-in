@@ -7,7 +7,10 @@ import type {
 	MovementQueryData,
 	RentSettingInputData,
 	ShiftRecapInputData,
+	TransactionDeleteData,
+	TransactionUpdateData,
 } from "@repo/validations/finance";
+import { writeAuditTx } from "../../lib/audit";
 import { fail } from "../../lib/http";
 
 type Tx = Prisma.TransactionClient;
@@ -76,11 +79,57 @@ export async function listMovements(userId: string, query: MovementQueryData) {
 				where: { userId_type: { userId, type: query.accountType } },
 			})
 		: null;
-	return db.balanceMovement.findMany({
+	const rows = await db.balanceMovement.findMany({
 		where: { userId, ...(account ? { accountId: account.id } : {}) },
 		orderBy: { createdAt: "desc" },
 		take: query.limit,
 		include: { account: { select: { id: true, name: true } } },
+	});
+
+	// Expose the source row's updatedAt so the client can send it back as an
+	// optimistic lock when editing or deleting.
+	const incomeIds = rows
+		.filter((r) => r.referenceType === "income" && r.referenceId)
+		.map((r) => r.referenceId as string);
+	const expenseIds = rows
+		.filter((r) => r.referenceType === "expense" && r.referenceId)
+		.map((r) => r.referenceId as string);
+	const [incomes, expenses] = await Promise.all([
+		incomeIds.length
+			? db.income.findMany({
+					where: { id: { in: incomeIds } },
+					select: { id: true, updatedAt: true },
+				})
+			: [],
+		expenseIds.length
+			? db.expense.findMany({
+					where: { id: { in: expenseIds } },
+					select: { id: true, updatedAt: true, attachmentUrl: true },
+				})
+			: [],
+	]);
+	const source = new Map<
+		string,
+		{ updatedAt: Date; attachmentUrl: string | null }
+	>();
+	for (const row of incomes) {
+		source.set(row.id, { updatedAt: row.updatedAt, attachmentUrl: null });
+	}
+	for (const row of expenses) {
+		source.set(row.id, {
+			updatedAt: row.updatedAt,
+			attachmentUrl: row.attachmentUrl,
+		});
+	}
+
+	return rows.map((row) => {
+		const s = row.referenceId ? source.get(row.referenceId) : undefined;
+		return {
+			...row,
+			updatedAt: s?.updatedAt ?? row.createdAt,
+			attachmentUrl: s?.attachmentUrl ?? null,
+			editable: row.type === "INCOME" || row.type === "EXPENSE",
+		};
 	});
 }
 
@@ -116,6 +165,16 @@ export async function createIncome(userId: string, data: IncomeInputData) {
 				balanceAfter: after,
 				referenceId: income.id,
 				referenceType: "income",
+			},
+		});
+		await writeAuditTx(tx, userId, {
+			action: "CREATE",
+			entity: "income",
+			entityId: income.id,
+			newValues: {
+				amount: data.amount,
+				method: data.method,
+				description: data.description,
 			},
 		});
 		return income;
@@ -161,6 +220,17 @@ export async function createExpense(userId: string, data: ExpenseInputData) {
 				balanceAfter: after,
 				referenceId: expense.id,
 				referenceType: "expense",
+			},
+		});
+		await writeAuditTx(tx, userId, {
+			action: "CREATE",
+			entity: "expense",
+			entityId: expense.id,
+			newValues: {
+				amount: data.amount,
+				method: data.method,
+				type: data.type,
+				description: data.description,
 			},
 		});
 		return { expense, balanceAfter: after, negative: after < 0 };
@@ -270,6 +340,13 @@ export async function createAdjustment(
 				amount: data.amount,
 				reason: data.reason,
 			},
+		});
+		await writeAuditTx(tx, userId, {
+			action: "ADJUST",
+			entity: "balance_adjustment",
+			entityId: adjustment.id,
+			newValues: { amount: data.amount, accountType: data.accountType },
+			reason: data.reason,
 		});
 		return { adjustment, balanceBefore: before, balanceAfter: after };
 	});
@@ -424,3 +501,222 @@ export async function listCategories(userId: string) {
 	]);
 	return { income, expense };
 }
+
+const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+type EditableMovement = {
+	id: string;
+	userId: string;
+	accountId: string;
+	type: string;
+	description: string;
+	amountIn: number;
+	amountOut: number;
+	createdAt: Date;
+	referenceId: string | null;
+	referenceType: string | null;
+};
+
+async function findEditableMovement(userId: string, id: string) {
+	const movement = await db.balanceMovement.findFirst({
+		where: { id, userId },
+	});
+	if (!movement) fail(404, "Transaksi tidak ditemukan");
+	if (movement.type === "RENT") {
+		fail(400, "Catatan sewa otomatis tidak dapat diubah atau dihapus");
+	}
+	if (movement.type === "SALARY") {
+		fail(400, "Transaksi penggajian tidak dapat diubah atau dihapus");
+	}
+	// Income/Expense rows carry updatedAt, so use it as the optimistic lock.
+	const source =
+		movement.referenceType === "income" && movement.referenceId
+			? await db.income.findUnique({ where: { id: movement.referenceId } })
+			: movement.referenceType === "expense" && movement.referenceId
+				? await db.expense.findUnique({ where: { id: movement.referenceId } })
+				: null;
+	return {
+		movement: movement as EditableMovement,
+		source,
+		lastModified: source?.updatedAt ?? movement.createdAt,
+	};
+}
+
+function assertCanModify(
+	movement: EditableMovement,
+	appRole: string,
+	action: "edit" | "delete",
+	lastModified: Date,
+	expectedUpdatedAt?: string,
+) {
+	if (appRole !== "OWNER") {
+		if (action === "delete") {
+			fail(403, "Admin tidak dapat menghapus transaksi");
+		}
+		if (Date.now() - movement.createdAt.getTime() > EDIT_WINDOW_MS) {
+			fail(
+				403,
+				"Batas waktu edit 24 jam sudah lewat. Minta Owner melakukan koreksi.",
+			);
+		}
+	}
+	if (expectedUpdatedAt && lastModified.toISOString() !== expectedUpdatedAt) {
+		fail(409, "Data sudah berubah. Muat ulang data terbaru.");
+	}
+}
+
+export async function updateTransaction(
+	userId: string,
+	appRole: string,
+	id: string,
+	data: TransactionUpdateData,
+) {
+	const { movement, source, lastModified } = await findEditableMovement(userId, id);
+	assertCanModify(
+		movement,
+		appRole,
+		"edit",
+		lastModified,
+		data.expectedUpdatedAt,
+	);
+
+	return db.$transaction(async (tx) => {
+		// Reverse the original movement, then apply the edited one.
+		const originalAccount = await tx.balanceAccount.findUniqueOrThrow({
+			where: { id: movement.accountId },
+		});
+		const reverted =
+			originalAccount.balance - movement.amountIn + movement.amountOut;
+		await tx.balanceAccount.update({
+			where: { id: originalAccount.id },
+			data: { balance: reverted },
+		});
+
+		const amountIn = movement.type === "INCOME" ? (data.amount ?? movement.amountIn) : 0;
+		const amountOut =
+			movement.type === "INCOME" ? 0 : (data.amount ?? movement.amountOut);
+		const method = data.method ?? (originalAccount.type as AccountType);
+		const account = await ensureAccountTx(tx, userId, method);
+		const before = account.balance;
+		const after = before + amountIn - amountOut;
+		await tx.balanceAccount.update({
+			where: { id: account.id },
+			data: { balance: after },
+		});
+
+		await tx.balanceMovement.update({
+			where: { id: movement.id },
+			data: {
+				accountId: account.id,
+				amountIn,
+				amountOut,
+				balanceBefore: before,
+				balanceAfter: after,
+				description: data.description ?? movement.description,
+			},
+		});
+
+		if (movement.referenceType === "income" && movement.referenceId) {
+			await tx.income.update({
+				where: { id: movement.referenceId },
+				data: {
+					date: data.date ? utcDay(data.date) : undefined,
+					categoryId: data.categoryId,
+					description: data.description,
+					amount: amountIn,
+					method,
+				},
+			});
+		}
+		if (movement.referenceType === "expense" && movement.referenceId) {
+			await tx.expense.update({
+				where: { id: movement.referenceId },
+				data: {
+					date: data.date ? utcDay(data.date) : undefined,
+					type: data.type,
+					shift:
+						data.type === "SHIFT_PAGI"
+							? "PAGI"
+							: data.type === "SHIFT_MALAM"
+								? "MALAM"
+								: data.type
+									? null
+									: undefined,
+					categoryId: data.categoryId,
+					description: data.description,
+					amount: amountOut,
+					method,
+					attachmentUrl: data.attachmentUrl,
+				},
+			});
+		}
+
+		await writeAuditTx(tx, userId, {
+			action: "UPDATE",
+			entity: movement.referenceType ?? "balance_movement",
+			entityId: movement.referenceId ?? movement.id,
+			oldValues: {
+				amountIn: movement.amountIn,
+				amountOut: movement.amountOut,
+				accountId: movement.accountId,
+			},
+			newValues: { amountIn, amountOut, accountId: account.id, method },
+			reason: data.reason,
+		});
+
+		return { balanceAfter: after, negative: after < 0, updatedAt: new Date() };
+	});
+}
+
+export async function deleteTransaction(
+	userId: string,
+	appRole: string,
+	id: string,
+	data: TransactionDeleteData,
+) {
+	const { movement, source, lastModified } = await findEditableMovement(userId, id);
+	assertCanModify(
+		movement,
+		appRole,
+		"delete",
+		lastModified,
+		data.expectedUpdatedAt,
+	);
+
+	return db.$transaction(async (tx) => {
+		const account = await tx.balanceAccount.findUniqueOrThrow({
+			where: { id: movement.accountId },
+		});
+		const after = account.balance - movement.amountIn + movement.amountOut;
+		await tx.balanceAccount.update({
+			where: { id: account.id },
+			data: { balance: after },
+		});
+
+		// Keep the footprint: delete the source row, drop the movement, log the reason.
+		if (movement.referenceType === "income" && movement.referenceId) {
+			await tx.income.delete({ where: { id: movement.referenceId } });
+		}
+		if (movement.referenceType === "expense" && movement.referenceId) {
+			await tx.expense.delete({ where: { id: movement.referenceId } });
+		}
+		await tx.balanceMovement.delete({ where: { id: movement.id } });
+
+		await writeAuditTx(tx, userId, {
+			action: "DELETE",
+			entity: movement.referenceType ?? "balance_movement",
+			entityId: movement.referenceId ?? movement.id,
+			oldValues: source
+				? {
+						amount: source.amount,
+						description: source.description,
+						date: source.date.toISOString(),
+					}
+				: { amountIn: movement.amountIn, amountOut: movement.amountOut },
+			reason: data.reason,
+		});
+
+		return { balanceAfter: after };
+	});
+}
+

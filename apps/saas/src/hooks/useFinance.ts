@@ -8,6 +8,7 @@ import type {
 	MovementRow,
 	RentSettingRow,
 	RentSyncResult,
+	TransactionUpdateInput,
 } from "@/lib/finance-types";
 import type {
 	AdjustmentInputData,
@@ -132,6 +133,49 @@ export function useSyncRent() {
 		onSuccess: () => {
 			qc.invalidateQueries({ queryKey: balancesQueryKey });
 			qc.invalidateQueries({ queryKey: movementsQueryKey });
+		},
+	});
+}
+
+export function useUpdateTransaction() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; data: TransactionUpdateInput }) =>
+			handle<{ balanceAfter: number; negative: boolean }>(
+				api.finance.transactions[":id"].$patch({
+					param: { id: input.id },
+					json: input.data as never,
+				}),
+			),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+			qc.invalidateQueries({ queryKey: ["business-settings", "audit-logs"] });
+		},
+	});
+}
+
+export function useDeleteTransaction() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: {
+			id: string;
+			reason: string;
+			expectedUpdatedAt: string;
+		}) =>
+			handle(
+				api.finance.transactions[":id"].$delete({
+					param: { id: input.id },
+					json: {
+						reason: input.reason,
+						expectedUpdatedAt: input.expectedUpdatedAt,
+					},
+				}),
+			),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+			qc.invalidateQueries({ queryKey: ["business-settings", "audit-logs"] });
 		},
 	});
 }

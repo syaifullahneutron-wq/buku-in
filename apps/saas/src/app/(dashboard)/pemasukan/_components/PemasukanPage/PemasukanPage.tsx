@@ -22,6 +22,7 @@ import {
 	useCreateShiftRecap,
 	useMovements,
 } from "@/hooks/useFinance";
+import { TransactionActions } from "@/components/finance/TransactionActions/TransactionActions";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 type Tab = "tambahan" | "rekap";
@@ -273,9 +274,12 @@ export function PemasukanPage() {
 												{formatDate(m.createdAt)}
 											</p>
 										</div>
-										<span className="shrink-0 font-medium text-emerald-500">
-											+{formatRupiah(m.amountIn)}
-										</span>
+										<div className="flex shrink-0 items-center gap-2">
+											<span className="font-medium text-emerald-500">
+												+{formatRupiah(m.amountIn)}
+											</span>
+											<TransactionActions row={m} />
+										</div>
 									</li>
 								))}
 							</ul>

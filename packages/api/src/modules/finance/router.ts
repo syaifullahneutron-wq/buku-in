@@ -8,6 +8,8 @@ import {
 	rentSettingSchema,
 	rentSyncSchema,
 	shiftRecapSchema,
+	transactionDeleteSchema,
+	transactionUpdateSchema,
 } from "@repo/validations/finance";
 import { zValidator } from "../../lib/validator";
 import { rateLimit } from "../../middleware/rate-limit";
@@ -19,11 +21,13 @@ import {
 	createExpense,
 	createIncome,
 	createShiftRecap,
+	deleteTransaction,
 	getBalances,
 	getRentSetting,
 	listCategories,
 	listMovements,
 	syncRentCharges,
+	updateTransaction,
 	upsertRentSetting,
 } from "./service";
 
@@ -139,6 +143,38 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("json", rentSyncSchema),
 		async (c) => {
 			const result = await syncRentCharges(c.req.valid("json").targetDate);
+			return c.json(result);
+		},
+	)
+	.patch(
+		"/transactions/:id",
+		rateLimit("WRITE"),
+		requireAuth,
+		zValidator("json", transactionUpdateSchema),
+		async (c) => {
+			const session = c.get("session");
+			const result = await updateTransaction(
+				session.user.id,
+				session.user.appRole,
+				c.req.param("id"),
+				c.req.valid("json"),
+			);
+			return c.json(result);
+		},
+	)
+	.delete(
+		"/transactions/:id",
+		rateLimit("WRITE"),
+		requireAuth,
+		zValidator("json", transactionDeleteSchema),
+		async (c) => {
+			const session = c.get("session");
+			const result = await deleteTransaction(
+				session.user.id,
+				session.user.appRole,
+				c.req.param("id"),
+				c.req.valid("json"),
+			);
 			return c.json(result);
 		},
 	);

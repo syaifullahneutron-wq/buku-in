@@ -18,6 +18,7 @@ import {
 	useCreateExpense,
 	useMovements,
 } from "@/hooks/useFinance";
+import { TransactionActions } from "@/components/finance/TransactionActions/TransactionActions";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 // 2MB cap keeps the data URL small enough for the text column.
@@ -226,9 +227,12 @@ export function PengeluaranPage() {
 												{formatDate(m.createdAt)}
 											</p>
 										</div>
-										<span className="shrink-0 font-medium text-rose-500">
-											-{formatRupiah(m.amountOut)}
-										</span>
+										<div className="flex shrink-0 items-center gap-2">
+											<span className="font-medium text-rose-500">
+												-{formatRupiah(m.amountOut)}
+											</span>
+											<TransactionActions row={m} />
+										</div>
 									</li>
 								))}
 							</ul>
