@@ -3,6 +3,9 @@ const idToRequestCount = new Map<
 	{ count: number; windowStart: number }
 >();
 
+// shortcut: counter disimpan di memori proses, jadi pada serverless multi-instance
+// batasnya berlaku per instance. Pindah ke Redis saat butuh batas global.
+
 // Keyed per limit type: a busy reader must not eat the WRITE quota.
 const rateLimitKey = (type: RateLimitType, ip: string) => `${type}:${ip}`;
 
