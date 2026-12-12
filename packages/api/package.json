@@ -26,12 +26,16 @@
 	},
 	"devDependencies": {
 		"@repo/config": "workspace:*",
+		"@repo/vitest-config": "workspace:*",
 		"@types/node": "^20",
 		"tsx": "^4.23.12",
-		"typescript": "^5"
+		"typescript": "^5",
+		"vitest": "^3.2.4"
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest",
 		"check:rent": "dotenv -e ../../.env -- tsx src/modules/finance/rent-sync.check.ts",
 		"check:tx": "dotenv -e ../../.env -- tsx src/modules/finance/transaction.check.ts"
 	}

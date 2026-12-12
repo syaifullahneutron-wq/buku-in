@@ -3,6 +3,9 @@ const idToRequestCount = new Map<
 	{ count: number; windowStart: number }
 >();
 
+// Keyed per limit type: a busy reader must not eat the WRITE quota.
+const rateLimitKey = (type: RateLimitType, ip: string) => `${type}:${ip}`;
+
 export const RateLimitConfig = {
 	STRICT: {
 		windowSize: 60 * 60 * 1000,
@@ -30,10 +33,11 @@ export const isRateLimited = (
 ): boolean => {
 	const now = Date.now();
 	const config = RateLimitConfig[type];
-	const ipData = idToRequestCount.get(ip);
+	const key = rateLimitKey(type, ip);
+	const ipData = idToRequestCount.get(key);
 
 	if (!ipData || now - ipData.windowStart > config.windowSize) {
-		idToRequestCount.set(ip, { count: 1, windowStart: now });
+		idToRequestCount.set(key, { count: 1, windowStart: now });
 		return false;
 	}
 
