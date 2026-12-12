@@ -116,8 +116,9 @@ export function AbsensiPage() {
 					<CardContent className="flex flex-col gap-4">
 						<form onSubmit={submitImport} className="flex flex-col gap-3">
 							<div className="flex flex-col gap-1.5">
-								<Label>Nama File</Label>
+								<Label htmlFor="attendance-file-name">Nama File</Label>
 								<Input
+									id="attendance-file-name"
 									placeholder="absensi-oktober.csv"
 									value={fileName}
 									onChange={(e) => setFileName(e.target.value)}
@@ -125,16 +126,18 @@ export function AbsensiPage() {
 							</div>
 							<div className="grid gap-3 sm:grid-cols-2">
 								<div className="flex flex-col gap-1.5">
-									<Label>Mulai</Label>
+									<Label htmlFor="attendance-period-start">Mulai</Label>
 									<Input
+										id="attendance-period-start"
 										type="date"
 										value={periodStart}
 										onChange={(e) => setPeriodStart(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Selesai</Label>
+									<Label htmlFor="attendance-period-end">Selesai</Label>
 									<Input
+										id="attendance-period-end"
 										type="date"
 										value={periodEnd}
 										onChange={(e) => setPeriodEnd(e.target.value)}
@@ -149,8 +152,9 @@ export function AbsensiPage() {
 						<form onSubmit={submitRecord} className="flex flex-col gap-3 border-t pt-4">
 							<p className="text-sm font-medium">Tambah Baris Absensi</p>
 							<div className="flex flex-col gap-1.5">
-								<Label>Periode</Label>
+								<Label htmlFor="attendance-import">Periode</Label>
 								<NativeSelect
+									id="attendance-import"
 									className="w-full"
 									value={importId}
 									onChange={(e) => setImportId(e.target.value)}
@@ -164,8 +168,9 @@ export function AbsensiPage() {
 								</NativeSelect>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Karyawan</Label>
+								<Label htmlFor="attendance-employee">Karyawan</Label>
 								<NativeSelect
+									id="attendance-employee"
 									className="w-full"
 									value={employeeId}
 									onChange={(e) => setEmployeeId(e.target.value)}
@@ -180,24 +185,27 @@ export function AbsensiPage() {
 							</div>
 							<div className="grid gap-3 sm:grid-cols-3">
 								<div className="flex flex-col gap-1.5">
-									<Label>Tanggal</Label>
+									<Label htmlFor="attendance-date">Tanggal</Label>
 									<Input
+										id="attendance-date"
 										type="date"
 										value={date}
 										onChange={(e) => setDate(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Jam Masuk</Label>
+									<Label htmlFor="attendance-clock-in">Jam Masuk</Label>
 									<Input
+										id="attendance-clock-in"
 										type="time"
 										value={jamMasuk}
 										onChange={(e) => setJamMasuk(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Jam Pulang</Label>
+									<Label htmlFor="attendance-clock-out">Jam Pulang</Label>
 									<Input
+										id="attendance-clock-out"
 										type="time"
 										value={jamPulang}
 										onChange={(e) => setJamPulang(e.target.value)}
@@ -205,8 +213,9 @@ export function AbsensiPage() {
 								</div>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Status Kehadiran</Label>
+								<Label htmlFor="attendance-status">Status Kehadiran</Label>
 								<NativeSelect
+									id="attendance-status"
 									className="w-full"
 									value={statusKehadiran}
 									onChange={(e) => setStatusKehadiran(e.target.value)}

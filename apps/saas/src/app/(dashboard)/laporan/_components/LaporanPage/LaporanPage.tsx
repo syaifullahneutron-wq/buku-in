@@ -88,16 +88,18 @@ export function LaporanPage() {
 				</CardHeader>
 				<CardContent className="flex flex-wrap items-end gap-3">
 					<div className="flex flex-col gap-1.5">
-						<Label>Dari</Label>
+						<Label htmlFor="report-from">Dari</Label>
 						<Input
+							id="report-from"
 							type="date"
 							value={from}
 							onChange={(e) => setFrom(e.target.value)}
 						/>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<Label>Sampai</Label>
+						<Label htmlFor="report-to">Sampai</Label>
 						<Input
+							id="report-to"
 							type="date"
 							value={to}
 							onChange={(e) => setTo(e.target.value)}

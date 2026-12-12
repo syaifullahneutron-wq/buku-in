@@ -93,24 +93,27 @@ export function KaryawanPage() {
 					<CardContent>
 						<form onSubmit={submit} className="flex flex-col gap-3">
 							<div className="flex flex-col gap-1.5">
-								<Label>Nama Lengkap</Label>
+								<Label htmlFor="employee-name">Nama Lengkap</Label>
 								<Input
+									id="employee-name"
 									value={fullName}
 									onChange={(e) => setFullName(e.target.value)}
 								/>
 							</div>
 							<div className="grid gap-3 sm:grid-cols-2">
 								<div className="flex flex-col gap-1.5">
-									<Label>Jabatan</Label>
+									<Label htmlFor="employee-position">Jabatan</Label>
 									<Input
+										id="employee-position"
 										placeholder="Operator cetak"
 										value={position}
 										onChange={(e) => setPosition(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Telepon</Label>
+									<Label htmlFor="employee-phone">Telepon</Label>
 									<Input
+										id="employee-phone"
 										value={phone}
 										onChange={(e) => setPhone(e.target.value)}
 									/>
@@ -118,8 +121,9 @@ export function KaryawanPage() {
 							</div>
 							<div className="grid gap-3 sm:grid-cols-2">
 								<div className="flex flex-col gap-1.5">
-									<Label>Shift</Label>
+									<Label htmlFor="employee-shift">Shift</Label>
 									<NativeSelect
+										id="employee-shift"
 										className="w-full"
 										value={shift}
 										onChange={(e) =>
@@ -134,8 +138,9 @@ export function KaryawanPage() {
 									</NativeSelect>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Tanggal Masuk</Label>
+									<Label htmlFor="employee-start-date">Tanggal Masuk</Label>
 									<Input
+										id="employee-start-date"
 										type="date"
 										value={startDate}
 										onChange={(e) => setStartDate(e.target.value)}
@@ -143,8 +148,9 @@ export function KaryawanPage() {
 								</div>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Gaji Pokok (Rp)</Label>
+								<Label htmlFor="employee-base-salary">Gaji Pokok (Rp)</Label>
 								<Input
+									id="employee-base-salary"
 									type="number"
 									min={0}
 									inputMode="numeric"

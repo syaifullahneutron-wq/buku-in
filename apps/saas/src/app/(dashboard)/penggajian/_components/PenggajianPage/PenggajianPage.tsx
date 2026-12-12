@@ -92,16 +92,18 @@ export function PenggajianPage() {
 				<CardContent>
 					<form onSubmit={submit} className="flex flex-wrap items-end gap-3">
 						<div className="flex flex-col gap-1.5">
-							<Label>Mulai</Label>
+							<Label htmlFor="payroll-start-date">Mulai</Label>
 							<Input
+								id="payroll-start-date"
 								type="date"
 								value={startDate}
 								onChange={(e) => setStartDate(e.target.value)}
 							/>
 						</div>
 						<div className="flex flex-col gap-1.5">
-							<Label>Selesai</Label>
+							<Label htmlFor="payroll-end-date">Selesai</Label>
 							<Input
+								id="payroll-end-date"
 								type="date"
 								value={endDate}
 								onChange={(e) => setEndDate(e.target.value)}

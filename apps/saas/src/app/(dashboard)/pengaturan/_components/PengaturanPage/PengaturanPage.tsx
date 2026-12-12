@@ -47,6 +47,7 @@ export function PengaturanPage() {
 
 			<div className="grid gap-4 lg:grid-cols-2">
 				<ProfileCard
+					key={profile?.id ?? "new-profile"}
 					profile={profile ?? null}
 					disabled={!isOwner}
 					description={
@@ -55,7 +56,11 @@ export function PengaturanPage() {
 							: "Hanya Owner yang dapat mengubah profil usaha."
 					}
 				/>
-				<RentCard rent={rent ?? null} isOwner={isOwner} />
+				<RentCard
+					key={rent?.id ?? "new-rent"}
+					rent={rent ?? null}
+					isOwner={isOwner}
+				/>
 			</div>
 
 			{isOwner && <DataCard />}
@@ -160,24 +165,27 @@ function ProfileCard({
 			<CardContent>
 				<form onSubmit={submit} className="flex flex-col gap-3">
 					<div className="flex flex-col gap-1.5">
-						<Label>Nama Usaha</Label>
+						<Label htmlFor="business-name">Nama Usaha</Label>
 						<Input
+							id="business-name"
 							value={businessName}
 							disabled={disabled}
 							onChange={(e) => setBusinessName(e.target.value)}
 						/>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<Label>Alamat</Label>
+						<Label htmlFor="business-address">Alamat</Label>
 						<Input
+							id="business-address"
 							value={address}
 							disabled={disabled}
 							onChange={(e) => setAddress(e.target.value)}
 						/>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<Label>Telepon</Label>
+						<Label htmlFor="business-phone">Telepon</Label>
 						<Input
+							id="business-phone"
 							value={phone}
 							disabled={disabled}
 							onChange={(e) => setPhone(e.target.value)}
@@ -250,8 +258,9 @@ function RentCard({
 			<CardContent>
 				<form onSubmit={save} className="flex flex-col gap-3">
 					<div className="flex flex-col gap-1.5">
-						<Label>Nominal Sewa Harian (Rp)</Label>
+						<Label htmlFor="rent-amount">Nominal Sewa Harian (Rp)</Label>
 						<Input
+							id="rent-amount"
 							type="number"
 							min={0}
 							inputMode="numeric"
@@ -261,8 +270,9 @@ function RentCard({
 						/>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<Label>Sumber Saldo</Label>
+						<Label htmlFor="rent-method">Sumber Saldo</Label>
 						<NativeSelect
+							id="rent-method"
 							className="w-full"
 							value={rentMethod}
 							disabled={!isOwner}

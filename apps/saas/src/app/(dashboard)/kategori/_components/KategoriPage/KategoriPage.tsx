@@ -56,8 +56,9 @@ export function KategoriPage() {
 					<CardContent>
 						<form onSubmit={submit} className="flex flex-col gap-3">
 							<div className="flex flex-col gap-1.5">
-								<Label>Jenis</Label>
+								<Label htmlFor="category-kind">Jenis</Label>
 								<NativeSelect
+									id="category-kind"
 									className="w-full"
 									value={kind}
 									onChange={(e) =>
@@ -73,8 +74,9 @@ export function KategoriPage() {
 								</NativeSelect>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Nama Kategori</Label>
+								<Label htmlFor="category-name">Nama Kategori</Label>
 								<Input
+									id="category-name"
 									placeholder="Contoh: Cetak & Fotokopi"
 									value={name}
 									onChange={(e) => setName(e.target.value)}
