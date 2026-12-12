@@ -31,6 +31,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { UserProfile } from "@/components/profile/UserProfile/UserProfile";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 
 type NavItem = {
@@ -68,7 +69,10 @@ const settingItems: NavItem[] = [
 export function DashboardSideNav() {
 	const pathname = usePathname();
 	const { user } = useUser();
-	const isOwner = user?.user.appRole === "OWNER";
+	// The session is only known on the client, so keep the first render identical
+	// to the server output to avoid a hydration mismatch.
+	const hydrated = useHydrated();
+	const isOwner = hydrated && user?.user.appRole === "OWNER";
 
 	const visible = (items: NavItem[]) =>
 		items.filter((item) => !item.ownerOnly || isOwner);

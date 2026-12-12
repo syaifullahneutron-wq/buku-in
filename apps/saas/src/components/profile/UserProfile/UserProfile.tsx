@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
 import { useSignOut } from "@/hooks/useSignOut";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUserContext } from "@/providers/userContext";
 import { useTranslations } from "next-intl";
 
@@ -22,6 +23,10 @@ export function UserProfile({ mini }: { mini?: boolean }) {
 	const router = useRouter();
 	const { mutateAsync } = useSignOut();
 	const { user, isLoading } = useUserContext();
+	// Same reason as DashboardSideNav: the session is client-only, so the first
+	// render must match the server (loading state) before showing user details.
+	const hydrated = useHydrated();
+	const loading = !hydrated || isLoading;
 
 	const handleSignOut = async () => {
 		await mutateAsync();
@@ -37,7 +42,7 @@ export function UserProfile({ mini }: { mini?: boolean }) {
 					}`}
 				>
 					<Avatar>
-						{isLoading ? (
+						{loading ? (
 							<div className="flex items-center justify-center w-full h-full">
 								<Loader2 className="h-4 w-4 animate-spin" />
 							</div>
@@ -62,11 +67,11 @@ export function UserProfile({ mini }: { mini?: boolean }) {
 					{mini ? null : (
 						<div className="flex items-center gap-2">
 							<p className="font-medium text-md">
-								{isLoading
+								{loading
 									? t("loading")
 									: user?.user.name || t("user")}
 							</p>
-							{isLoading && (
+							{loading && (
 								<Loader2 className="h-3 w-3 animate-spin" />
 							)}
 						</div>
