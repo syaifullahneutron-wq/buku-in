@@ -28,6 +28,14 @@ async function upsertUser(email: string, name: string) {
 async function main() {
 	await upsertUser(seedEmail, seedEmail.split("@")[0] ?? "seed");
 	await upsertUser(e2eEmail, e2eEmail.split("@")[0] ?? "e2e");
+	// Seeded installs have no OWNER, and public sign-up may be closed, so the
+	// seed account takes the owner role when nobody else does.
+	if ((await db.user.count({ where: { appRole: "OWNER" } })) === 0) {
+		await db.user.update({
+			where: { email: seedEmail },
+			data: { appRole: "OWNER" },
+		});
+	}
 	console.log(`Seeded users: ${seedEmail}, ${e2eEmail}`);
 }
 
