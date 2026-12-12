@@ -20,12 +20,14 @@ import {
 	useEmployees,
 	useUpdateEmployee,
 } from "@/hooks/usePayroll";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatRupiah, toDateInput } from "@/lib/format";
 
 export function KaryawanPage() {
-	const { user } = useUser();
+	const { user, isLoading } = useUser();
 	const isOwner = user?.user.appRole === "OWNER";
+	const hydrated = useHydrated();
 	const { data: employees } = useEmployees();
 	const createEmployee = useCreateEmployee();
 	const updateEmployee = useUpdateEmployee();
@@ -62,6 +64,15 @@ export function KaryawanPage() {
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
+	}
+
+	if (!hydrated || isLoading) {
+		return (
+			<section className="flex flex-col gap-2">
+				<h1 className="text-2xl font-semibold tracking-tight">Karyawan</h1>
+				<p className="text-sm text-muted-foreground">Memuat…</p>
+			</section>
+		);
 	}
 
 	if (!isOwner) {

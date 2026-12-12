@@ -19,11 +19,13 @@ import {
 	useCreateAdmin,
 	useSetAdminActive,
 } from "@/hooks/useBusinessSettings";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatDate } from "@/lib/format";
 
 export function ManajemenAdminPage() {
-	const { user } = useUser();
+	const { user, isLoading } = useUser();
+	const hydrated = useHydrated();
 	const isOwner = user?.user.appRole === "OWNER";
 	const { data: admins } = useAdmins();
 	const createAdmin = useCreateAdmin();
@@ -44,6 +46,17 @@ export function ManajemenAdminPage() {
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal membuat admin");
 		}
+	}
+
+	if (!hydrated || isLoading) {
+		return (
+			<section className="flex flex-col gap-2">
+				<h1 className="text-2xl font-semibold tracking-tight">
+					Manajemen Admin
+				</h1>
+				<p className="text-sm text-muted-foreground">Memuat…</p>
+			</section>
+		);
 	}
 
 	if (!isOwner) {

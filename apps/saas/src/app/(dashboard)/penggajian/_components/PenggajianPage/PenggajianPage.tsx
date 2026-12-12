@@ -19,6 +19,7 @@ import {
 	usePayPayrollPeriod,
 	usePayrollPeriods,
 } from "@/hooks/usePayroll";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
@@ -29,8 +30,9 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function PenggajianPage() {
-	const { user } = useUser();
+	const { user, isLoading } = useUser();
 	const isOwner = user?.user.appRole === "OWNER";
+	const hydrated = useHydrated();
 	const { data: periods } = usePayrollPeriods();
 	const createPeriod = useCreatePayrollPeriod();
 	const payPeriod = usePayPayrollPeriod();
@@ -60,6 +62,15 @@ export function PenggajianPage() {
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal membayar");
 		}
+	}
+
+	if (!hydrated || isLoading) {
+		return (
+			<section className="flex flex-col gap-2">
+				<h1 className="text-2xl font-semibold tracking-tight">Penggajian</h1>
+				<p className="text-sm text-muted-foreground">Memuat…</p>
+			</section>
+		);
 	}
 
 	if (!isOwner) {

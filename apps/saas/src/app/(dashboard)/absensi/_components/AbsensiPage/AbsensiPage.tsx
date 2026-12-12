@@ -19,12 +19,14 @@ import {
 	useCreateAttendanceImport,
 	useEmployees,
 } from "@/hooks/usePayroll";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatDate, toDateInput } from "@/lib/format";
 
 export function AbsensiPage() {
-	const { user } = useUser();
+	const { user, isLoading } = useUser();
 	const isOwner = user?.user.appRole === "OWNER";
+	const hydrated = useHydrated();
 	const { data: imports } = useAttendance();
 	const { data: employees } = useEmployees();
 	const createImport = useCreateAttendanceImport();
@@ -83,6 +85,15 @@ export function AbsensiPage() {
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
+	}
+
+	if (!hydrated || isLoading) {
+		return (
+			<section className="flex flex-col gap-2">
+				<h1 className="text-2xl font-semibold tracking-tight">Absensi</h1>
+				<p className="text-sm text-muted-foreground">Memuat…</p>
+			</section>
+		);
 	}
 
 	if (!isOwner) {
