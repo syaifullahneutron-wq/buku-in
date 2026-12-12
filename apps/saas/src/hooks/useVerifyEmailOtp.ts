@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { userQueryKey } from "@/hooks/useUser";
 import { authClient } from "@repo/auth/client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 type VerifyEmailOtpInput = {
 	email: string;
@@ -13,6 +13,7 @@ type VerifyEmailOtpInput = {
 
 export const useVerifyEmailOtp = () => {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 
 	return useMutation({
 		mutationFn: async ({ email, otp }: VerifyEmailOtpInput) => {
@@ -29,7 +30,8 @@ export const useVerifyEmailOtp = () => {
 		},
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: userQueryKey });
-			redirect("/dashboard");
+			// redirect() throws NEXT_REDIRECT, which TanStack swallows here.
+			router.push("/dashboard");
 		},
 	});
 };

@@ -32,6 +32,11 @@ async function resolveMailLocale(): Promise<Locale> {
 	}
 }
 
+// Public self-service sign-up (OTP/magic link) is closed once the shop exists;
+// the Owner creates admins from Manajemen Admin. `/sign-up/email` is gated in
+// the Next route so the very first account of an empty database still works.
+const signupDisabled = env.ALLOW_PUBLIC_SIGNUP === "false";
+
 const socialProviders: NonNullable<
 	Parameters<typeof betterAuth>[0]["socialProviders"]
 > = {
@@ -143,6 +148,7 @@ export const auth = betterAuth({
 	plugins: [
 		username(),
 		magicLink({
+			disableSignUp: signupDisabled,
 			sendMagicLink: async ({ email, url }) => {
 				const locale = await resolveMailLocale();
 				const messages = await getMailMessages(locale);
@@ -159,6 +165,7 @@ export const auth = betterAuth({
 			},
 		}),
 		emailOTP({
+			disableSignUp: signupDisabled,
 			otpLength: 6,
 			expiresIn: 300,
 			allowedAttempts: 5,
