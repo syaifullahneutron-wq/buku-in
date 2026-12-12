@@ -48,12 +48,11 @@ async function sendViaResend(options: SendEmailOptions, html: string) {
 
 export async function sendEmail(options: SendEmailOptions) {
 	const html = await render(options.react);
-	await sendViaResend(options, html);
-	// if (isSmtpConfigured()) {
-	// 	await sendViaSmtp(options, html);
-	// } else {
-	// 	await sendViaResend(options, html);
-	// }
+	if (isSmtpConfigured()) {
+		await sendViaSmtp(options, html);
+	} else {
+		await sendViaResend(options, html);
+	}
 
 	return { success: true as const };
 }
