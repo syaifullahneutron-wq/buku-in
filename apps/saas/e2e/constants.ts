@@ -8,6 +8,11 @@ export const e2eUser = {
 		seedEmail.replace("@", "+user@"),
 };
 
+// Owner account: payroll/attendance/admin screens are owner-only.
+export const ownerUser = {
+	email: seedEmail,
+};
+
 export const paths = {
 	signIn: "/sign-in",
 	dashboard: "/dashboard",

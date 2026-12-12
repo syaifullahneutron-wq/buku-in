@@ -1,7 +1,7 @@
 import { expect, test as setup } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { authStatePath, e2eUser } from "../constants";
+import { authStatePath, ownerUser } from "../constants";
 import {
 	clearMailbox,
 	extractOtp,
@@ -19,11 +19,11 @@ setup("authenticate via email OTP", async ({ page }) => {
 
 	await signIn.goto();
 	await signIn.waitForReady();
-	await signIn.requestOtp(e2eUser.email);
+	await signIn.requestOtp(ownerUser.email);
 
 	let otp: string | null = null;
 	await expect(async () => {
-		const html = await waitForEmailHtml(e2eUser.email, {
+		const html = await waitForEmailHtml(ownerUser.email, {
 			subject: "sign-in code",
 		});
 		expect(html).toBeTruthy();
