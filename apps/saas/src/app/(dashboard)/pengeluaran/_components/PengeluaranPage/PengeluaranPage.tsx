@@ -111,16 +111,18 @@ export function PengeluaranPage() {
 						<form onSubmit={submit} className="flex flex-col gap-3">
 							<div className="grid gap-3 sm:grid-cols-2">
 								<div className="flex flex-col gap-1.5">
-									<Label>Tanggal</Label>
+									<Label htmlFor="expense-date">Tanggal</Label>
 									<Input
+										id="expense-date"
 										type="date"
 										value={date}
 										onChange={(e) => setDate(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Metode</Label>
+									<Label htmlFor="expense-method">Metode</Label>
 									<NativeSelect
+										id="expense-method"
 										className="w-full"
 										value={method}
 										onChange={(e) =>
@@ -135,8 +137,9 @@ export function PengeluaranPage() {
 								</div>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Jenis</Label>
+								<Label htmlFor="expense-type">Jenis</Label>
 								<NativeSelect
+									id="expense-type"
 									className="w-full"
 									value={type}
 									onChange={(e) => setType(e.target.value as ExpenseType)}
@@ -153,8 +156,9 @@ export function PengeluaranPage() {
 								</NativeSelect>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Kategori</Label>
+								<Label htmlFor="expense-category">Kategori</Label>
 								<NativeSelect
+									id="expense-category"
 									className="w-full"
 									value={categoryId}
 									onChange={(e) => setCategoryId(e.target.value)}
@@ -170,16 +174,18 @@ export function PengeluaranPage() {
 								</NativeSelect>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Keterangan</Label>
+								<Label htmlFor="expense-description">Keterangan</Label>
 								<Input
+									id="expense-description"
 									placeholder="Contoh: beli kertas A4"
 									value={description}
 									onChange={(e) => setDescription(e.target.value)}
 								/>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Nominal (Rp)</Label>
+								<Label htmlFor="expense-amount">Nominal (Rp)</Label>
 								<Input
+									id="expense-amount"
 									type="number"
 									min={0}
 									inputMode="numeric"
@@ -189,8 +195,11 @@ export function PengeluaranPage() {
 								/>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Lampiran (gambar, maks 2MB)</Label>
+								<Label htmlFor="expense-attachment">
+									Lampiran (gambar, maks 2MB)
+								</Label>
 								<Input
+									id="expense-attachment"
 									type="file"
 									accept="image/*"
 									onChange={onFile}

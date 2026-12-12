@@ -126,8 +126,9 @@ export function TransactionActions({ row }: { row: MovementRow }) {
 					{mode === "edit" && (
 						<>
 							<div className="flex flex-col gap-1.5">
-								<Label>Nominal (Rp)</Label>
+								<Label htmlFor="tx-amount">Nominal (Rp)</Label>
 								<Input
+									id="tx-amount"
 									type="number"
 									min={0}
 									inputMode="numeric"
@@ -136,8 +137,9 @@ export function TransactionActions({ row }: { row: MovementRow }) {
 								/>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Keterangan</Label>
+								<Label htmlFor="tx-description">Keterangan</Label>
 								<Input
+									id="tx-description"
 									value={description}
 									onChange={(e) => setDescription(e.target.value)}
 								/>
@@ -146,8 +148,11 @@ export function TransactionActions({ row }: { row: MovementRow }) {
 					)}
 
 					<div className="flex flex-col gap-1.5">
-						<Label>Alasan {mode === "delete" ? "penghapusan" : "perubahan"}</Label>
+						<Label htmlFor="tx-reason">
+							Alasan {mode === "delete" ? "penghapusan" : "perubahan"}
+						</Label>
 						<Input
+							id="tx-reason"
 							placeholder="Contoh: salah input nominal"
 							value={reason}
 							onChange={(e) => setReason(e.target.value)}

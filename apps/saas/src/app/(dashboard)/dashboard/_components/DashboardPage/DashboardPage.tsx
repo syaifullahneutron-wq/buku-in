@@ -72,12 +72,14 @@ export function DashboardPage({ searchParams }: DashboardPageProps) {
 					value={balances?.cash}
 					icon={<Banknote className="size-5" />}
 					loading={isLoading}
+					testId="balance-cash"
 				/>
 				<StatCard
 					title="Saldo Transfer"
 					value={balances?.transfer}
 					icon={<Wallet className="size-5" />}
 					loading={isLoading}
+					testId="balance-transfer"
 				/>
 				<StatCard
 					title="Pemasukan Hari Ini"
@@ -115,7 +117,8 @@ export function DashboardPage({ searchParams }: DashboardPageProps) {
 											{m.description}
 										</p>
 										<p className="text-xs text-muted-foreground">
-											{m.account?.name ?? m.type} ·{" "}											{formatDate(m.createdAt)}
+											{m.account?.name ?? m.type} ·{" "}
+											{formatDate(m.createdAt)}
 										</p>
 									</div>
 									<span
@@ -150,11 +153,13 @@ function StatCard({
 	value,
 	icon,
 	loading,
+	testId,
 }: {
 	title: string;
 	value?: number;
 	icon: React.ReactNode;
 	loading?: boolean;
+	testId?: string;
 }) {
 	return (
 		<Card>
@@ -167,6 +172,7 @@ function StatCard({
 					<Skeleton className="h-8 w-32" />
 				) : (
 					<p
+						data-testid={testId}
 						className={
 							value !== undefined && value < 0
 								? "text-2xl font-semibold tracking-tight text-rose-500"

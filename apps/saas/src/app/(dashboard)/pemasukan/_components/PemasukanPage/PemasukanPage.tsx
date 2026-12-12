@@ -131,16 +131,18 @@ export function PemasukanPage() {
 							<form onSubmit={submitIncome} className="flex flex-col gap-3">
 								<div className="grid gap-3 sm:grid-cols-2">
 									<div className="flex flex-col gap-1.5">
-										<Label>Tanggal</Label>
+										<Label htmlFor="income-date">Tanggal</Label>
 										<Input
+											id="income-date"
 											type="date"
 											value={date}
 											onChange={(e) => setDate(e.target.value)}
 										/>
 									</div>
 									<div className="flex flex-col gap-1.5">
-										<Label>Metode</Label>
+										<Label htmlFor="income-method">Metode</Label>
 										<NativeSelect
+											id="income-method"
 											className="w-full"
 											value={method}
 											onChange={(e) =>
@@ -157,8 +159,9 @@ export function PemasukanPage() {
 									</div>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Kategori</Label>
+									<Label htmlFor="income-category">Kategori</Label>
 									<NativeSelect
+										id="income-category"
 										className="w-full"
 										value={categoryId}
 										onChange={(e) => setCategoryId(e.target.value)}
@@ -174,16 +177,18 @@ export function PemasukanPage() {
 									</NativeSelect>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Keterangan</Label>
+									<Label htmlFor="income-description">Keterangan</Label>
 									<Input
+										id="income-description"
 										placeholder="Contoh: penjualan ATK"
 										value={description}
 										onChange={(e) => setDescription(e.target.value)}
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Nominal (Rp)</Label>
+									<Label htmlFor="income-amount">Nominal (Rp)</Label>
 									<Input
+										id="income-amount"
 										type="number"
 										min={0}
 										inputMode="numeric"
@@ -200,16 +205,18 @@ export function PemasukanPage() {
 							<form onSubmit={submitRecap} className="flex flex-col gap-3">
 								<div className="grid gap-3 sm:grid-cols-2">
 									<div className="flex flex-col gap-1.5">
-										<Label>Tanggal</Label>
+										<Label htmlFor="recap-date">Tanggal</Label>
 										<Input
+											id="recap-date"
 											type="date"
 											value={date}
 											onChange={(e) => setDate(e.target.value)}
 										/>
 									</div>
 									<div className="flex flex-col gap-1.5">
-										<Label>Shift</Label>
+										<Label htmlFor="recap-shift">Shift</Label>
 										<NativeSelect
+											id="recap-shift"
 											className="w-full"
 											value={shift}
 											onChange={(e) =>
@@ -226,8 +233,9 @@ export function PemasukanPage() {
 									</div>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Omzet Cash (Rp)</Label>
+									<Label htmlFor="recap-cash">Omzet Cash (Rp)</Label>
 									<Input
+										id="recap-cash"
 										type="number"
 										min={0}
 										inputMode="numeric"
@@ -236,8 +244,9 @@ export function PemasukanPage() {
 									/>
 								</div>
 								<div className="flex flex-col gap-1.5">
-									<Label>Omzet Transfer (Rp)</Label>
+									<Label htmlFor="recap-transfer">Omzet Transfer (Rp)</Label>
 									<Input
+										id="recap-transfer"
 										type="number"
 										min={0}
 										inputMode="numeric"
