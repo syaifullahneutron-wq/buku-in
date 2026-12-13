@@ -16,7 +16,7 @@ Isi di dashboard hosting, jangan commit `.env`:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tombol "Masuk dengan Google" di halaman sign-in |
 | `RESEND_KEY`, `RESEND_EMAIL_DOMAIN` | Pengirim email OTP/magic link |
 | `CRON_SECRET` | Rahasia endpoint `/api/cron/rent` |
-| `ALLOW_PUBLIC_SIGNUP` | Set `false` supaya hanya Owner yang bisa membuat akun |
+| `ALLOW_PUBLIC_SIGNUP` | Kosong = tertutup di produksi; set `true` hanya jika pendaftaran publik memang dibuka |
 
 Opsional: `SMTP_*` (pakai SMTP sendiri), `NEXT_PUBLIC_SENTRY_DSN` + `SENTRY_AUTH_TOKEN`, kunci payment gateway yang dipakai.
 
@@ -47,6 +47,7 @@ Endpoint idempotent (aman dipanggil berulang) dan membalas 503 bila `CRON_SECRET
 ## 4. Backup
 
 - Harian: `pg_dump "$DIRECT_URL" -Fc -f buku-in-$(date +%F).dump`, simpan minimal 30 hari di storage terpisah.
+- Snapshot otomatis di dalam aplikasi (tabel `Backup`, retensi 30 hari) ikut tersimpan di database yang sama, jadi `pg_dump` di atas adalah salinan luarnya. Untuk produksi, arahkan hasil `pg_dump` ke object storage/bucket, bukan disk server yang sama.
 - Manual dari aplikasi: Owner → **Pengaturan → Ekspor Data (JSON)**. Isinya data bisnis (transaksi, kategori, karyawan, absensi, payroll, pengaturan), bukan akun/sesi.
 
 ## 5. Email

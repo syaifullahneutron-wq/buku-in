@@ -41,7 +41,7 @@ async function main() {
 		assert(balances.cash === -50_000, `cash after create: ${balances.cash}`);
 
 		// Edit: 50k -> 80k must move cash by -30k more.
-		await updateTransaction(user.id, "OWNER", movement.id, {
+		await updateTransaction(user.id, "OWNER", user.id, movement.id, {
 			amount: 80_000,
 			description: "Kertas A4 (revisi)",
 			reason: "Salah input nominal",
@@ -56,7 +56,7 @@ async function main() {
 		assert(expense.amount === 80_000, `expense amount: ${expense.amount}`);
 
 		// Stale lock: the row changed since the client rendered it.
-		const stale = await updateTransaction(user.id, "OWNER", movement.id, {
+		const stale = await updateTransaction(user.id, "OWNER", user.id, movement.id, {
 			amount: 90_000,
 			reason: "Coba timpa data lama",
 			expectedUpdatedAt: created.expense.updatedAt.toISOString(),
@@ -74,7 +74,7 @@ async function main() {
 		const fresh = await db.expense.findUniqueOrThrow({
 			where: { id: created.expense.id },
 		});
-		await deleteTransaction(user.id, "OWNER", movement.id, {
+		await deleteTransaction(user.id, "OWNER", user.id, movement.id, {
 			reason: "Transaksi batal",
 			expectedUpdatedAt: fresh.updatedAt.toISOString(),
 		});
@@ -106,7 +106,7 @@ async function main() {
 				balanceAfter: -1_000,
 			},
 		});
-		const rentRefused = await deleteTransaction(user.id, "OWNER", rent.id, {
+		const rentRefused = await deleteTransaction(user.id, "OWNER", user.id, rent.id, {
 			reason: "Coba hapus sewa",
 			expectedUpdatedAt: rent.createdAt.toISOString(),
 		}).then(

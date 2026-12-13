@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import {
 	useAdmins,
 	useCreateAdmin,
+	useLoginFailures,
 	useLoginSessions,
 	useSetAdminActive,
 } from "@/hooks/useBusinessSettings";
@@ -55,21 +56,30 @@ export function ManajemenAdminPage() {
 	const isOwner = user?.user.appRole === "OWNER";
 	const { data: admins } = useAdmins();
 	const { data: sessions } = useLoginSessions();
+	const { data: failures } = useLoginFailures();
 	const createAdmin = useCreateAdmin();
 	const setActive = useSetAdminActive();
 
 	const [name, setName] = useState("");
 	const [username, setUsername] = useState("");
-	const [password, setPassword] = useState("");
+	const [email, setEmail] = useState("");
 
 	async function submit(e: React.FormEvent) {
 		e.preventDefault();
 		try {
-			await createAdmin.mutateAsync({ name, username, password });
-			toast.success("Admin berhasil dibuat");
+			const result = (await createAdmin.mutateAsync({
+				name,
+				username,
+				email,
+			})) as { invited?: boolean };
+			toast.success(
+				result?.invited === false
+					? "Admin dibuat, tetapi email undangan gagal dikirim"
+					: "Admin dibuat, undangan dikirim ke emailnya",
+			);
 			setName("");
 			setUsername("");
-			setPassword("");
+			setEmail("");
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal membuat admin");
 		}
@@ -116,6 +126,7 @@ export function ManajemenAdminPage() {
 						<CardTitle>Tambah Admin</CardTitle>
 						<CardDescription>
 							Admin dapat mencatat pemasukan, pengeluaran, dan melihat laporan.
+							Undangan berisi tautan untuk mengatur kata sandi sendiri.
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
@@ -135,15 +146,16 @@ export function ManajemenAdminPage() {
 								/>
 							</div>
 							<div className="flex flex-col gap-1.5">
-								<Label>Password</Label>
+								<Label>Email</Label>
 								<Input
-									type="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
+									type="email"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									required
 								/>
 							</div>
 							<Button type="submit" disabled={createAdmin.isPending}>
-								{createAdmin.isPending ? "Menyimpan..." : "Buat Admin"}
+								{createAdmin.isPending ? "Menyimpan..." : "Buat & Kirim Undangan"}
 							</Button>
 						</form>
 					</CardContent>
@@ -262,6 +274,37 @@ export function ManajemenAdminPage() {
 					) : (
 						<p className="py-6 text-center text-sm text-muted-foreground">
 							Belum ada riwayat login.
+						</p>
+					)}
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>Percobaan Login Gagal</CardTitle>
+					<CardDescription>
+						20 percobaan terakhir. Akun terkunci 15 menit setelah 5 kali gagal.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					{failures && failures.length > 0 ? (
+						<ul className="divide-y text-sm">
+							{failures.map((failure) => (
+								<li
+									key={failure.id}
+									className="flex flex-wrap items-center justify-between gap-2 py-2"
+								>
+									<span className="font-medium">{failure.email}</span>
+									<span className="text-xs text-muted-foreground">
+										{describeClient(failure.userAgent)} ·{" "}
+										{formatDate(failure.createdAt)}
+									</span>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="py-6 text-center text-sm text-muted-foreground">
+							Tidak ada percobaan login gagal.
 						</p>
 					)}
 				</CardContent>

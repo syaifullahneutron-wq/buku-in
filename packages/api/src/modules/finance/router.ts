@@ -209,6 +209,7 @@ export const financeRouter = new Hono<AuthEnv>()
 			const result = await updateTransaction(
 				shopId(session),
 				session.user.appRole,
+				session.user.id,
 				c.req.param("id"),
 				c.req.valid("json"),
 			);
@@ -225,6 +226,7 @@ export const financeRouter = new Hono<AuthEnv>()
 			const result = await deleteTransaction(
 				shopId(session),
 				session.user.appRole,
+				session.user.id,
 				c.req.param("id"),
 				c.req.valid("json"),
 			);

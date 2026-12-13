@@ -6,6 +6,7 @@ import type {
 	AttendanceImportRow,
 	EmployeeRow,
 	PayrollPeriodRow,
+	PayrollRuleRow,
 } from "@/lib/finance-types";
 import type {
 	AttendanceImportInputData,
@@ -13,11 +14,29 @@ import type {
 	EmployeeInputData,
 	PayrollItemUpdateData,
 	PayrollPeriodInputData,
+	PayrollRuleInputData,
 } from "@repo/validations/payroll";
 
 export const employeesQueryKey = ["payroll", "employees"] as const;
 export const attendanceQueryKey = ["payroll", "attendance"] as const;
 export const payrollPeriodsQueryKey = ["payroll", "periods"] as const;
+export const payrollRuleQueryKey = ["payroll", "rule"] as const;
+
+export function usePayrollRule() {
+	return useQuery({
+		queryKey: payrollRuleQueryKey,
+		queryFn: () => handle<PayrollRuleRow>(api.payroll.rules.$get()),
+	});
+}
+
+export function useSavePayrollRule() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: PayrollRuleInputData) =>
+			handle(api.payroll.rules.$put({ json: data })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollRuleQueryKey }),
+	});
+}
 
 export function useEmployees() {
 	return useQuery({
@@ -187,6 +206,34 @@ export function usePayPayrollPeriod() {
 				api.payroll.periods[":id"].pay.$post({
 					param: { id: input.id },
 					json: { method: input.method },
+				}),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),
+	});
+}
+
+export function useCancelPayrollPayment() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; reason: string }) =>
+			handle(
+				api.payroll.periods[":id"].cancel.$post({
+					param: { id: input.id },
+					json: { reason: input.reason },
+				}),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),
+	});
+}
+
+export function useRevertPayrollPeriod() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; reason: string }) =>
+			handle(
+				api.payroll.periods[":id"].revert.$post({
+					param: { id: input.id },
+					json: { reason: input.reason },
 				}),
 			),
 		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),

@@ -3,9 +3,11 @@ import {
 	attendanceImportSchema,
 	attendanceRecordSchema,
 	employeeSchema,
+	payrollCancelSchema,
 	payrollItemUpdateSchema,
 	payrollPaySchema,
 	payrollPeriodSchema,
+	payrollRuleSchema,
 } from "@repo/validations/payroll";
 import { zValidator } from "../../lib/validator";
 import { rateLimit } from "../../middleware/rate-limit";
@@ -15,15 +17,19 @@ import { requireOwner } from "../../middleware/owner";
 import { buildAttendanceTemplate, importAttendanceXlsx } from "./attendance";
 import {
 	addAttendanceRecord,
+	cancelPayrollPayment,
 	createAttendanceImport,
 	createEmployee,
 	createPayrollPeriod,
 	deleteEmployee,
 	getPayrollPeriod,
+	getPayrollRule,
 	listAttendance,
 	listEmployees,
 	listPayrollPeriods,
 	payPayrollPeriod,
+	revertPayrollPeriod,
+	savePayrollRule,
 	submitPayrollPeriod,
 	updateEmployee,
 	updatePayrollItem,
@@ -66,6 +72,19 @@ export const payrollRouter = new Hono<AuthEnv>()
 		const session = c.get("session");
 		return c.json(await listAttendance(shopId(session), c.req.query("importId")));
 	})
+	.get("/rules", async (c) => {
+		const session = c.get("session");
+		return c.json(await getPayrollRule(shopId(session)));
+	})
+	.put(
+		"/rules",
+		rateLimit("WRITE"),
+		zValidator("json", payrollRuleSchema),
+		async (c) => {
+			const session = c.get("session");
+			return c.json(await savePayrollRule(shopId(session), c.req.valid("json")));
+		},
+	)
 	.get("/attendance/template", rateLimit("READ"), async (c) => {
 		const file = await buildAttendanceTemplate();
 		return c.body(file as never, 200, {
@@ -145,7 +164,14 @@ export const payrollRouter = new Hono<AuthEnv>()
 		rateLimit("WRITE"),
 		zValidator("json", payrollItemUpdateSchema),
 		async (c) => {
-			return c.json(await updatePayrollItem(c.req.param("id"), c.req.valid("json")));
+			const session = c.get("session");
+			return c.json(
+				await updatePayrollItem(
+					shopId(session),
+					c.req.param("id"),
+					c.req.valid("json"),
+				),
+			);
 		},
 	)
 	.post("/periods/:id/submit", rateLimit("WRITE"), async (c) => {
@@ -165,6 +191,36 @@ export const payrollRouter = new Hono<AuthEnv>()
 					shopId(session),
 					c.req.param("id"),
 					c.req.valid("json").method,
+				),
+			);
+		},
+	)
+	.post(
+		"/periods/:id/cancel",
+		rateLimit("WRITE"),
+		zValidator("json", payrollCancelSchema),
+		async (c) => {
+			const session = c.get("session");
+			return c.json(
+				await cancelPayrollPayment(
+					shopId(session),
+					c.req.param("id"),
+					c.req.valid("json"),
+				),
+			);
+		},
+	)
+	.post(
+		"/periods/:id/revert",
+		rateLimit("WRITE"),
+		zValidator("json", payrollCancelSchema),
+		async (c) => {
+			const session = c.get("session");
+			return c.json(
+				await revertPayrollPeriod(
+					shopId(session),
+					c.req.param("id"),
+					c.req.valid("json").reason,
 				),
 			);
 		},

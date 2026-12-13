@@ -17,8 +17,7 @@ export const adminCreateSchema = z.object({
 			/^[a-zA-Z0-9._-]+$/,
 			"Hanya huruf, angka, titik, garis bawah, dan strip",
 		),
-	password: z.string().min(8, "Password minimal 8 karakter").max(100),
-	email: z.string().email().optional(),
+	email: z.string().email("Email wajib diisi"),
 });
 
 export const auditLogQuerySchema = z.object({

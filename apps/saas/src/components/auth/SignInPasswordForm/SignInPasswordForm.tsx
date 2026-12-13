@@ -6,6 +6,7 @@ import { Label } from "@repo/ui/label";
 import { authClient } from "@repo/auth/client";
 import { usernamePasswordSchema, type UsernamePasswordData } from "@repo/validations/auth";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -86,6 +87,12 @@ export function SignInPasswordForm() {
 					"Masuk"
 				)}
 			</Button>
+			<Link
+				href="/forgot-password"
+				className="self-end text-sm text-muted-foreground underline-offset-4 hover:underline"
+			>
+				Lupa kata sandi?
+			</Link>
 		</form>
 	);
 }

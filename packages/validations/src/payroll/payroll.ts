@@ -53,9 +53,25 @@ export const payrollPaySchema = z.object({
 	method: z.enum(["CASH", "TRANSFER"]),
 });
 
+/** PRD 3.E: amounts the Owner sets once and applies to new periods. */
+export const payrollRuleSchema = z.object({
+	bonusOnTime: idr,
+	deductLate: idr,
+	deductAbsent: idr,
+	targetPagi: idr,
+	targetMalam: idr,
+});
+
+/** PRD 3.I: cancelling a paid payroll needs a written reason. */
+export const payrollCancelSchema = z.object({
+	reason: z.string().min(1, "Alasan wajib diisi").max(500),
+});
+
 export type EmployeeInputData = z.infer<typeof employeeSchema>;
 export type AttendanceImportInputData = z.infer<typeof attendanceImportSchema>;
 export type AttendanceRecordInputData = z.infer<typeof attendanceRecordSchema>;
 export type PayrollPeriodInputData = z.infer<typeof payrollPeriodSchema>;
+export type PayrollRuleInputData = z.infer<typeof payrollRuleSchema>;
 export type PayrollItemUpdateData = z.infer<typeof payrollItemUpdateSchema>;
 export type PayrollPayData = z.infer<typeof payrollPaySchema>;
+export type PayrollCancelData = z.infer<typeof payrollCancelSchema>;

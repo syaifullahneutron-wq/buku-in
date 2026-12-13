@@ -59,12 +59,9 @@ export const envSchema = z.object({
 	NEXT_PUBLIC_SENTRY_DSN: z.string().optional().default(""),
 	// Shared secret for the rent scheduler cron endpoint.
 	CRON_SECRET: optionalNonEmptyString,
-	// Set to "false" in production so only the seeded Owner can exist; the first
+	// Production defaults to closed so only the seeded Owner can exist; the first
 	// account of an empty database still becomes OWNER.
-	ALLOW_PUBLIC_SIGNUP: z
-		.enum(["true", "false"])
-		.optional()
-		.default("true"),
+	ALLOW_PUBLIC_SIGNUP: z.enum(["true", "false"]).optional(),
 });
 
 export function isMidtransProduction() {
@@ -81,6 +78,14 @@ export function isGoogleOAuthConfigured() {
 
 export function isGithubOAuthConfigured() {
 	return Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
+}
+
+/** Production stays closed unless explicitly opened with ALLOW_PUBLIC_SIGNUP=true. */
+export function isPublicSignupDisabled() {
+	return (
+		env.ALLOW_PUBLIC_SIGNUP === "false" ||
+		(env.ALLOW_PUBLIC_SIGNUP === undefined && env.NODE_ENV === "production")
+	);
 }
 
 export function isAppleOAuthConfigured() {

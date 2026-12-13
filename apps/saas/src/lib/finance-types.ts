@@ -136,6 +136,14 @@ export type EmployeeRow = {	id: string;
 	status: "ACTIVE" | "INACTIVE";
 };
 
+export type PayrollRuleRow = {
+	bonusOnTime: number;
+	deductLate: number;
+	deductAbsent: number;
+	targetPagi: number;
+	targetMalam: number;
+};
+
 export type LoginSessionRow = {
 	id: string;
 	userId: string;
@@ -150,6 +158,14 @@ export type LoginSessionRow = {
 		email: string;
 		appRole: string;
 	} | null;
+};
+
+export type LoginFailureRow = {
+	id: string;
+	email: string;
+	ipAddress: string | null;
+	userAgent: string | null;
+	createdAt: string;
 };
 
 export type AttendanceRecordRow = {
@@ -198,6 +214,10 @@ export type PayrollPeriodRow = {
 	totalNet: number;
 	paidAt: string | null;
 	paymentMethod: "CASH" | "TRANSFER" | null;
+	targets?: {
+		PAGI: { target: number; actual: number };
+		MALAM: { target: number; actual: number };
+	};
 	items: PayrollItemRow[];
 };
 

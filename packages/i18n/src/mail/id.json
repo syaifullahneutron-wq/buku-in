@@ -21,5 +21,17 @@
 		"signoff": "Tim BUKU-IN",
 		"subject": "Kode masuk Anda",
 		"footer": "Email ini ditujukan untuk {email}. Jika Anda tidak mengharapkan email ini, abaikan saja. Jika Anda khawatir tentang keamanan akun, balas email ini untuk menghubungi kami."
+	},
+	"passwordReset": {
+		"preview": "Atur kata sandi BUKU-IN",
+		"title": "Atur kata sandi BUKU-IN",
+		"greeting": "Halo,",
+		"body": "Klik tautan ini untuk membuat atau mengganti kata sandi akun BUKU-IN Anda. Pemilik usaha mengirim undangan ini, atau Anda meminta sendiri pengaturan ulang kata sandi.",
+		"cta": "Atur kata sandi",
+		"orLink": "Atau buka tautan ini di browser:",
+		"feedback": "Jika Anda tidak merasa meminta ini, abaikan email ini; kata sandi lama tetap berlaku.",
+		"signoff": "Tim BUKU-IN",
+		"subject": "Atur kata sandi BUKU-IN",
+		"footer": "Email ini ditujukan untuk {email}. Jika Anda tidak mengharapkan email ini, abaikan saja. Jika Anda khawatir tentang keamanan akun, balas email ini untuk menghubungi kami."
 	}
 }

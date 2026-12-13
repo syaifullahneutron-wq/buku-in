@@ -7,6 +7,7 @@ import type {
 	AuditLogRow,
 	BackupRow,
 	BusinessProfileRow,
+	LoginFailureRow,
 	LoginSessionRow,
 } from "@/lib/finance-types";
 import type {
@@ -53,6 +54,16 @@ export function useLoginSessions() {
 		queryKey: loginSessionsQueryKey,
 		queryFn: () =>
 			handle<LoginSessionRow[]>(api["business-settings"].sessions.$get()),
+	});
+}
+
+export function useLoginFailures() {
+	return useQuery({
+		queryKey: ["business-settings", "login-failures"] as const,
+		queryFn: () =>
+			handle<LoginFailureRow[]>(
+				api["business-settings"]["login-failures"].$get(),
+			),
 	});
 }
 

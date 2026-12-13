@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import {
@@ -23,6 +24,9 @@ import {
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
+import { PayrollItemEditor } from "./PayrollItemEditor";
+import { PayrollReasonButton } from "./PayrollReasonButton";
+import { PayrollRuleCard } from "./PayrollRuleCard";
 
 const STATUS_LABEL: Record<string, string> = {
 	DRAFT: "Draft",
@@ -104,6 +108,8 @@ export function PenggajianPage() {
 				</p>
 			</div>
 
+			<PayrollRuleCard />
+
 			<Card>
 				<CardHeader>
 					<CardTitle>Buat Periode Gaji</CardTitle>
@@ -156,9 +162,33 @@ export function PenggajianPage() {
 											{formatDate(period.endDate)}
 										</p>
 										<p className="text-xs text-muted-foreground">
-											{period.items?.length ?? 0} karyawan ·{" "}
+											{period.items?.length ?? 0} karyawan · Pokok{" "}
+											{formatRupiah(period.totalGross - period.totalBonus)} · Bonus{" "}
+											{formatRupiah(period.totalBonus)} · Potongan{" "}
+											{formatRupiah(period.totalDeduct)} · Bersih{" "}
 											{formatRupiah(period.totalNet)}
 										</p>
+										<p className="text-xs text-muted-foreground">
+											{period.items.filter((item) => item.status === "paid").length}{" "}
+											dibayar ·{" "}
+											{period.items.filter((item) => item.status !== "paid").length}{" "}
+											belum
+										</p>
+										{period.targets && (
+											<p className="text-xs text-muted-foreground">
+												{(["PAGI", "MALAM"] as const).map((shift) => {
+													const { target, actual } = period.targets![shift];
+													if (target <= 0) return null;
+													return (
+														<span key={shift} className="mr-3">
+															Target {shift === "PAGI" ? "Pagi" : "Malam"}{" "}
+															{formatRupiah(target)} ·{" "}
+															{actual >= target ? "tercapai" : "belum"}
+														</span>
+													);
+												})}
+											</p>
+										)}
 									</div>
 									<div className="flex items-center gap-2">
 										<Badge
@@ -206,21 +236,51 @@ export function PenggajianPage() {
 												>
 													Bayar
 												</Button>
+												<PayrollReasonButton
+													periodId={period.id}
+													totalNet={period.totalNet}
+													mode="revert"
+												/>
 											</>
 										)}
+										{period.status === "PAID" && (
+											<PayrollReasonButton
+												periodId={period.id}
+												totalNet={period.totalNet}
+												mode="cancel"
+											/>
+										)}
+										<Button asChild size="sm" variant="outline">
+											<Link href={`/penggajian/slip?period=${period.id}`}>
+												Slip
+											</Link>
+										</Button>
 									</div>
 								</div>
 								{period.items?.length > 0 && (
 									<ul className="mt-2 divide-y text-xs">
 										{period.items.map((item) => (
-											<li
-												key={item.id}
-												className="flex justify-between py-1"
-											>
-												<span>{item.employee?.fullName ?? "-"}</span>
-												<span className="text-muted-foreground">
+											<li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
+												<span className="min-w-32 font-medium">
+													{item.employee?.fullName ?? "-"}
+												</span>
+												<span className="flex-1 text-muted-foreground">
+													Pokok {formatRupiah(item.baseSalary)} · Bonus{" "}
+													{formatRupiah(
+														item.bonusOnTime +
+															item.bonusTarget +
+															item.bonusProject +
+															item.bonusOvertime,
+													)}{" "}
+													· Potongan{" "}
+													{formatRupiah(item.deductLate + item.deductOther)}
+												</span>
+												<span className="font-medium">
 													{formatRupiah(item.netSalary)}
 												</span>
+												{period.status === "DRAFT" && (
+													<PayrollItemEditor item={item} />
+												)}
 											</li>
 										))}
 									</ul>

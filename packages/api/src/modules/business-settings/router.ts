@@ -19,6 +19,7 @@ import {
 	listAdmins,
 	listAuditLogs,
 	listBackups,
+	listLoginFailures,
 	listLoginSessions,
 	restoreBackup,
 	setAdminActive,
@@ -50,6 +51,10 @@ export const businessSettingsRouter = new Hono<AuthEnv>()
 	.get("/sessions", rateLimit("READ"), requireAuth, requireOwner, async (c) => {
 		const session = c.get("session");
 		return c.json(await listLoginSessions(shopId(session)));
+	})
+	.get("/login-failures", rateLimit("READ"), requireAuth, requireOwner, async (c) => {
+		const session = c.get("session");
+		return c.json(await listLoginFailures(shopId(session)));
 	})
 	.post(
 		"/admins",

@@ -7,6 +7,7 @@
 		".": "./src/index.ts",
 		"./client": "./src/client.ts",
 		"./finance": "./src/modules/finance/service.ts",
+		"./notifications": "./src/modules/notifications/service.ts",
 		"./business-settings": "./src/modules/business-settings/service.ts"
 	},
 	"dependencies": {
@@ -35,6 +36,7 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"check:rent": "dotenv -e ../../.env -- tsx src/modules/finance/rent-sync.check.ts",
+		"check:payroll": "dotenv -e ../../.env -- tsx src/modules/payroll/payroll.check.ts",
 		"check:tx": "dotenv -e ../../.env -- tsx src/modules/finance/transaction.check.ts"
 	}
 }

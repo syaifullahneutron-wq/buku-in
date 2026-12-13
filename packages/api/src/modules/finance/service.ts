@@ -14,6 +14,7 @@ import type {
 } from "@repo/validations/finance";
 import { writeAuditTx } from "../../lib/audit";
 import { fail } from "../../lib/http";
+import { notify } from "../notifications/service";
 
 type Tx = Prisma.TransactionClient;
 type AccountType = "CASH" | "TRANSFER";
@@ -194,7 +195,7 @@ export async function createIncome(userId: string, data: IncomeInputData) {
 }
 
 export async function createExpense(userId: string, data: ExpenseInputData) {
-	return db.$transaction(async (tx) => {
+	const result = await db.$transaction(async (tx) => {
 		const account = await ensureAccountTx(tx, userId, data.method);
 		const before = account.balance;
 		const after = before - data.amount;
@@ -247,6 +248,17 @@ export async function createExpense(userId: string, data: ExpenseInputData) {
 		});
 		return { expense, balanceAfter: after, negative: after < 0 };
 	});
+
+	if (result.negative) {
+		await notify(
+			userId,
+			"negativeBalance",
+			"Saldo negatif",
+			`Saldo ${data.method === "CASH" ? "Cash" : "Transfer"} menjadi negatif setelah pengeluaran.`,
+		);
+	}
+
+	return result;
 }
 
 export async function createShiftRecap(userId: string, data: ShiftRecapInputData) {
@@ -402,7 +414,7 @@ async function applyRentCharge(
 	date: Date,
 ): Promise<boolean> {
 	try {
-		await db.$transaction(async (tx) => {
+		const after = await db.$transaction(async (tx) => {
 			await tx.rentCharge.create({
 				data: {
 					userId: setting.userId,
@@ -412,7 +424,7 @@ async function applyRentCharge(
 					method: setting.method,
 				},
 			});
-			const { after } = await applyMovementTx(tx, setting.userId, setting.method, {
+			const movement = await applyMovementTx(tx, setting.userId, setting.method, {
 				type: "RENT",
 				description: `Sewa toko harian ${date.toISOString().slice(0, 10)}`,
 				amountOut: setting.amount,
@@ -427,22 +439,17 @@ async function applyRentCharge(
 					method: setting.method,
 				},
 			});
-			if (after < 0) {
-				const pref = await tx.notificationPreference.findUnique({
-					where: { userId: setting.userId },
-				});
-				if (!pref || pref.negativeBalance) {
-					await tx.notification.create({
-						data: {
-							userId: setting.userId,
-							title: "Saldo negatif",
-							message: `Saldo ${setting.method === "CASH" ? "Cash" : "Transfer"} menjadi negatif setelah pencatatan sewa harian.`,
-							type: "negative_balance",
-						},
-					});
-				}
-			}
+			return movement.after;
 		});
+
+		if (after < 0) {
+			await notify(
+				setting.userId,
+				"negativeBalance",
+				"Saldo negatif",
+				`Saldo ${setting.method === "CASH" ? "Cash" : "Transfer"} menjadi negatif setelah pencatatan sewa harian.`,
+			);
+		}
 		return true;
 	} catch (error) {
 		// P2002 = unique ([userId, date]) hit → already charged, safe to skip.
@@ -485,9 +492,29 @@ export async function syncRentCharges(targetDate?: Date) {
 
 		let created = 0;
 		while (cursor <= target) {
-			const ok = await applyRentCharge(setting, cursor);
-			if (ok) created += 1;
+			try {
+				const ok = await applyRentCharge(setting, cursor);
+				if (ok) created += 1;
+			} catch (error) {
+				// Keep the other days/shops going, but tell the Owner it failed.
+				await notify(
+					setting.userId,
+					"rentFailed",
+					"Sewa otomatis gagal",
+					`Sewa ${cursor.toISOString().slice(0, 10)} gagal dicatat: ${
+						error instanceof Error ? error.message : "kesalahan tak dikenal"
+					}`,
+				);
+			}
 			cursor = addDays(cursor, 1);
+		}
+		if (created > 0) {
+			await notify(
+				setting.userId,
+				"rentSuccess",
+				"Sewa otomatis tercatat",
+				`${created} hari sewa toko berhasil dicatat otomatis.`,
+			);
 		}
 		results.push({ userId: setting.userId, created });
 	}
@@ -705,6 +732,7 @@ function assertCanModify(
 export async function updateTransaction(
 	userId: string,
 	appRole: string,
+	actorId: string,
 	id: string,
 	data: TransactionUpdateData,
 ) {
@@ -717,7 +745,7 @@ export async function updateTransaction(
 		data.expectedUpdatedAt,
 	);
 
-	return db.$transaction(async (tx) => {
+	const result = await db.$transaction(async (tx) => {
 		// Reverse the original movement, then apply the edited one.
 		const originalAccount = await tx.balanceAccount.findUniqueOrThrow({
 			where: { id: movement.accountId },
@@ -803,11 +831,23 @@ export async function updateTransaction(
 
 		return { balanceAfter: after, negative: after < 0, updatedAt: new Date() };
 	});
+
+	if (actorId !== userId) {
+		await notify(
+			userId,
+			"transactionCorrection",
+			"Transaksi dikoreksi",
+			`Admin mengubah transaksi ${movement.type ?? "saldo"}. ${data.reason}`,
+		);
+	}
+
+	return result;
 }
 
 export async function deleteTransaction(
 	userId: string,
 	appRole: string,
+	actorId: string,
 	id: string,
 	data: TransactionDeleteData,
 ) {
@@ -820,7 +860,7 @@ export async function deleteTransaction(
 		data.expectedUpdatedAt,
 	);
 
-	return db.$transaction(async (tx) => {
+	const result = await db.$transaction(async (tx) => {
 		const account = await tx.balanceAccount.findUniqueOrThrow({
 			where: { id: movement.accountId },
 		});
@@ -855,5 +895,16 @@ export async function deleteTransaction(
 
 		return { balanceAfter: after };
 	});
+
+	if (actorId !== userId) {
+		await notify(
+			userId,
+			"transactionCorrection",
+			"Transaksi dihapus",
+			`Admin menghapus transaksi ${movement.referenceType ?? "saldo"}. ${data.reason}`,
+		);
+	}
+
+	return result;
 }
 

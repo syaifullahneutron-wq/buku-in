@@ -1,5 +1,6 @@
 import { auth } from "@repo/auth";
 import { $Enums, db } from "@repo/database";
+import { env } from "@repo/env";
 import type {
 	AdminCreateData,
 	AuditLogQueryData,
@@ -9,6 +10,22 @@ import { fail } from "../../lib/http";
 
 export async function getBusinessProfile(userId: string) {
 	return db.businessProfile.findUnique({ where: { userId } });
+}
+
+/** PRD 5.B: recent failed login attempts for the shop's accounts. */
+export async function listLoginFailures(ownerId: string) {
+	const users = await db.user.findMany({
+		where: { OR: [{ id: ownerId }, { ownerId }] },
+		select: { email: true },
+	});
+	return db.loginAttempt.findMany({
+		where: {
+			success: false,
+			email: { in: users.map((user) => user.email.toLowerCase()) },
+		},
+		orderBy: { createdAt: "desc" },
+		take: 20,
+	});
 }
 
 /** PRD 5.B: login history across the Owner and its admins. */
@@ -94,8 +111,7 @@ export async function listAdmins(ownerId: string) {
 }
 
 export async function createAdmin(ownerId: string, data: AdminCreateData) {
-	const email = data.email ?? `${data.username}@buku-in.local`;
-	const existing = await db.user.findUnique({ where: { email } });
+	const existing = await db.user.findUnique({ where: { email: data.email } });
 	if (existing) {
 		fail(400, "Email atau username sudah dipakai");
 	}
@@ -103,8 +119,9 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 		const result = await auth.api.signUpEmail({
 			body: {
 				name: data.name,
-				email,
-				password: data.password,
+				email: data.email,
+				// PRD 4.A: the admin sets their own password from the invite email.
+				password: `invite-${crypto.randomUUID()}`,
 				username: data.username,
 				role: $Enums.Role.USER,
 				appRole: $Enums.AppRole.ADMIN,
@@ -118,11 +135,23 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 			where: { id: result.user.id },
 			data: { appRole: $Enums.AppRole.ADMIN, ownerId },
 		});
+		let invited = true;
+		try {
+			await auth.api.requestPasswordReset({
+				body: {
+					email: data.email,
+					redirectTo: `${env.NEXT_PUBLIC_SAAS_URL}/reset-password`,
+				},
+			});
+		} catch {
+			invited = false;
+		}
 		return {
 			id: result.user.id,
 			name: data.name,
 			username: data.username,
-			email,
+			email: data.email,
+			invited,
 		};
 	} catch (error) {
 		if (error instanceof Error && error.message.includes("already")) {

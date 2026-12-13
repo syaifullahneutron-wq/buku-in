@@ -4,6 +4,70 @@ import type {
 	NotificationQueryData,
 } from "@repo/validations/notifications";
 
+export type NotificationPrefKey =
+	| "negativeBalance"
+	| "shiftReminder"
+	| "transactionCorrection"
+	| "rentSuccess"
+	| "rentFailed";
+
+/**
+ * Creates an in-app notification unless the shop turned that category off.
+ * No preference row yet means "default on" (see NotificationPreference schema).
+ */
+export async function notify(
+	userId: string,
+	pref: NotificationPrefKey,
+	title: string,
+	message: string,
+) {
+	const preference = await db.notificationPreference.findUnique({
+		where: { userId },
+	});
+	if (preference && !preference[pref]) return;
+	await db.notification.create({
+		data: { userId, title, message, type: pref },
+	});
+}
+
+/** PRD 4.E: remind the shop when yesterday's shift recap is incomplete. */
+export async function sendShiftRecapReminders(targetDate = new Date()) {
+	const date = new Date(
+		Date.UTC(
+			targetDate.getUTCFullYear(),
+			targetDate.getUTCMonth(),
+			targetDate.getUTCDate(),
+		),
+	);
+	const owners = await db.user.findMany({
+		where: { appRole: "OWNER" },
+		select: { id: true },
+	});
+
+	let sent = 0;
+	for (const owner of owners) {
+		const recaps = await db.shiftRecap.findMany({
+			where: { userId: owner.id, date },
+			select: { shift: true },
+		});
+		const filled = new Set(recaps.map((recap) => recap.shift));
+		const missing = (["PAGI", "MALAM"] as const)
+			.filter((shift) => !filled.has(shift))
+			.map((shift) => (shift === "PAGI" ? "Shift Pagi" : "Shift Malam"));
+
+		if (missing.length === 0) continue;
+		await notify(
+			owner.id,
+			"shiftReminder",
+			"Rekap shift belum lengkap",
+			`Rekap ${missing.join(" dan ")} untuk ${date.toISOString().slice(0, 10)} belum diisi.`,
+		);
+		sent += 1;
+	}
+
+	return { date: date.toISOString().slice(0, 10), sent };
+}
+
 export async function listNotifications(
 	userId: string,
 	query: NotificationQueryData,

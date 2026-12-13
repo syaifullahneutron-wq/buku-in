@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getEnabledSocialProviders } from "@repo/auth/providers";
 import { db } from "@repo/database";
-import { env } from "@repo/env";
+import { isPublicSignupDisabled } from "@repo/env";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function page() {
 	// Two doors: a fresh database still lets the first account become OWNER,
 	// anything after that is created by the Owner from Manajemen Admin.
-	if (env.ALLOW_PUBLIC_SIGNUP === "false") {
+	if (isPublicSignupDisabled()) {
 		const userCount = await db.user.count();
 		if (userCount > 0) redirect("/sign-in");
 	}

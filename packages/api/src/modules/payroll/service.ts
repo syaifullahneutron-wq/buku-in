@@ -3,8 +3,10 @@ import type {
 	AttendanceImportInputData,
 	AttendanceRecordInputData,
 	EmployeeInputData,
+	PayrollCancelData,
 	PayrollItemUpdateData,
 	PayrollPeriodInputData,
+	PayrollRuleInputData,
 } from "@repo/validations/payroll";
 import { fail } from "../../lib/http";
 import { writeAuditTx } from "../../lib/audit";
@@ -15,6 +17,30 @@ export async function listEmployees(userId: string) {
 	return db.employee.findMany({
 		where: { userId },
 		orderBy: [{ status: "asc" }, { fullName: "asc" }],
+	});
+}
+
+const EMPTY_RULE = {
+	bonusOnTime: 0,
+	deductLate: 0,
+	deductAbsent: 0,
+	targetPagi: 0,
+	targetMalam: 0,
+};
+
+export async function getPayrollRule(userId: string) {
+	const rule = await db.payrollRule.findUnique({ where: { userId } });
+	return rule ?? { userId, ...EMPTY_RULE };
+}
+
+export async function savePayrollRule(
+	userId: string,
+	data: PayrollRuleInputData,
+) {
+	return db.payrollRule.upsert({
+		where: { userId },
+		create: { userId, ...data },
+		update: data,
 	});
 }
 
@@ -128,10 +154,52 @@ function sumItem(
 }
 
 export async function listPayrollPeriods(userId: string) {
-	return db.payrollPeriod.findMany({
-		where: { userId },
-		orderBy: { startDate: "desc" },
-		include: { items: true },
+	const [periods, rule] = await Promise.all([
+		db.payrollPeriod.findMany({
+			where: { userId },
+			orderBy: { startDate: "desc" },
+			include: { items: true },
+		}),
+		getPayrollRule(userId),
+	]);
+	if (periods.length === 0) return periods;
+
+	// PRD 3.E: compare each period's shift income with the Owner's target.
+	const incomes = await db.income.findMany({
+		where: {
+			userId,
+			date: {
+				gte: periods[periods.length - 1]!.startDate,
+				lte: periods[0]!.endDate,
+			},
+		},
+		select: { date: true, shift: true, amount: true },
+	});
+	const byDay = new Map<string, { PAGI: number; MALAM: number }>();
+	for (const income of incomes) {
+		const key = income.date.toISOString().slice(0, 10);
+		const day = byDay.get(key) ?? { PAGI: 0, MALAM: 0 };
+		if (income.shift === "PAGI") day.PAGI += income.amount;
+		if (income.shift === "MALAM") day.MALAM += income.amount;
+		byDay.set(key, day);
+	}
+
+	return periods.map((period) => {
+		const actual = { PAGI: 0, MALAM: 0 };
+		const end = period.endDate.getTime();
+		for (let day = period.startDate.getTime(); day <= end; day += 86_400_000) {
+			const sum = byDay.get(new Date(day).toISOString().slice(0, 10));
+			if (!sum) continue;
+			actual.PAGI += sum.PAGI;
+			actual.MALAM += sum.MALAM;
+		}
+		return {
+			...period,
+			targets: {
+				PAGI: { target: rule.targetPagi, actual: actual.PAGI },
+				MALAM: { target: rule.targetMalam, actual: actual.MALAM },
+			},
+		};
 	});
 }
 
@@ -145,6 +213,33 @@ export async function createPayrollPeriod(
 	if (employees.length === 0) {
 		fail(400, "Belum ada karyawan aktif");
 	}
+	const range = {
+		gte: utcDay(data.startDate),
+		lte: utcDay(data.endDate),
+	};
+	const [rule, records] = await Promise.all([
+		getPayrollRule(userId),
+		db.attendanceRecord.findMany({
+			where: { employeeId: { in: employees.map((e) => e.id) }, date: range },
+			select: { employeeId: true, statusKehadiran: true, statusKetepatan: true },
+		}),
+	]);
+	const stats = new Map<string, { onTime: number; late: number; absent: number }>();
+	for (const record of records) {
+		if (!record.employeeId) continue;
+		const row = stats.get(record.employeeId) ?? {
+			onTime: 0,
+			late: 0,
+			absent: 0,
+		};
+		const ketepatan = record.statusKetepatan?.toLowerCase() ?? "";
+		if (ketepatan.startsWith("tepat")) row.onTime += 1;
+		else if (ketepatan.includes("terlambat")) row.late += 1;
+		if ((record.statusKehadiran?.toLowerCase() ?? "").includes("alpa")) {
+			row.absent += 1;
+		}
+		stats.set(record.employeeId, row);
+	}
 	return db.$transaction(async (tx) => {
 		const period = await tx.payrollPeriod.create({
 			data: {
@@ -154,31 +249,42 @@ export async function createPayrollPeriod(
 			},
 		});
 		let totalGross = 0;
+		let totalBonus = 0;
+		let totalDeduct = 0;
 		let totalNet = 0;
 		for (const emp of employees) {
-			const { gross, net } = sumItem(emp.baseSalary, {
-				onTime: 0,
-				target: 0,
-				project: 0,
-				overtime: 0,
-			}, { late: 0, other: 0 });
+			const row = stats.get(emp.id);
+			const bonusOnTime = (row?.onTime ?? 0) * rule.bonusOnTime;
+			const deductLate = (row?.late ?? 0) * rule.deductLate;
+			const deductOther = (row?.absent ?? 0) * rule.deductAbsent;
+			const { gross, net } = sumItem(
+				emp.baseSalary,
+				{ onTime: bonusOnTime, target: 0, project: 0, overtime: 0 },
+				{ late: deductLate, other: deductOther },
+			);
 			totalGross += gross;
+			totalBonus += bonusOnTime;
+			totalDeduct += deductLate + deductOther;
 			totalNet += net;
 			await tx.payrollItem.create({
 				data: {
 					periodId: period.id,
 					employeeId: emp.id,
 					baseSalary: emp.baseSalary,
+					bonusOnTime,
+					deductLate,
+					deductOther,
 					grossSalary: gross,
 					netSalary: net,
 				},
 			});
 		}
-		await tx.payrollPeriod.update({
+		const updated = await tx.payrollPeriod.update({
 			where: { id: period.id },
-			data: { totalGross, totalNet },
+			data: { totalGross, totalBonus, totalDeduct, totalNet },
+			include: { items: true },
 		});
-		return period;
+		return updated;
 	});
 }
 
@@ -197,11 +303,12 @@ export async function getPayrollPeriod(userId: string, periodId: string) {
 }
 
 export async function updatePayrollItem(
+	userId: string,
 	itemId: string,
 	data: PayrollItemUpdateData,
 ) {
-	const item = await db.payrollItem.findUnique({
-		where: { id: itemId },
+	const item = await db.payrollItem.findFirst({
+		where: { id: itemId, period: { userId } },
 		include: { period: true },
 	});
 	if (!item) fail(404, "Item penggajian tidak ditemukan");
@@ -345,5 +452,85 @@ export async function payPayrollPeriod(
 			reason: "Pembayaran gaji",
 		});
 		return { period: paid, balanceAfter: after, negative: after < 0 };
+	});
+}
+
+/** PRD 3.H: a pending period can go back to Draft with a written reason. */
+export async function revertPayrollPeriod(
+	userId: string,
+	periodId: string,
+	reason: string,
+) {
+	const period = await db.payrollPeriod.findFirst({
+		where: { id: periodId, userId },
+	});
+	if (!period) fail(404, "Periode penggajian tidak ditemukan");
+	if (period.status !== "PENDING_PAYMENT") {
+		fail(400, "Hanya periode menunggu pembayaran yang dapat dikembalikan");
+	}
+	return db.$transaction(async (tx) => {
+		const updated = await tx.payrollPeriod.update({
+			where: { id: period.id },
+			data: { status: "DRAFT" },
+		});
+		await writeAuditTx(tx, userId, {
+			action: "UPDATE",
+			entity: "payroll_period",
+			entityId: period.id,
+			oldValues: { status: "PENDING_PAYMENT" },
+			newValues: { status: "DRAFT" },
+			reason,
+		});
+		return updated;
+	});
+}
+
+/** PRD 3.I: cancel a paid period with a reversal transaction, back to Draft. */
+export async function cancelPayrollPayment(
+	userId: string,
+	periodId: string,
+	data: PayrollCancelData,
+) {
+	const period = await db.payrollPeriod.findFirst({
+		where: { id: periodId, userId },
+		include: { items: true },
+	});
+	if (!period) fail(404, "Periode penggajian tidak ditemukan");
+	if (period.status !== "PAID") {
+		fail(400, "Hanya periode yang sudah dibayar yang dapat dibatalkan");
+	}
+	const method = period.paymentMethod ?? "CASH";
+
+	return db.$transaction(async (tx) => {
+		const { after } = await applyMovementTx(tx, userId, method, {
+			type: "ADJUSTMENT",
+			description: `Pembatalan penggajian ${period.startDate.toISOString().slice(0, 10)} - ${period.endDate.toISOString().slice(0, 10)}`,
+			amountIn: period.totalNet,
+			referenceId: period.id,
+			referenceType: "payroll_period",
+		});
+		await tx.payrollPayment.updateMany({
+			where: { periodId: period.id },
+			data: { reversalReason: data.reason },
+		});
+		for (const item of period.items) {
+			await tx.payrollItem.update({
+				where: { id: item.id },
+				data: { status: "draft" },
+			});
+		}
+		const updated = await tx.payrollPeriod.update({
+			where: { id: period.id },
+			data: { status: "DRAFT", paidAt: null, paymentMethod: null },
+		});
+		await writeAuditTx(tx, userId, {
+			action: "UPDATE",
+			entity: "payroll_period",
+			entityId: period.id,
+			oldValues: { status: "PAID", totalNet: period.totalNet, method },
+			newValues: { status: "DRAFT" },
+			reason: data.reason,
+		});
+		return { period: updated, balanceAfter: after };
 	});
 }

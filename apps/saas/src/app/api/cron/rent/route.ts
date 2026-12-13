@@ -1,13 +1,17 @@
 import { syncRentCharges } from "@repo/api/finance";
 import { createAutoBackups } from "@repo/api/business-settings";
+import { sendShiftRecapReminders } from "@repo/api/notifications";
 import { env } from "@repo/env";
 import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const MS_PER_DAY = 86_400_000;
+
 // Daily rent auto-charge catch-up. Safe to call repeatedly (idempotent per user/date).
-// Also stores the daily automatic backup for every shop.
+// Also stores the daily automatic backup and reminds Owners of yesterday's
+// missing shift recap (the nominal is never assumed to be zero).
 // Trigger: Vercel Cron (see apps/saas/vercel.json) or any external scheduler:
 //   GET /api/cron/rent  with  Authorization: Bearer $CRON_SECRET
 export async function GET(request: NextRequest) {
@@ -27,5 +31,9 @@ export async function GET(request: NextRequest) {
 
 	const result = await syncRentCharges();
 	const backups = await createAutoBackups();
-	return Response.json({ ...result, backups });
+	// The job fires at 00:00 WIB, so it checks the day that just ended.
+	const reminders = await sendShiftRecapReminders(
+		new Date(Date.now() - MS_PER_DAY),
+	);
+	return Response.json({ ...result, backups, reminders });
 }

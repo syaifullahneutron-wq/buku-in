@@ -5,6 +5,7 @@ import {
 	isAppleOAuthConfigured,
 	isGithubOAuthConfigured,
 	isGoogleOAuthConfigured,
+	isPublicSignupDisabled,
 } from "@repo/env";
 import {
 	defaultLocale,
@@ -37,17 +38,20 @@ async function resolveMailLocale(): Promise<Locale> {
 // Public self-service sign-up (OTP/magic link) is closed once the shop exists;
 // the Owner creates admins from Manajemen Admin. `/sign-up/email` is gated in
 // the Next route so the very first account of an empty database still works.
-const signupDisabled = env.ALLOW_PUBLIC_SIGNUP === "false";
+// Production defaults to closed; set ALLOW_PUBLIC_SIGNUP=true to open it.
+const signupDisabled = isPublicSignupDisabled();
 
-// PRD 5.C: 5 failed login codes lock the email for 15 minutes.
+// PRD 5.C: 5 failed logins lock the identifier for 15 minutes.
 const LOGIN_LOCK_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
-const OTP_SIGN_IN_PATH = "/sign-in/email-otp";
+const SIGN_IN_PATHS = new Set(["/sign-in/email-otp", "/sign-in/username"]);
 
-function emailFromBody(body: unknown) {
+/** The username/password and OTP forms identify the account differently. */
+function loginIdentifier(body: unknown) {
 	if (!body || typeof body !== "object") return undefined;
-	const email = (body as { email?: unknown }).email;
-	return typeof email === "string" ? email.trim().toLowerCase() : undefined;
+	const { email, username } = body as { email?: unknown; username?: unknown };
+	const value = typeof email === "string" ? email : username;
+	return typeof value === "string" ? value.trim().toLowerCase() : undefined;
 }
 
 function requestClient(ctx: { request?: Request }) {
@@ -92,12 +96,12 @@ if (isAppleOAuthConfigured()) {
 export const auth = betterAuth({
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
-			if (ctx.path !== OTP_SIGN_IN_PATH) return;
-			const email = emailFromBody(ctx.body);
-			if (!email) return;
+			if (!SIGN_IN_PATHS.has(ctx.path)) return;
+			const identifier = loginIdentifier(ctx.body);
+			if (!identifier) return;
 			const failures = await db.loginAttempt.count({
 				where: {
-					email,
+					email: identifier,
 					success: false,
 					createdAt: {
 						gte: new Date(Date.now() - LOGIN_LOCK_WINDOW_MS),
@@ -112,9 +116,9 @@ export const auth = betterAuth({
 			}
 		}),
 		after: createAuthMiddleware(async (ctx) => {
-			if (ctx.path !== OTP_SIGN_IN_PATH) return;
-			const email = emailFromBody(ctx.body);
-			if (!email) return;
+			if (!SIGN_IN_PATHS.has(ctx.path)) return;
+			const identifier = loginIdentifier(ctx.body);
+			if (!identifier) return;
 			const returned = ctx.context.returned;
 			const failed =
 				returned instanceof APIError
@@ -124,13 +128,13 @@ export const auth = betterAuth({
 						: false;
 			if (!failed) {
 				await db.loginAttempt.deleteMany({
-					where: { email, success: false },
+					where: { email: identifier, success: false },
 				});
 				return;
 			}
 			await db.loginAttempt.create({
 				data: {
-					email,
+					email: identifier,
 					success: false,
 					...requestClient(ctx),
 				},
@@ -194,6 +198,21 @@ export const auth = betterAuth({
 	emailAndPassword: {
 		enabled: true,
 		requireEmailVerification: false,
+		// PRD 4.A: password recovery (and Owner invitations) use this link.
+		async sendResetPassword({ user, url }) {
+			const locale = await resolveMailLocale();
+			const messages = await getMailMessages(locale);
+			await sendEmail({
+				email: [user.email],
+				subject: messages.passwordReset.subject,
+				react: MagicLinkSignIn({
+					email: user.email,
+					url,
+					locale,
+					copy: messages.passwordReset,
+				}),
+			});
+		},
 	},
 	databaseHooks: {
 		user: {

@@ -1,6 +1,6 @@
 import { auth } from "@repo/auth";
 import { db } from "@repo/database";
-import { env } from "@repo/env";
+import { isPublicSignupDisabled } from "@repo/env";
 import { toNextJsHandler } from "better-auth/next-js";
 
 const handler = toNextJsHandler(auth);
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
 	// empty database still becomes OWNER. Owner-created admins call auth.api
 	// directly and never hit this route.
 	if (
-		env.ALLOW_PUBLIC_SIGNUP === "false" &&
+		isPublicSignupDisabled() &&
 		new URL(request.url).pathname.endsWith("/sign-up/email") &&
 		(await db.user.count()) > 0
 	) {
