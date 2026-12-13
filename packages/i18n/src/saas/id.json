@@ -1,7 +1,7 @@
 {
 	"meta": {
-		"titleTemplate": "%s | TurboJet",
-		"defaultTitle": "TurboJet",
+		"titleTemplate": "%s | BUKU-IN",
+		"defaultTitle": "BUKU-IN",
 		"adminOverview": "Ringkasan Admin",
 		"adminUsers": "Kelola Pengguna Admin",
 		"adminUserInfo": "Info Pengguna"
@@ -12,7 +12,7 @@
 		"switcher": "Bahasa"
 	},
 	"auth": {
-		"brand": "TurboJet",
+		"brand": "BUKU-IN",
 		"welcome": "Selamat datang!",
 		"welcomeBack": "Selamat datang kembali! 👋",
 		"welcomeBackSubtitle": "Masukkan data Anda untuk masuk ke akun",
@@ -85,7 +85,7 @@
 		"goLanding": "Ke beranda"
 	},
 	"nav": {
-		"brand": "TurboJet",
+		"brand": "BUKU-IN",
 		"tagline": "Boilerplate Next.js",
 		"dashboard": "Dasbor",
 		"ai": "Chat AI",

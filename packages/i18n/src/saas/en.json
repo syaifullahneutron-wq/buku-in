@@ -1,7 +1,7 @@
 {
 	"meta": {
-		"titleTemplate": "%s | TurboJet",
-		"defaultTitle": "TurboJet",
+		"titleTemplate": "%s | BUKU-IN",
+		"defaultTitle": "BUKU-IN",
 		"adminOverview": "Admin Overview",
 		"adminUsers": "Admin User Management",
 		"adminUserInfo": "User Info"
@@ -12,7 +12,7 @@
 		"switcher": "Language"
 	},
 	"auth": {
-		"brand": "TurboJet",
+		"brand": "BUKU-IN",
 		"welcome": "Welcome!",
 		"welcomeBack": "Welcome back! 👋",
 		"welcomeBackSubtitle": "Enter your data below to login to your account",
@@ -85,7 +85,7 @@
 		"goLanding": "Go to landing"
 	},
 	"nav": {
-		"brand": "TurboJet",
+		"brand": "BUKU-IN",
 		"tagline": "Next.js Boilerplate",
 		"dashboard": "Dashboard",
 		"ai": "AI Chat",

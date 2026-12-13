@@ -3,11 +3,11 @@
 		"preview": "Tautan masuk / daftar",
 		"title": "Tautan masuk / daftar",
 		"greeting": "Halo,",
-		"body": "Klik untuk mengonfirmasi bahwa Anda ingin masuk ke TurboJet.",
+		"body": "Klik untuk mengonfirmasi bahwa Anda ingin masuk ke BUKU-IN.",
 		"cta": "Masuk / Daftar",
 		"orLink": "Atau masuk / daftar memakai tautan ini:",
 		"feedback": "Beritahu kami jika ada pertanyaan atau masukan. Kami siap membantu!",
-		"signoff": "Tim TurboJet",
+		"signoff": "Tim BUKU-IN",
 		"subject": "Tautan masuk",
 		"footer": "Email ini ditujukan untuk {email}. Jika Anda tidak mengharapkan email ini, abaikan saja. Jika Anda khawatir tentang keamanan akun, balas email ini untuk menghubungi kami."
 	},
@@ -15,10 +15,10 @@
 		"preview": "Kode masuk Anda",
 		"title": "Kode masuk Anda",
 		"greeting": "Halo,",
-		"body": "Gunakan kode sekali pakai ini untuk masuk ke TurboJet.",
+		"body": "Gunakan kode sekali pakai ini untuk masuk ke BUKU-IN.",
 		"expires": "Kode ini kedaluwarsa dalam 5 menit. Jika Anda tidak meminta kode ini, abaikan email ini.",
 		"feedback": "Beritahu kami jika ada pertanyaan atau masukan. Kami siap membantu!",
-		"signoff": "Tim TurboJet",
+		"signoff": "Tim BUKU-IN",
 		"subject": "Kode masuk Anda",
 		"footer": "Email ini ditujukan untuk {email}. Jika Anda tidak mengharapkan email ini, abaikan saja. Jika Anda khawatir tentang keamanan akun, balas email ini untuk menghubungi kami."
 	}

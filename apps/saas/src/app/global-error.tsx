@@ -14,14 +14,12 @@ const copy = {
 		description:
 			"We've been notified and are already looking into it. Please try again in a moment.",
 		tryAgain: "Try Again",
-		contactSupport: "Contact support",
 	},
 	id: {
 		title: "Terjadi kesalahan",
 		description:
 			"Kami sudah diberi tahu dan sedang menanganinya. Silakan coba lagi sebentar.",
 		tryAgain: "Coba lagi",
-		contactSupport: "Hubungi dukungan",
 	},
 };
 
@@ -86,13 +84,6 @@ export default function GlobalError({
 							<RefreshCw className="size-4" />
 							{t.tryAgain}
 						</Button>
-
-						<a
-							href="mailto:info@turbojet.com"
-							className="text-sm font-medium text-primary hover:underline"
-						>
-							{t.contactSupport}
-						</a>
 					</div>
 				</div>
 			</body>
