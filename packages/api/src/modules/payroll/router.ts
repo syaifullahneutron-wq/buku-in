@@ -23,6 +23,7 @@ import {
 	listEmployees,
 	listPayrollPeriods,
 	payPayrollPeriod,
+	submitPayrollPeriod,
 	updateEmployee,
 	updatePayrollItem,
 } from "./service";
@@ -112,6 +113,12 @@ export const payrollRouter = new Hono<AuthEnv>()
 			return c.json(await updatePayrollItem(c.req.param("id"), c.req.valid("json")));
 		},
 	)
+	.post("/periods/:id/submit", rateLimit("WRITE"), async (c) => {
+		const session = c.get("session");
+		return c.json(
+			await submitPayrollPeriod(shopId(session), c.req.param("id")),
+		);
+	})
 	.post(
 		"/periods/:id/pay",
 		rateLimit("WRITE"),

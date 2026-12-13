@@ -18,6 +18,7 @@ import {
 	useCreatePayrollPeriod,
 	usePayPayrollPeriod,
 	usePayrollPeriods,
+	useSubmitPayrollPeriod,
 } from "@/hooks/usePayroll";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
@@ -36,6 +37,7 @@ export function PenggajianPage() {
 	const { data: periods } = usePayrollPeriods();
 	const createPeriod = useCreatePayrollPeriod();
 	const payPeriod = usePayPayrollPeriod();
+	const submitPeriod = useSubmitPayrollPeriod();
 
 	const [startDate, setStartDate] = useState(toDateInput(new Date()));
 	const [endDate, setEndDate] = useState(toDateInput(new Date()));
@@ -51,6 +53,15 @@ export function PenggajianPage() {
 			toast.success("Periode penggajian dibuat");
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	async function submitForPayment(periodId: string) {
+		try {
+			await submitPeriod.mutateAsync(periodId);
+			toast.success("Periode diajukan untuk pembayaran");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal mengajukan");
 		}
 	}
 
@@ -157,7 +168,18 @@ export function PenggajianPage() {
 										>
 											{STATUS_LABEL[period.status] ?? period.status}
 										</Badge>
-										{period.status !== "PAID" && (
+										{period.status === "DRAFT" && (
+											<Button
+												size="sm"
+												disabled={
+													submitPeriod.isPending || period.totalNet <= 0
+												}
+												onClick={() => submitForPayment(period.id)}
+											>
+												Ajukan
+											</Button>
+										)}
+										{period.status === "PENDING_PAYMENT" && (
 											<>
 												<NativeSelect
 													size="sm"

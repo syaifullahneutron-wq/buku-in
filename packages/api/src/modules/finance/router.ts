@@ -18,6 +18,7 @@ import { rateLimit } from "../../middleware/rate-limit";
 import { requireAuth, type AuthEnv } from "../../middleware/auth";
 import { shopId } from "../../lib/session";
 import { requireOwner } from "../../middleware/owner";
+import { exportReportXlsx } from "./export";
 import {
 	createAdjustment,
 	createCategory,
@@ -49,8 +50,28 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("query", movementQuerySchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await listMovements(shopId(session), c.req.valid("query"));
+			const result = await listMovements(
+				shopId(session),
+				c.req.valid("query"),
+				session.user.appRole,
+			);
 			return c.json(result);
+		},
+	)
+	.get(
+		"/report/export",
+		rateLimit("READ"),
+		requireAuth,
+		zValidator("query", reportQuerySchema),
+		async (c) => {
+			const session = c.get("session");
+			const query = c.req.valid("query");
+			const file = await exportReportXlsx(shopId(session), query);
+			return c.body(file as never, 200, {
+				"Content-Type":
+					"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+				"Content-Disposition": `attachment; filename="laporan-${query.from.toISOString().slice(0, 10)}-${query.to.toISOString().slice(0, 10)}.xlsx"`,
+			});
 		},
 	)
 	.get(

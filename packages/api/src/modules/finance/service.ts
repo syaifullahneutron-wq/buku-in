@@ -75,7 +75,11 @@ export async function getBalances(userId: string) {
 	};
 }
 
-export async function listMovements(userId: string, query: MovementQueryData) {
+export async function listMovements(
+	userId: string,
+	query: MovementQueryData,
+	appRole: string,
+) {
 	const account = query.accountType
 		? await db.balanceAccount.findUnique({
 				where: { userId_type: { userId, type: query.accountType } },
@@ -127,11 +131,16 @@ export async function listMovements(userId: string, query: MovementQueryData) {
 
 	return rows.map((row) => {
 		const s = row.referenceId ? source.get(row.referenceId) : undefined;
+		const regular = row.type === "INCOME" || row.type === "EXPENSE";
+		// Admins may only edit within the 24h window, so the UI must not offer a
+		// button the API will reject.
+		const withinWindow =
+			appRole === "OWNER" || Date.now() - row.createdAt.getTime() <= EDIT_WINDOW_MS;
 		return {
 			...row,
 			updatedAt: s?.updatedAt ?? row.createdAt,
 			attachmentUrl: s?.attachmentUrl ?? null,
-			editable: row.type === "INCOME" || row.type === "EXPENSE",
+			editable: regular && withinWindow,
 		};
 	});
 }

@@ -257,6 +257,29 @@ async function recalcPeriodTotals(periodId: string) {
 	});
 }
 
+export async function submitPayrollPeriod(userId: string, periodId: string) {
+	const period = await db.payrollPeriod.findFirst({
+		where: { id: periodId, userId },
+	});
+	if (!period) fail(404, "Periode penggajian tidak ditemukan");
+	if (period.status !== "DRAFT") fail(400, "Periode sudah diajukan");
+	if (period.totalNet <= 0) fail(400, "Total gaji bersih masih nol");
+	await db.payrollPeriod.update({
+		where: { id: periodId },
+		data: { status: "PENDING_PAYMENT" },
+	});
+	await db.auditLog.create({
+		data: {
+			userId,
+			action: "UPDATE",
+			entity: "payroll_period",
+			entityId: periodId,
+			newValues: { status: "PENDING_PAYMENT" },
+		},
+	});
+	return { success: true as const };
+}
+
 export async function payPayrollPeriod(
 	userId: string,
 	periodId: string,
@@ -268,6 +291,9 @@ export async function payPayrollPeriod(
 	});
 	if (!period) fail(404, "Periode penggajian tidak ditemukan");
 	if (period.status === "PAID") fail(400, "Periode sudah dibayar");
+	if (period.status !== "PENDING_PAYMENT") {
+		fail(400, "Ajukan periode penggajian sebelum dibayar");
+	}
 	if (period.totalNet <= 0) fail(400, "Total gaji bersih masih nol");
 
 	return db.$transaction(async (tx) => {

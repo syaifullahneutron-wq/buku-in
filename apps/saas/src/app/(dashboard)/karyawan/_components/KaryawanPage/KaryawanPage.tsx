@@ -16,7 +16,6 @@ import { NativeSelect, NativeSelectOption } from "@repo/ui/native-select";
 import { toast } from "sonner";
 import {
 	useCreateEmployee,
-	useDeleteEmployee,
 	useEmployees,
 	useUpdateEmployee,
 } from "@/hooks/usePayroll";
@@ -31,7 +30,7 @@ export function KaryawanPage() {
 	const { data: employees } = useEmployees();
 	const createEmployee = useCreateEmployee();
 	const updateEmployee = useUpdateEmployee();
-	const deleteEmployee = useDeleteEmployee();
+	const [editingId, setEditingId] = useState<string | null>(null);
 
 	const [fullName, setFullName] = useState("");
 	const [position, setPosition] = useState("");
@@ -40,27 +39,39 @@ export function KaryawanPage() {
 	const [baseSalary, setBaseSalary] = useState("");
 	const [startDate, setStartDate] = useState(toDateInput(new Date()));
 
+	function resetForm() {
+		setEditingId(null);
+		setFullName("");
+		setPosition("");
+		setPhone("");
+		setShift("");
+		setBaseSalary("");
+		setStartDate(toDateInput(new Date()));
+	}
+
 	async function submit(e: React.FormEvent) {
 		e.preventDefault();
 		if (!fullName.trim()) {
 			toast.error("Nama wajib diisi");
 			return;
 		}
+		const data = {
+			fullName: fullName.trim(),
+			position: position || undefined,
+			phone: phone || undefined,
+			shift: shift || undefined,
+			baseSalary: Number(baseSalary) || 0,
+			startDate: startDate ? new Date(startDate) : undefined,
+		};
 		try {
-			await createEmployee.mutateAsync({
-				fullName: fullName.trim(),
-				position: position || undefined,
-				phone: phone || undefined,
-				shift: shift || undefined,
-				baseSalary: Number(baseSalary) || 0,
-				startDate: startDate ? new Date(startDate) : undefined,
-				status: "ACTIVE",
-			});
-			toast.success("Karyawan ditambahkan");
-			setFullName("");
-			setPosition("");
-			setPhone("");
-			setBaseSalary("");
+			if (editingId) {
+				await updateEmployee.mutateAsync({ id: editingId, data });
+				toast.success("Data karyawan diperbarui");
+			} else {
+				await createEmployee.mutateAsync({ ...data, status: "ACTIVE" });
+				toast.success("Karyawan ditambahkan");
+			}
+			resetForm();
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
@@ -98,7 +109,7 @@ export function KaryawanPage() {
 			<div className="grid gap-4 lg:grid-cols-2">
 				<Card>
 					<CardHeader>
-						<CardTitle>Tambah Karyawan</CardTitle>
+						<CardTitle>{editingId ? "Ubah Karyawan" : "Tambah Karyawan"}</CardTitle>
 						<CardDescription>Gaji pokok dalam rupiah.</CardDescription>
 					</CardHeader>
 					<CardContent>
@@ -169,9 +180,19 @@ export function KaryawanPage() {
 									onChange={(e) => setBaseSalary(e.target.value)}
 								/>
 							</div>
-							<Button type="submit" disabled={createEmployee.isPending}>
-								{createEmployee.isPending ? "Menyimpan..." : "Tambah"}
-							</Button>
+							<div className="flex gap-2">
+								<Button
+									type="submit"
+									disabled={createEmployee.isPending || updateEmployee.isPending}
+								>
+									{editingId ? "Simpan Perubahan" : "Tambah"}
+								</Button>
+								{editingId && (
+									<Button type="button" variant="ghost" onClick={resetForm}>
+										Batal
+									</Button>
+								)}
+							</div>
 						</form>
 					</CardContent>
 				</Card>
@@ -226,10 +247,19 @@ export function KaryawanPage() {
 											<Button
 												size="sm"
 												variant="ghost"
-												className="text-rose-500"
-												onClick={() => deleteEmployee.mutate(emp.id)}
+												onClick={() => {
+													setEditingId(emp.id);
+													setFullName(emp.fullName);
+													setPosition(emp.position ?? "");
+													setPhone(emp.phone ?? "");
+													setShift(emp.shift ?? "");
+													setBaseSalary(String(emp.baseSalary));
+													setStartDate(
+														emp.startDate ? toDateInput(emp.startDate) : "",
+													);
+												}}
 											>
-												Hapus
+												Ubah
 											</Button>
 										</div>
 									</li>

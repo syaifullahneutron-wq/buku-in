@@ -72,6 +72,20 @@ export function useReport(from: string, to: string) {
 	});
 }
 
+export async function downloadReportExcel(from: string, to: string) {
+	const res = await api.finance.report.export.$get({ query: { from, to } });
+	if (!res.ok) {
+		throw new Error("Gagal mengunduh laporan");
+	}
+	const blob = await res.blob();
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = `laporan-${from}-${to}.xlsx`;
+	a.click();
+	URL.revokeObjectURL(url);
+}
+
 export function useCreateCategory() {
 	const qc = useQueryClient();
 	return useMutation({

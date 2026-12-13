@@ -22,6 +22,7 @@
 		"@repo/validations": "workspace:*",
 		"@scalar/hono-api-reference": "^0.9.48",
 		"date-fns": "^4.1.0",
+		"exceljs": "^4.4.0",
 		"hono": "^4.11.7",
 		"zod": "^4.0.14"
 	},

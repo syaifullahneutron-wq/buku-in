@@ -127,6 +127,15 @@ export function useUpdatePayrollItem() {
 	});
 }
 
+export function useSubmitPayrollPeriod() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(api.payroll.periods[":id"].submit.$post({ param: { id } })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: payrollPeriodsQueryKey }),
+	});
+}
+
 export function usePayPayrollPeriod() {
 	const qc = useQueryClient();
 	return useMutation({

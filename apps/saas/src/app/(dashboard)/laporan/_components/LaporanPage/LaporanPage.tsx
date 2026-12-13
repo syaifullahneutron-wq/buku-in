@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
-import { useReport } from "@/hooks/useFinance";
+import { downloadReportExcel, useReport } from "@/hooks/useFinance";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 type Preset = "today" | "week" | "month" | "sixMonths" | "year";
@@ -131,13 +131,29 @@ export function LaporanPage() {
 								}}
 							/>
 						</div>
-						<Button
-							variant="outline"
-							onClick={exportCsv}
-							disabled={!rows.length}
-						>
-							Ekspor CSV
-						</Button>
+						<div className="flex flex-wrap gap-2" data-print="hide">
+							<Button
+								variant="outline"
+								onClick={exportCsv}
+								disabled={!rows.length}
+							>
+								Ekspor CSV
+							</Button>
+							<Button
+								variant="outline"
+								onClick={() => downloadReportExcel(range.from, range.to)}
+								disabled={!rows.length}
+							>
+								Ekspor Excel
+							</Button>
+							<Button
+								variant="outline"
+								onClick={() => window.print()}
+								disabled={!rows.length}
+							>
+								Cetak PDF
+							</Button>
+						</div>
 					</div>
 				</CardContent>
 			</Card>

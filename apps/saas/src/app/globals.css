@@ -174,3 +174,15 @@
 html {
 	scroll-behavior: smooth;
 }
+
+/* Print / Save as PDF: only the page content, no chrome or buttons. */
+@media print {
+	header,
+	[data-slot="sidebar"],
+	[data-print="hide"] {
+		display: none !important;
+	}
+	main {
+		padding: 0 !important;
+	}
+}
