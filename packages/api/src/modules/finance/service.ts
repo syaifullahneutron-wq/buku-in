@@ -2,9 +2,11 @@ import { db, Prisma } from "@repo/database";
 import type {
 	AdjustmentInputData,
 	CategoryInputData,
+	CategoryUpdateData,
 	ExpenseInputData,
 	IncomeInputData,
 	MovementQueryData,
+	ReportQueryData,
 	RentSettingInputData,
 	ShiftRecapInputData,
 	TransactionDeleteData,
@@ -82,6 +84,7 @@ export async function listMovements(userId: string, query: MovementQueryData) {
 	const rows = await db.balanceMovement.findMany({
 		where: { userId, ...(account ? { accountId: account.id } : {}) },
 		orderBy: { createdAt: "desc" },
+		skip: query.offset,
 		take: query.limit,
 		include: { account: { select: { id: true, name: true } } },
 	});
@@ -494,12 +497,137 @@ export async function createCategory(userId: string, data: CategoryInputData) {
 	});
 }
 
+export async function updateCategory(
+	userId: string,
+	id: string,
+	data: CategoryUpdateData,
+) {
+	const changes = {
+		...(data.name !== undefined ? { name: data.name } : {}),
+		...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+		...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+	};
+	if (data.kind === "income") {
+		const found = await db.incomeCategory.findFirst({ where: { id, userId } });
+		if (!found) fail(404, "Kategori tidak ditemukan");
+		return db.incomeCategory.update({ where: { id }, data: changes });
+	}
+	const found = await db.expenseCategory.findFirst({ where: { id, userId } });
+	if (!found) fail(404, "Kategori tidak ditemukan");
+	return db.expenseCategory.update({ where: { id }, data: changes });
+}
+
 export async function listCategories(userId: string) {
 	const [income, expense] = await Promise.all([
 		db.incomeCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
 		db.expenseCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
 	]);
 	return { income, expense };
+}
+
+/**
+ * Period report built from the business-date columns (`income.date`,
+ * `expense.date`, `shift_recap.date`, `rent_charge.date`), not from
+ * `createdAt`, so back-dated entries land on the day they belong to.
+ */
+export async function getReport(userId: string, range: ReportQueryData) {
+	const from = utcDay(range.from);
+	const to = utcDay(range.to);
+	if (from > to) fail(400, "Tanggal awal harus sebelum tanggal akhir");
+	const span = { gte: from, lte: to };
+
+	const [recaps, incomes, expenses, rentCharges, payrolls, categories] =
+		await Promise.all([
+			db.shiftRecap.findMany({
+				where: { userId, date: span },
+				select: { date: true, shift: true, cashIncome: true, transferIncome: true },
+			}),
+			db.income.findMany({
+				where: { userId, date: span },
+				select: { date: true, amount: true, method: true },
+			}),
+			db.expense.findMany({
+				where: { userId, date: span },
+				select: { date: true, amount: true, method: true, categoryId: true },
+			}),
+			db.rentCharge.findMany({
+				where: { userId, date: span },
+				select: { amount: true },
+			}),
+			db.payrollPeriod.findMany({
+				where: { userId, status: "PAID", paidAt: span },
+				select: { totalNet: true },
+			}),
+			db.expenseCategory.findMany({
+				where: { userId },
+				select: { id: true, name: true },
+			}),
+		]);
+
+	const dayKey = (date: Date) => date.toISOString().slice(0, 10);
+	const daily = new Map<string, { income: number; expense: number }>();
+	const add = (date: Date, field: "income" | "expense", amount: number) => {
+		const key = dayKey(date);
+		const row = daily.get(key) ?? { income: 0, expense: 0 };
+		row[field] += amount;
+		daily.set(key, row);
+	};
+
+	let totalIncome = 0;
+	let totalExpense = 0;
+	const shift = { pagi: 0, malam: 0 };
+	const method = { cashIn: 0, cashOut: 0, transferIn: 0, transferOut: 0 };
+	const byCategory = new Map<string, number>();
+	const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+
+	for (const recap of recaps) {
+		const total = recap.cashIncome + recap.transferIncome;
+		totalIncome += total;
+		if (recap.shift === "PAGI") shift.pagi += total;
+		else shift.malam += total;
+		method.cashIn += recap.cashIncome;
+		method.transferIn += recap.transferIncome;
+		add(recap.date, "income", total);
+	}
+	for (const income of incomes) {
+		totalIncome += income.amount;
+		if (income.method === "CASH") method.cashIn += income.amount;
+		else method.transferIn += income.amount;
+		add(income.date, "income", income.amount);
+	}
+	for (const expense of expenses) {
+		totalExpense += expense.amount;
+		if (expense.method === "CASH") method.cashOut += expense.amount;
+		else method.transferOut += expense.amount;
+		const name = expense.categoryId
+			? (categoryName.get(expense.categoryId) ?? "Lainnya")
+			: "Tanpa kategori";
+		byCategory.set(name, (byCategory.get(name) ?? 0) + expense.amount);
+		add(expense.date, "expense", expense.amount);
+	}
+
+	return {
+		from: dayKey(from),
+		to: dayKey(to),
+		totalIncome,
+		totalExpense,
+		net: totalIncome - totalExpense,
+		shift,
+		method,
+		rent: rentCharges.reduce((acc, row) => acc + row.amount, 0),
+		payroll: payrolls.reduce((acc, row) => acc + row.totalNet, 0),
+		categories: [...byCategory.entries()]
+			.map(([name, amount]) => ({ name, amount }))
+			.sort((a, b) => b.amount - a.amount),
+		daily: [...daily.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([date, row]) => ({
+				date,
+				income: row.income,
+				expense: row.expense,
+				net: row.income - row.expense,
+			})),
+	};
 }
 
 const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;

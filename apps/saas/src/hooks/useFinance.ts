@@ -6,6 +6,7 @@ import type {
 	BalanceSummary,
 	CategoryGroups,
 	MovementRow,
+	ReportSummary,
 	RentSettingRow,
 	RentSyncResult,
 	TransactionUpdateInput,
@@ -13,6 +14,7 @@ import type {
 import type {
 	AdjustmentInputData,
 	CategoryInputData,
+	CategoryUpdateData,
 	ExpenseInputData,
 	IncomeInputData,
 	RentSettingInputData,
@@ -23,6 +25,7 @@ export const balancesQueryKey = ["finance", "balances"] as const;
 export const movementsQueryKey = ["finance", "movements"] as const;
 export const categoriesQueryKey = ["finance", "categories"] as const;
 export const rentQueryKey = ["finance", "rent"] as const;
+export const reportQueryKey = ["finance", "report"] as const;
 
 export function useBalances() {
 	return useQuery({
@@ -31,13 +34,21 @@ export function useBalances() {
 	});
 }
 
-export function useMovements(accountType?: "CASH" | "TRANSFER") {
+export function useMovements(
+	accountType?: "CASH" | "TRANSFER",
+	offset = 0,
+	limit = 50,
+) {
 	return useQuery({
-		queryKey: [...movementsQueryKey, accountType ?? "all"],
+		queryKey: [...movementsQueryKey, accountType ?? "all", offset, limit],
 		queryFn: () =>
 			handle<MovementRow[]>(
 				api.finance.movements.$get({
-					query: accountType ? { accountType } : {},
+					query: {
+						...(accountType ? { accountType } : {}),
+						limit: String(limit),
+						offset: String(offset),
+					},
 				}),
 			),
 	});
@@ -50,11 +61,36 @@ export function useCategories() {
 	});
 }
 
+export function useReport(from: string, to: string) {
+	return useQuery({
+		queryKey: [...reportQueryKey, from, to],
+		queryFn: () =>
+			handle<ReportSummary>(
+				api.finance.report.$get({ query: { from, to } }),
+			),
+		enabled: Boolean(from && to && from <= to),
+	});
+}
+
 export function useCreateCategory() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: (data: CategoryInputData) =>
 			handle(api.finance.categories.$post({ json: data })),
+		onSuccess: () => qc.invalidateQueries({ queryKey: categoriesQueryKey }),
+	});
+}
+
+export function useUpdateCategory() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; data: CategoryUpdateData }) =>
+			handle(
+				api.finance.categories[":id"].$patch({
+					param: { id: input.id },
+					json: input.data as never,
+				}),
+			),
 		onSuccess: () => qc.invalidateQueries({ queryKey: categoriesQueryKey }),
 	});
 }

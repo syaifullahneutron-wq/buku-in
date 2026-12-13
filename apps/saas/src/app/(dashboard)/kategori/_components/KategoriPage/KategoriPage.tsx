@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
 import {
 	Card,
@@ -13,13 +14,22 @@ import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/native-select";
 import { toast } from "sonner";
-import { useCategories, useCreateCategory } from "@/hooks/useFinance";
+import {
+	useCategories,
+	useCreateCategory,
+	useUpdateCategory,
+} from "@/hooks/useFinance";
+import type { CategoryRow } from "@/lib/finance-types";
 
 export function KategoriPage() {
 	const [kind, setKind] = useState<"income" | "expense">("income");
 	const [name, setName] = useState("");
 	const { data: categories } = useCategories();
 	const createCategory = useCreateCategory();
+	const updateCategory = useUpdateCategory();
+	const [editing, setEditing] = useState<{ id: string; name: string } | null>(
+		null,
+	);
 
 	async function submit(e: React.FormEvent) {
 		e.preventDefault();
@@ -31,6 +41,31 @@ export function KategoriPage() {
 			await createCategory.mutateAsync({ kind, name: name.trim(), sortOrder: 0 });
 			toast.success("Kategori ditambahkan");
 			setName("");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	async function saveEdit(categoryKind: "income" | "expense") {
+		if (!editing || !editing.name.trim()) return;
+		try {
+			await updateCategory.mutateAsync({
+				id: editing.id,
+				data: { kind: categoryKind, name: editing.name.trim() },
+			});
+			toast.success("Kategori diperbarui");
+			setEditing(null);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
+	async function toggleActive(category: CategoryRow, categoryKind: "income" | "expense") {
+		try {
+			await updateCategory.mutateAsync({
+				id: category.id,
+				data: { kind: categoryKind, isActive: !category.isActive },
+			});
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
@@ -95,7 +130,14 @@ export function KategoriPage() {
 							<CardTitle>Kategori Pemasukan</CardTitle>
 						</CardHeader>
 						<CardContent>
-							<CategoryList items={categories?.income ?? []} />
+							<CategoryList
+								kind="income"
+								items={categories?.income ?? []}
+								editing={editing}
+								setEditing={setEditing}
+								onSave={saveEdit}
+								onToggle={toggleActive}
+							/>
 						</CardContent>
 					</Card>
 					<Card>
@@ -103,7 +145,14 @@ export function KategoriPage() {
 							<CardTitle>Kategori Pengeluaran</CardTitle>
 						</CardHeader>
 						<CardContent>
-							<CategoryList items={categories?.expense ?? []} />
+							<CategoryList
+								kind="expense"
+								items={categories?.expense ?? []}
+								editing={editing}
+								setEditing={setEditing}
+								onSave={saveEdit}
+								onToggle={toggleActive}
+							/>
 						</CardContent>
 					</Card>
 				</div>
@@ -112,7 +161,21 @@ export function KategoriPage() {
 	);
 }
 
-function CategoryList({ items }: { items: Array<{ id: string; name: string }> }) {
+function CategoryList({
+	kind,
+	items,
+	editing,
+	setEditing,
+	onSave,
+	onToggle,
+}: {
+	kind: "income" | "expense";
+	items: CategoryRow[];
+	editing: { id: string; name: string } | null;
+	setEditing: (value: { id: string; name: string } | null) => void;
+	onSave: (kind: "income" | "expense") => void;
+	onToggle: (category: CategoryRow, kind: "income" | "expense") => void;
+}) {
 	if (items.length === 0) {
 		return (
 			<p className="py-4 text-center text-sm text-muted-foreground">
@@ -123,8 +186,54 @@ function CategoryList({ items }: { items: Array<{ id: string; name: string }> })
 	return (
 		<ul className="divide-y">
 			{items.map((item) => (
-				<li key={item.id} className="py-2 text-sm">
-					{item.name}
+				<li
+					key={item.id}
+					className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+				>
+					{editing?.id === item.id ? (
+						<div className="flex flex-1 items-center gap-2">
+							<Input
+								value={editing.name}
+								onChange={(e) =>
+									setEditing({ id: item.id, name: e.target.value })
+								}
+								aria-label="Nama kategori"
+							/>
+							<Button size="sm" onClick={() => onSave(kind)}>
+								Simpan
+							</Button>
+							<Button
+								size="sm"
+								variant="ghost"
+								onClick={() => setEditing(null)}
+							>
+								Batal
+							</Button>
+						</div>
+					) : (
+						<>
+							<span className="flex items-center gap-2">
+								{item.name}
+								{!item.isActive && <Badge variant="outline">Nonaktif</Badge>}
+							</span>
+							<span className="flex gap-1">
+								<Button
+									size="sm"
+									variant="ghost"
+									onClick={() => setEditing({ id: item.id, name: item.name })}
+								>
+									Ubah
+								</Button>
+								<Button
+									size="sm"
+									variant="ghost"
+									onClick={() => onToggle(item, kind)}
+								>
+									{item.isActive ? "Nonaktifkan" : "Aktifkan"}
+								</Button>
+							</span>
+						</>
+					)}
 				</li>
 			))}
 		</ul>

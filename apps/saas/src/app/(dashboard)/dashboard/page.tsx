@@ -9,16 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 	return { title: t("title"), description: t("title") };
 }
 
-type PageProps = {
-	searchParams: Promise<{
-		billing?: string;
-	}>;
-};
-
-export default async function page({ searchParams }: PageProps) {
-	const params = await searchParams;
+export default async function page() {
 	pageLogging({
 		component: "DashboardPage",
 	});
-	return <DashboardPage searchParams={params} />;
+	return <DashboardPage />;
 }

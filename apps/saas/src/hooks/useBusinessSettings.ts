@@ -2,7 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, handle } from "@/lib/api";
-import type { AdminRow, AuditLogRow, BusinessProfileRow } from "@/lib/finance-types";
+import type {
+	AdminRow,
+	AuditLogRow,
+	BackupRow,
+	BusinessProfileRow,
+} from "@/lib/finance-types";
 import type {
 	AdminCreateData,
 	BusinessProfileInputData,
@@ -11,6 +16,7 @@ import type {
 export const businessProfileQueryKey = ["business-settings", "profile"] as const;
 export const adminsQueryKey = ["business-settings", "admins"] as const;
 export const auditLogsQueryKey = ["business-settings", "audit-logs"] as const;
+export const backupsQueryKey = ["business-settings", "backups"] as const;
 
 export function useBusinessProfile() {
 	return useQuery({
@@ -60,14 +66,86 @@ export function useSetAdminActive() {
 	});
 }
 
-export function useAuditLogs() {
+export function useAuditLogs(entity?: string) {
 	return useQuery({
-		queryKey: auditLogsQueryKey,
+		queryKey: [...auditLogsQueryKey, entity ?? "all"],
 		queryFn: () =>
 			handle<AuditLogRow[]>(
-				api["business-settings"]["audit-logs"].$get({ query: {} }),
+				api["business-settings"]["audit-logs"].$get({
+					query: entity ? { entity } : {},
+				}),
 			),
 	});
+}
+
+export function useBackups() {
+	return useQuery({
+		queryKey: backupsQueryKey,
+		queryFn: () =>
+			handle<BackupRow[]>(api["business-settings"].backups.$get()),
+	});
+}
+
+export function useCreateBackup() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: () =>
+			handle<BackupRow>(api["business-settings"].backup.$post()),
+		onSuccess: () => qc.invalidateQueries({ queryKey: backupsQueryKey }),
+	});
+}
+
+export function useRestoreBackup() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(
+				api["business-settings"].backups[":id"].restore.$post({
+					param: { id },
+				}),
+			),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: ["finance"] });
+			qc.invalidateQueries({ queryKey: backupsQueryKey });
+			qc.invalidateQueries({ queryKey: auditLogsQueryKey });
+			qc.invalidateQueries({ queryKey: businessProfileQueryKey });
+			qc.invalidateQueries({ queryKey: ["payroll"] });
+		},
+	});
+}
+
+export function useRestoreUpload() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: async (file: File) => {
+			const payload = JSON.parse(await file.text());
+			return handle(
+				api["business-settings"].restore.$post({ json: payload as never }),
+			);
+		},
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: ["finance"] });
+			qc.invalidateQueries({ queryKey: backupsQueryKey });
+			qc.invalidateQueries({ queryKey: auditLogsQueryKey });
+			qc.invalidateQueries({ queryKey: businessProfileQueryKey });
+			qc.invalidateQueries({ queryKey: ["payroll"] });
+		},
+	});
+}
+
+export async function downloadBackupFile(id: string) {
+	const data = await handle<Record<string, unknown>>(
+		api["business-settings"].backups[":id"].file.$get({ param: { id } }),
+	);
+	const blob = new Blob([JSON.stringify(data, null, 2)], {
+		type: "application/json",
+	});
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = `buku-in-backup-${id}.json`;
+	a.click();
+	URL.revokeObjectURL(url);
 }
 
 export async function downloadDataExport() {

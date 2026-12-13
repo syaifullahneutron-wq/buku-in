@@ -12,59 +12,19 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@repo/ui/sidebar";
-import {
-	ArrowDownLeft,
-	ArrowUpRight,
-	Banknote,
-	BarChart3,
-	Bell,
-	CalendarCheck,
-	LayoutDashboard,
-	Rss,
-	Settings,
-	ShieldCheck,
-	Tags,
-	Users,
-	Wallet,
-} from "lucide-react";
+import { Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { UserProfile } from "@/components/profile/UserProfile/UserProfile";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
-
-type NavItem = {
-	title: string;
-	url: string;
-	icon: typeof Rss;
-	ownerOnly?: boolean;
-};
-
-const financeItems: NavItem[] = [
-	{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-	{ title: "Pemasukan", url: "/pemasukan", icon: ArrowDownLeft },
-	{ title: "Pengeluaran", url: "/pengeluaran", icon: ArrowUpRight },
-	{ title: "Kategori", url: "/kategori", icon: Tags },
-	{ title: "Laporan", url: "/laporan", icon: BarChart3 },
-	{ title: "Notifikasi", url: "/notifikasi", icon: Bell },
-];
-
-const ownerItems: NavItem[] = [
-	{ title: "Karyawan", url: "/karyawan", icon: Users, ownerOnly: true },
-	{ title: "Absensi", url: "/absensi", icon: CalendarCheck, ownerOnly: true },
-	{ title: "Penggajian", url: "/penggajian", icon: Banknote, ownerOnly: true },
-];
-
-const settingItems: NavItem[] = [
-	{ title: "Pengaturan", url: "/pengaturan", icon: Settings },
-	{
-		title: "Manajemen Admin",
-		url: "/manajemen-admin",
-		icon: ShieldCheck,
-		ownerOnly: true,
-	},
-];
+import {
+	financeItems,
+	type NavItem,
+	ownerItems,
+	settingItems,
+} from "../nav-items";
 
 export function DashboardSideNav() {
 	const pathname = usePathname();

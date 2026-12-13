@@ -9,12 +9,17 @@ import { zValidator } from "../../lib/validator";
 import { rateLimit } from "../../middleware/rate-limit";
 import { requireAuth, type AuthEnv } from "../../middleware/auth";
 import { requireOwner } from "../../middleware/owner";
+import { shopId } from "../../lib/session";
 import {
 	createAdmin,
+	createBackup,
 	exportAllData,
+	getBackup,
 	getBusinessProfile,
 	listAdmins,
 	listAuditLogs,
+	listBackups,
+	restoreBackup,
 	setAdminActive,
 	upsertBusinessProfile,
 } from "./service";
@@ -22,7 +27,7 @@ import {
 export const businessSettingsRouter = new Hono<AuthEnv>()
 	.get("/profile", rateLimit("READ"), requireAuth, async (c) => {
 		const session = c.get("session");
-		return c.json(await getBusinessProfile(session.user.id));
+		return c.json(await getBusinessProfile(shopId(session)));
 	})
 	.put(
 		"/profile",
@@ -33,7 +38,7 @@ export const businessSettingsRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			return c.json(
-				await upsertBusinessProfile(session.user.id, c.req.valid("json")),
+				await upsertBusinessProfile(shopId(session), c.req.valid("json")),
 			);
 		},
 	)
@@ -48,7 +53,8 @@ export const businessSettingsRouter = new Hono<AuthEnv>()
 		requireOwner,
 		zValidator("json", adminCreateSchema),
 		async (c) => {
-			return c.json(await createAdmin(c.req.valid("json")));
+			const session = c.get("session");
+			return c.json(await createAdmin(shopId(session), c.req.valid("json")));
 		},
 	)
 	.patch(
@@ -81,5 +87,39 @@ export const businessSettingsRouter = new Hono<AuthEnv>()
 	)
 	.get("/export", rateLimit("READ"), requireAuth, requireOwner, async (c) => {
 		const session = c.get("session");
-		return c.json(await exportAllData(session.user.id));
+		return c.json(await exportAllData(shopId(session)));
+	})
+	.post("/backup", rateLimit("WRITE"), requireAuth, requireOwner, async (c) => {
+		const session = c.get("session");
+		return c.json(await createBackup(shopId(session)));
+	})
+	.get("/backups", rateLimit("READ"), requireAuth, requireOwner, async (c) => {
+		const session = c.get("session");
+		return c.json(await listBackups(shopId(session)));
+	})
+	.get(
+		"/backups/:id/file",
+		rateLimit("READ"),
+		requireAuth,
+		requireOwner,
+		async (c) => {
+			const session = c.get("session");
+			const backup = await getBackup(shopId(session), c.req.param("id"));
+			return c.json(backup.payload);
+		},
+	)
+	.post(
+		"/backups/:id/restore",
+		rateLimit("WRITE"),
+		requireAuth,
+		requireOwner,
+		async (c) => {
+			const session = c.get("session");
+			const backup = await getBackup(shopId(session), c.req.param("id"));
+			return c.json(await restoreBackup(shopId(session), backup.payload));
+		},
+	)
+	.post("/restore", rateLimit("WRITE"), requireAuth, requireOwner, async (c) => {
+		const session = c.get("session");
+		return c.json(await restoreBackup(shopId(session), await c.req.json()));
 	});

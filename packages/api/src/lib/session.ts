@@ -3,6 +3,14 @@ import { db } from "@repo/database";
 import { safeSessionSchema, type SafeSession } from "@repo/validations/user";
 import { fail } from "./http";
 
+/**
+ * Shop id used as the owner of every data row. An ADMIN works on its OWNER's
+ * data, so both accounts read and write the same shop.
+ */
+export function shopId(session: SafeSession) {
+	return session.user.ownerId ?? session.user.id;
+}
+
 export async function getSessionFromHeaders(
 	headers: Headers,
 ): Promise<SafeSession | null> {
@@ -14,7 +22,12 @@ export async function getSessionFromHeaders(
 
 	const userData = await db.user.findUnique({
 		where: { id: session.user.id },
-		select: { hasOnboarded: true, appRole: true, username: true },
+		select: {
+			hasOnboarded: true,
+			appRole: true,
+			username: true,
+			ownerId: true,
+		},
 	});
 
 	if (!userData) {
@@ -33,6 +46,7 @@ export async function getSessionFromHeaders(
 			role: session.user.role,
 			appRole: userData.appRole,
 			username: userData.username,
+			ownerId: userData.ownerId,
 			createdAt: session.user.createdAt.toISOString(),
 			updatedAt: session.user.updatedAt.toISOString(),
 			isBanned: session.user.isBanned,

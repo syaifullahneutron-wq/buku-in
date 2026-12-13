@@ -53,6 +53,13 @@ model User {
   auditLogs          AuditLog[]
   notifications      Notification[]
   notificationPreference NotificationPreference?
+  backups            Backup[]
+
+  // Shop membership: an ADMIN works on the data of the OWNER it belongs to.
+  // Data tables are keyed by the owner id, which acts as the shop id.
+  ownerId String?
+  owner   User?  @relation("ShopOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  admins  User[] @relation("ShopOwner")
 
   // Business
   businessProfiles BusinessProfile[]
@@ -69,6 +76,7 @@ model User {
   @@index([username])
   @@index([createdAt])
   @@index([hasOnboarded])
+  @@index([ownerId])
   @@map("user")
 }
 
@@ -295,6 +303,25 @@ enum AuditAction {
   UPDATE
   DELETE
   ADJUST
+}
+
+enum BackupKind {
+  MANUAL
+  AUTO
+}
+
+model Backup {
+  id        String     @id @default(cuid())
+  userId    String
+  kind      BackupKind @default(MANUAL)
+  size      Int
+  payload   Json
+  createdAt DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("backup")
 }
 
 model BalanceAccount {

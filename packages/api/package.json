@@ -7,7 +7,8 @@
 		".": "./src/index.ts",
 		"./client": "./src/client.ts",
 		"./billing": "./src/modules/billing/payments.service.ts",
-		"./finance": "./src/modules/finance/service.ts"
+		"./finance": "./src/modules/finance/service.ts",
+		"./business-settings": "./src/modules/business-settings/service.ts"
 	},
 	"dependencies": {
 		"@hono/zod-validator": "^0.7.6",

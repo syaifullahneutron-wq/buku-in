@@ -2,9 +2,11 @@ import { Hono } from "hono";
 import {
 	adjustmentSchema,
 	categorySchema,
+	categoryUpdateSchema,
 	expenseSchema,
 	incomeSchema,
 	movementQuerySchema,
+	reportQuerySchema,
 	rentSettingSchema,
 	rentSyncSchema,
 	shiftRecapSchema,
@@ -14,6 +16,7 @@ import {
 import { zValidator } from "../../lib/validator";
 import { rateLimit } from "../../middleware/rate-limit";
 import { requireAuth, type AuthEnv } from "../../middleware/auth";
+import { shopId } from "../../lib/session";
 import { requireOwner } from "../../middleware/owner";
 import {
 	createAdjustment,
@@ -24,9 +27,11 @@ import {
 	deleteTransaction,
 	getBalances,
 	getRentSetting,
+	getReport,
 	listCategories,
 	listMovements,
 	syncRentCharges,
+	updateCategory,
 	updateTransaction,
 	upsertRentSetting,
 } from "./service";
@@ -34,7 +39,7 @@ import {
 export const financeRouter = new Hono<AuthEnv>()
 	.get("/balances", rateLimit("READ"), requireAuth, async (c) => {
 		const session = c.get("session");
-		const result = await getBalances(session.user.id);
+		const result = await getBalances(shopId(session));
 		return c.json(result);
 	})
 	.get(
@@ -44,23 +49,50 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("query", movementQuerySchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await listMovements(session.user.id, c.req.valid("query"));
+			const result = await listMovements(shopId(session), c.req.valid("query"));
 			return c.json(result);
+		},
+	)
+	.get(
+		"/report",
+		rateLimit("READ"),
+		requireAuth,
+		zValidator("query", reportQuerySchema),
+		async (c) => {
+			const session = c.get("session");
+			return c.json(await getReport(shopId(session), c.req.valid("query")));
 		},
 	)
 	.get("/categories", rateLimit("READ"), requireAuth, async (c) => {
 		const session = c.get("session");
-		const result = await listCategories(session.user.id);
+		const result = await listCategories(shopId(session));
 		return c.json(result);
 	})
 	.post(
 		"/categories",
 		rateLimit("WRITE"),
 		requireAuth,
+		requireOwner,
 		zValidator("json", categorySchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await createCategory(session.user.id, c.req.valid("json"));
+			const result = await createCategory(shopId(session), c.req.valid("json"));
+			return c.json(result);
+		},
+	)
+	.patch(
+		"/categories/:id",
+		rateLimit("WRITE"),
+		requireAuth,
+		requireOwner,
+		zValidator("json", categoryUpdateSchema),
+		async (c) => {
+			const session = c.get("session");
+			const result = await updateCategory(
+				shopId(session),
+				c.req.param("id"),
+				c.req.valid("json"),
+			);
 			return c.json(result);
 		},
 	)
@@ -71,7 +103,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("json", incomeSchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await createIncome(session.user.id, c.req.valid("json"));
+			const result = await createIncome(shopId(session), c.req.valid("json"));
 			return c.json(result);
 		},
 	)
@@ -82,7 +114,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("json", expenseSchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await createExpense(session.user.id, c.req.valid("json"));
+			const result = await createExpense(shopId(session), c.req.valid("json"));
 			return c.json(result);
 		},
 	)
@@ -94,7 +126,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			const result = await createShiftRecap(
-				session.user.id,
+				shopId(session),
 				c.req.valid("json"),
 			);
 			return c.json(result);
@@ -109,7 +141,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			const result = await createAdjustment(
-				session.user.id,
+				shopId(session),
 				c.req.valid("json"),
 			);
 			return c.json(result);
@@ -117,7 +149,7 @@ export const financeRouter = new Hono<AuthEnv>()
 	)
 	.get("/rent", rateLimit("READ"), requireAuth, requireOwner, async (c) => {
 		const session = c.get("session");
-		const result = await getRentSetting(session.user.id);
+		const result = await getRentSetting(shopId(session));
 		return c.json(result);
 	})
 	.put(
@@ -129,7 +161,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			const result = await upsertRentSetting(
-				session.user.id,
+				shopId(session),
 				c.req.valid("json"),
 			);
 			return c.json(result);
@@ -154,7 +186,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			const result = await updateTransaction(
-				session.user.id,
+				shopId(session),
 				session.user.appRole,
 				c.req.param("id"),
 				c.req.valid("json"),
@@ -170,7 +202,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			const result = await deleteTransaction(
-				session.user.id,
+				shopId(session),
 				session.user.appRole,
 				c.req.param("id"),
 				c.req.valid("json"),

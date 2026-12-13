@@ -18,6 +18,7 @@ export type CategoryRow = {
 	id: string;
 	name: string;
 	sortOrder: number;
+	isActive: boolean;
 };
 
 export type CategoryGroups = {
@@ -111,6 +112,16 @@ export type AuditLogRow = {
 	entityId: string | null;
 	reason: string | null;
 	createdAt: string;
+	oldValues: Record<string, unknown> | null;
+	newValues: Record<string, unknown> | null;
+	user?: { name: string | null; email: string | null } | null;
+};
+
+export type BackupRow = {
+	id: string;
+	kind: "MANUAL" | "AUTO";
+	size: number;
+	createdAt: string;
 };
 
 export type EmployeeRow = {	id: string;
@@ -176,4 +187,18 @@ export type PayrollPeriodRow = {
 export type RentSyncResult = {
 	processed: number;
 	results: Array<{ userId: string; created: number }>;
+};
+
+export type ReportSummary = {
+	from: string;
+	to: string;
+	totalIncome: number;
+	totalExpense: number;
+	net: number;
+	shift: { pagi: number; malam: number };
+	method: { cashIn: number; cashOut: number; transferIn: number; transferOut: number };
+	rent: number;
+	payroll: number;
+	categories: Array<{ name: string; amount: number }>;
+	daily: Array<{ date: string; income: number; expense: number; net: number }>;
 };

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
 import {
 	ArrowDownLeft,
 	ArrowUpRight,
@@ -17,33 +16,20 @@ import {
 	CardTitle,
 } from "@repo/ui/card";
 import { Skeleton } from "@repo/ui/skeleton";
-import { PaymentSuccessDialog } from "@/components/dashboard/PaymentSuccessDialog/PaymentSuccessDialog";
-import { useBalances, useMovements } from "@/hooks/useFinance";
-import { useUser } from "@/hooks/useUser";
-import { formatDate, formatRupiah } from "@/lib/format";
+import { useBalances, useMovements, useReport } from "@/hooks/useFinance";
+import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
-type DashboardPageProps = {
-	searchParams?: {
-		billing?: string;
-	};
-};
-
-export function DashboardPage({ searchParams }: DashboardPageProps) {
+export function DashboardPage() {
 	const { data: balances, isLoading } = useBalances();
 	const { data: movements } = useMovements();
-	const { user } = useUser();
-	const isOwner = user?.user.appRole === "OWNER";
-
-	const today = useMemo(() => {
-		const day = new Date().toDateString();
-		const todays = (movements ?? []).filter(
-			(m) => new Date(m.createdAt).toDateString() === day,
-		);
-		return {
-			income: todays.reduce((s, m) => s + m.amountIn, 0),
-			expense: todays.reduce((s, m) => s + m.amountOut, 0),
-		};
-	}, [movements]);
+	// Today's totals come from the report endpoint so the business date of each
+	// transaction is used instead of the row's creation time.
+	const todayKey = toDateInput(new Date());
+	const { data: report } = useReport(todayKey, todayKey);
+	const today = {
+		income: report?.totalIncome ?? 0,
+		expense: report?.totalExpense ?? 0,
+	};
 
 	return (
 		<section className="flex flex-col gap-4">
@@ -99,9 +85,7 @@ export function DashboardPage({ searchParams }: DashboardPageProps) {
 				<CardHeader>
 					<CardTitle>Aktivitas Saldo Terakhir</CardTitle>
 					<CardDescription>
-						{isOwner
-							? "Semua perubahan saldo tercatat di sini."
-							: "Pemasukan dan pengeluaran toko."}
+						Semua perubahan saldo tercatat di sini.
 					</CardDescription>
 				</CardHeader>
 				<CardContent>
@@ -142,8 +126,6 @@ export function DashboardPage({ searchParams }: DashboardPageProps) {
 					)}
 				</CardContent>
 			</Card>
-
-			<PaymentSuccessDialog billing={searchParams?.billing} />
 		</section>
 	);
 }

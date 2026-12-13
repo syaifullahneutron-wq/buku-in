@@ -25,13 +25,17 @@ import {
 	useSyncRent,
 	useUpdateRentSetting,
 } from "@/hooks/useFinance";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import type { BusinessProfileRow, RentSettingRow } from "@/lib/finance-types";
 import { formatDate, formatRupiah } from "@/lib/format";
 
 export function PengaturanPage() {
 	const { user } = useUser();
-	const isOwner = user?.user.appRole === "OWNER";
+	// Session is client-only: keep the first render role-neutral so hydration
+	// matches, then reveal Owner-only controls once mounted.
+	const hydrated = useHydrated();
+	const isOwner = hydrated && user?.user.appRole === "OWNER";
 
 	const { data: profile } = useBusinessProfile();
 	const { data: rent } = useRentSetting();
@@ -50,11 +54,7 @@ export function PengaturanPage() {
 					key={profile?.id ?? "new-profile"}
 					profile={profile ?? null}
 					disabled={!isOwner}
-					description={
-						isOwner
-							? "Tampil pada laporan dan struk."
-							: "Hanya Owner yang dapat mengubah profil usaha."
-					}
+					description="Identitas usaha yang tampil pada laporan."
 				/>
 				<RentCard
 					key={rent?.id ?? "new-rent"}

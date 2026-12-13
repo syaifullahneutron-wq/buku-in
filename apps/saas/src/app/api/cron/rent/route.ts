@@ -1,4 +1,5 @@
 import { syncRentCharges } from "@repo/api/finance";
+import { createAutoBackups } from "@repo/api/business-settings";
 import { env } from "@repo/env";
 import type { NextRequest } from "next/server";
 
@@ -6,6 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Daily rent auto-charge catch-up. Safe to call repeatedly (idempotent per user/date).
+// Also stores the daily automatic backup for every shop.
 // Trigger: Vercel Cron (see apps/saas/vercel.json) or any external scheduler:
 //   GET /api/cron/rent  with  Authorization: Bearer $CRON_SECRET
 export async function GET(request: NextRequest) {
@@ -24,5 +26,6 @@ export async function GET(request: NextRequest) {
 	}
 
 	const result = await syncRentCharges();
-	return Response.json(result);
+	const backups = await createAutoBackups();
+	return Response.json({ ...result, backups });
 }

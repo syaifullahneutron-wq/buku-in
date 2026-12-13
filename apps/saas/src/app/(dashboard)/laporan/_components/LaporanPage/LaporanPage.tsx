@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@repo/ui/button";
 import {
 	Card,
@@ -11,56 +11,60 @@ import {
 } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
-import { useMovements } from "@/hooks/useFinance";
+import { useReport } from "@/hooks/useFinance";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
+type Preset = "today" | "week" | "month" | "sixMonths" | "year";
+
+const presets: Array<{ id: Preset; label: string }> = [
+	{ id: "today", label: "Hari ini" },
+	{ id: "week", label: "7 hari" },
+	{ id: "month", label: "Bulan ini" },
+	{ id: "sixMonths", label: "6 bulan" },
+	{ id: "year", label: "Tahun ini" },
+];
+
+function shiftMonths(months: number) {
+	const date = new Date();
+	date.setMonth(date.getMonth() - months);
+	return date;
+}
+
+function presetRange(preset: Preset) {
+	const now = new Date();
+	if (preset === "today") return { from: toDateInput(now), to: toDateInput(now) };
+	if (preset === "week") {
+		const start = new Date(now);
+		start.setDate(start.getDate() - 6);
+		return { from: toDateInput(start), to: toDateInput(now) };
+	}
+	if (preset === "month") {
+		const start = new Date(now.getFullYear(), now.getMonth(), 1);
+		return { from: toDateInput(start), to: toDateInput(now) };
+	}
+	if (preset === "sixMonths") {
+		return { from: toDateInput(shiftMonths(5)), to: toDateInput(now) };
+	}
+	return { from: toDateInput(new Date(now.getFullYear(), 0, 1)), to: toDateInput(now) };
+}
+
 export function LaporanPage() {
-	const firstOfMonth = new Date();
-	firstOfMonth.setDate(1);
+	const [range, setRange] = useState(() => presetRange("month"));
+	const [preset, setPreset] = useState<Preset | null>("month");
+	const { data: report, isLoading } = useReport(range.from, range.to);
 
-	const [from, setFrom] = useState(toDateInput(firstOfMonth));
-	const [to, setTo] = useState(toDateInput(new Date()));
-	const { data: movements } = useMovements();
+	const rows = report ? [...report.daily].reverse() : [];
 
-	const rows = useMemo(() => {
-		const start = new Date(from).getTime();
-		const end = new Date(to).getTime() + 86_400_000;
-		const inRange = (movements ?? []).filter((m) => {
-			const t = new Date(m.createdAt).getTime();
-			return t >= start && t < end;
-		});
-
-		const byDay = new Map<
-			string,
-			{ date: string; income: number; expense: number }
-		>();
-		for (const m of inRange) {
-			const key = new Date(m.createdAt).toISOString().slice(0, 10);
-			const row = byDay.get(key) ?? { date: key, income: 0, expense: 0 };
-			row.income += m.amountIn;
-			row.expense += m.amountOut;
-			byDay.set(key, row);
-		}
-		return Array.from(byDay.values()).sort((a, b) =>
-			a.date < b.date ? 1 : -1,
-		);
-	}, [movements, from, to]);
-
-	const totals = rows.reduce(
-		(acc, r) => ({
-			income: acc.income + r.income,
-			expense: acc.expense + r.expense,
-		}),
-		{ income: 0, expense: 0 },
-	);
+	function applyPreset(next: Preset) {
+		setPreset(next);
+		setRange(presetRange(next));
+	}
 
 	function exportCsv() {
+		if (!report) return;
 		const header = "Tanggal,Pemasukan,Pengeluaran,Saldo Bersih\n";
-		const body = rows
-			.map(
-				(r) =>
-					`${r.date},${r.income},${r.expense},${r.income - r.expense}`,
-			)
+		const body = report.daily
+			.map((r) => `${r.date},${r.income},${r.expense},${r.net}`)
 			.join("\n");
 		const blob = new Blob([header + body], {
 			type: "text/csv;charset=utf-8;",
@@ -68,7 +72,7 @@ export function LaporanPage() {
 		const url = URL.createObjectURL(blob);
 		const a = document.createElement("a");
 		a.href = url;
-		a.download = `laporan-${from}-${to}.csv`;
+		a.download = `laporan-${report.from}-${report.to}.csv`;
 		a.click();
 		URL.revokeObjectURL(url);
 	}
@@ -78,48 +82,149 @@ export function LaporanPage() {
 			<div>
 				<h1 className="text-2xl font-semibold tracking-tight">Laporan</h1>
 				<p className="text-sm text-muted-foreground">
-					Rekap pemasukan dan pengeluaran per hari.
+					Rekap pemasukan, pengeluaran, dan laba bersih per periode.
 				</p>
 			</div>
 
 			<Card>
 				<CardHeader>
-					<CardTitle>Rentang Tanggal</CardTitle>
+					<CardTitle>Periode</CardTitle>
+					<CardDescription>
+						Angka dihitung dari tanggal transaksi, bukan tanggal input.
+					</CardDescription>
 				</CardHeader>
-				<CardContent className="flex flex-wrap items-end gap-3">
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="report-from">Dari</Label>
-						<Input
-							id="report-from"
-							type="date"
-							value={from}
-							onChange={(e) => setFrom(e.target.value)}
-						/>
+				<CardContent className="flex flex-col gap-3">
+					<div className="flex flex-wrap gap-2">
+						{presets.map((item) => (
+							<Button
+								key={item.id}
+								size="sm"
+								variant={preset === item.id ? "default" : "outline"}
+								onClick={() => applyPreset(item.id)}
+							>
+								{item.label}
+							</Button>
+						))}
 					</div>
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="report-to">Sampai</Label>
-						<Input
-							id="report-to"
-							type="date"
-							value={to}
-							onChange={(e) => setTo(e.target.value)}
-						/>
+					<div className="flex flex-wrap items-end gap-3">
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="report-from">Dari</Label>
+							<Input
+								id="report-from"
+								type="date"
+								value={range.from}
+								onChange={(e) => {
+									setPreset(null);
+									setRange((r) => ({ ...r, from: e.target.value }));
+								}}
+							/>
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="report-to">Sampai</Label>
+							<Input
+								id="report-to"
+								type="date"
+								value={range.to}
+								onChange={(e) => {
+									setPreset(null);
+									setRange((r) => ({ ...r, to: e.target.value }));
+								}}
+							/>
+						</div>
+						<Button
+							variant="outline"
+							onClick={exportCsv}
+							disabled={!rows.length}
+						>
+							Ekspor CSV
+						</Button>
 					</div>
-					<Button variant="outline" onClick={exportCsv} disabled={!rows.length}>
-						Ekspor CSV
-					</Button>
 				</CardContent>
 			</Card>
 
-			<div className="grid gap-4 sm:grid-cols-3">
-				<Summary label="Total Pemasukan" value={totals.income} tone="income" />
-				<Summary label="Total Pengeluaran" value={totals.expense} tone="expense" />
+			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				<Summary
-					label="Saldo Bersih"
-					value={totals.income - totals.expense}
-					tone="net"
+					label="Total Pemasukan"
+					value={report?.totalIncome ?? 0}
+					tone="income"
+				/>
+				<Summary
+					label="Total Pengeluaran"
+					value={report?.totalExpense ?? 0}
+					tone="expense"
+				/>
+				<Summary label="Laba Bersih" value={report?.net ?? 0} tone="net" />
+				<Summary label="Biaya Sewa" value={report?.rent ?? 0} tone="expense" />
+				<Summary
+					label="Biaya Gaji"
+					value={report?.payroll ?? 0}
+					tone="expense"
 				/>
 			</div>
+
+			<div className="grid gap-4 lg:grid-cols-2">
+				<Card>
+					<CardHeader>
+						<CardTitle>Per Shift</CardTitle>
+						<CardDescription>Total pemasukan tiap shift.</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<table className="w-full text-sm">
+							<tbody>
+								<Row label="Shift Pagi" value={report?.shift.pagi ?? 0} />
+								<Row label="Shift Malam" value={report?.shift.malam ?? 0} />
+							</tbody>
+						</table>
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle>Cash & Transfer</CardTitle>
+						<CardDescription>Arus dana per metode bayar.</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<table className="w-full text-sm">
+							<tbody>
+								<Row label="Cash masuk" value={report?.method.cashIn ?? 0} />
+								<Row label="Cash keluar" value={report?.method.cashOut ?? 0} />
+								<Row
+									label="Transfer masuk"
+									value={report?.method.transferIn ?? 0}
+								/>
+								<Row
+									label="Transfer keluar"
+									value={report?.method.transferOut ?? 0}
+								/>
+							</tbody>
+						</table>
+					</CardContent>
+				</Card>
+			</div>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>Pengeluaran per Kategori</CardTitle>
+					<CardDescription>
+						Termasuk sewa otomatis dan gaji yang belum berkategori.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					{report && report.categories.length > 0 ? (
+						<table className="w-full text-sm">
+							<tbody>
+								{report.categories.map((c) => (
+									<Row key={c.name} label={c.name} value={c.amount} />
+								))}
+							</tbody>
+						</table>
+					) : (
+						<p className="py-4 text-center text-sm text-muted-foreground">
+							Belum ada pengeluaran pada periode ini.
+						</p>
+					)}
+				</CardContent>
+			</Card>
 
 			<Card>
 				<CardHeader>
@@ -151,7 +256,7 @@ export function LaporanPage() {
 												{formatRupiah(r.expense)}
 											</td>
 											<td className="py-2 text-right font-medium">
-												{formatRupiah(r.income - r.expense)}
+												{formatRupiah(r.net)}
 											</td>
 										</tr>
 									))}
@@ -160,12 +265,23 @@ export function LaporanPage() {
 						</div>
 					) : (
 						<p className="py-6 text-center text-sm text-muted-foreground">
-							Tidak ada transaksi pada rentang ini.
+							{isLoading
+								? "Memuat laporan…"
+								: "Tidak ada transaksi pada rentang ini."}
 						</p>
 					)}
 				</CardContent>
 			</Card>
 		</section>
+	);
+}
+
+function Row({ label, value }: { label: string; value: number }) {
+	return (
+		<tr className="border-b last:border-0">
+			<td className="py-2">{label}</td>
+			<td className="py-2 text-right font-medium">{formatRupiah(value)}</td>
+		</tr>
 	);
 }
 

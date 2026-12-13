@@ -11,6 +11,7 @@ export const safeUserSchema = z.object({
 	role: z.enum($Enums.Role),
 	appRole: z.enum($Enums.AppRole),
 	username: z.string().nullable().optional(),
+	ownerId: z.string().nullable().optional(),
 	createdAt: z.string().datetime(),
 	updatedAt: z.string().datetime(),
 	isBanned: z.boolean(),

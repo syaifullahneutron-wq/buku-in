@@ -7,6 +7,7 @@ import {
 import { zValidator } from "../../lib/validator";
 import { rateLimit } from "../../middleware/rate-limit";
 import { requireAuth, type AuthEnv } from "../../middleware/auth";
+import { shopId } from "../../lib/session";
 import {
 	getNotificationPreferences,
 	listNotifications,
@@ -22,7 +23,7 @@ export const notificationsRouter = new Hono<AuthEnv>()
 		zValidator("query", notificationQuerySchema),
 		async (c) => {
 			const session = c.get("session");
-			return c.json(await listNotifications(session.user.id, c.req.valid("query")));
+			return c.json(await listNotifications(shopId(session), c.req.valid("query")));
 		},
 	)
 	.post(
@@ -33,13 +34,13 @@ export const notificationsRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			return c.json(
-				await markNotificationsRead(session.user.id, c.req.valid("json").ids),
+				await markNotificationsRead(shopId(session), c.req.valid("json").ids),
 			);
 		},
 	)
 	.get("/preferences", rateLimit("READ"), requireAuth, async (c) => {
 		const session = c.get("session");
-		return c.json(await getNotificationPreferences(session.user.id));
+		return c.json(await getNotificationPreferences(shopId(session)));
 	})
 	.put(
 		"/preferences",
@@ -50,7 +51,7 @@ export const notificationsRouter = new Hono<AuthEnv>()
 			const session = c.get("session");
 			return c.json(
 				await updateNotificationPreferences(
-					session.user.id,
+					shopId(session),
 					c.req.valid("json"),
 				),
 			);

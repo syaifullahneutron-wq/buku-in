@@ -56,9 +56,22 @@ export const categorySchema = z.object({
 	sortOrder: z.coerce.number().int().min(0).default(0),
 });
 
+export const categoryUpdateSchema = z.object({
+	kind: z.enum(["income", "expense"]),
+	name: z.string().min(1, "Nama kategori wajib diisi").max(100).optional(),
+	sortOrder: z.coerce.number().int().min(0).optional(),
+	isActive: z.boolean().optional(),
+});
+
 export const movementQuerySchema = z.object({
 	accountType: z.enum(["CASH", "TRANSFER"]).optional(),
 	limit: z.coerce.number().int().min(1).max(100).default(50),
+	offset: z.coerce.number().int().min(0).default(0),
+});
+
+export const reportQuerySchema = z.object({
+	from: dateInput,
+	to: dateInput,
 });
 
 // Editing/deleting a regular transaction requires a reason (audit trail) and the
@@ -86,6 +99,8 @@ export type ShiftRecapInputData = z.infer<typeof shiftRecapSchema>;
 export type AdjustmentInputData = z.infer<typeof adjustmentSchema>;
 export type RentSettingInputData = z.infer<typeof rentSettingSchema>;
 export type CategoryInputData = z.infer<typeof categorySchema>;
+export type CategoryUpdateData = z.infer<typeof categoryUpdateSchema>;
 export type MovementQueryData = z.infer<typeof movementQuerySchema>;
+export type ReportQueryData = z.infer<typeof reportQuerySchema>;
 export type TransactionUpdateData = z.infer<typeof transactionUpdateSchema>;
 export type TransactionDeleteData = z.infer<typeof transactionDeleteSchema>;

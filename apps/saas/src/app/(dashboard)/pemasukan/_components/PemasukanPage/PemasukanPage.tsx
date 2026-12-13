@@ -169,7 +169,7 @@ export function PemasukanPage() {
 										<NativeSelectOption value="">
 											Tanpa kategori
 										</NativeSelectOption>
-										{(categories?.income ?? []).map((c) => (
+										{(categories?.income ?? []).filter((c) => c.isActive).map((c) => (
 											<NativeSelectOption key={c.id} value={c.id}>
 												{c.name}
 											</NativeSelectOption>
