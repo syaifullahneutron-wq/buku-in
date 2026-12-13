@@ -17,7 +17,6 @@ export const authClient = createAuthClient({
 		usernameClient(),
 		inferAdditionalFields({
 			user: {
-				hasOnboarded: { type: "boolean" },
 				role: { type: "string" },
 				isBanned: { type: "boolean" },
 				mobile: { type: "string", required: false },

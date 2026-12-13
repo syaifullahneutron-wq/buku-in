@@ -9,7 +9,6 @@ import { Rocket, Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DashboardMobileNav } from "../DashboardMobileNav/DashboardMobileNav";
-import { LocaleSwitcher } from "../LocaleSwitcher/LocaleSwitcher";
 import { UserProfile } from "@/components/profile/UserProfile/UserProfile";
 
 export function DashboardHeader() {
@@ -54,7 +53,6 @@ export function DashboardHeader() {
 				</div>
 
 				<div className="flex items-center space-x-4">
-					<LocaleSwitcher />
 					<UserProfile mini={true} />
 					<ThemeToggle />
 				</div>

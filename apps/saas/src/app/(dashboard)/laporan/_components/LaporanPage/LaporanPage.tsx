@@ -12,6 +12,7 @@ import {
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { downloadReportExcel, useReport } from "@/hooks/useFinance";
+import { useBusinessProfile } from "@/hooks/useBusinessSettings";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 type Preset = "today" | "week" | "month" | "sixMonths" | "year";
@@ -52,6 +53,8 @@ export function LaporanPage() {
 	const [range, setRange] = useState(() => presetRange("month"));
 	const [preset, setPreset] = useState<Preset | null>("month");
 	const { data: report, isLoading } = useReport(range.from, range.to);
+	// PRD 1.D: exported/printed reports show the shop identity.
+	const { data: profile } = useBusinessProfile();
 
 	const rows = report ? [...report.daily].reverse() : [];
 
@@ -84,6 +87,17 @@ export function LaporanPage() {
 				<p className="text-sm text-muted-foreground">
 					Rekap pemasukan, pengeluaran, dan laba bersih per periode.
 				</p>
+				{profile && (
+					<div className="mt-2 text-sm">
+						<p className="font-medium">{profile.businessName}</p>
+						{profile.address && (
+							<p className="text-muted-foreground">{profile.address}</p>
+						)}
+						{profile.phone && (
+							<p className="text-muted-foreground">{profile.phone}</p>
+						)}
+					</div>
+				)}
 			</div>
 
 			<Card>

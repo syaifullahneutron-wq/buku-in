@@ -136,6 +136,22 @@ export type EmployeeRow = {	id: string;
 	status: "ACTIVE" | "INACTIVE";
 };
 
+export type LoginSessionRow = {
+	id: string;
+	userId: string;
+	createdAt: string;
+	expiresAt: string;
+	ipAddress: string | null;
+	userAgent: string | null;
+	user: {
+		id: string;
+		name: string;
+		username: string | null;
+		email: string;
+		appRole: string;
+	} | null;
+};
+
 export type AttendanceRecordRow = {
 	id: string;
 	date: string;
@@ -143,6 +159,7 @@ export type AttendanceRecordRow = {
 	statusKehadiran: string | null;
 	jamMasuk: string | null;
 	jamPulang: string | null;
+	statusKetepatan: string | null;
 	employee?: { id: string; fullName: string } | null;
 };
 

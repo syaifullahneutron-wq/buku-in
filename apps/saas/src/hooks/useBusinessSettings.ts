@@ -7,6 +7,7 @@ import type {
 	AuditLogRow,
 	BackupRow,
 	BusinessProfileRow,
+	LoginSessionRow,
 } from "@/lib/finance-types";
 import type {
 	AdminCreateData,
@@ -17,6 +18,10 @@ export const businessProfileQueryKey = ["business-settings", "profile"] as const
 export const adminsQueryKey = ["business-settings", "admins"] as const;
 export const auditLogsQueryKey = ["business-settings", "audit-logs"] as const;
 export const backupsQueryKey = ["business-settings", "backups"] as const;
+export const loginSessionsQueryKey = [
+	"business-settings",
+	"login-sessions",
+] as const;
 
 export function useBusinessProfile() {
 	return useQuery({
@@ -40,6 +45,14 @@ export function useAdmins() {
 	return useQuery({
 		queryKey: adminsQueryKey,
 		queryFn: () => handle<AdminRow[]>(api["business-settings"].admins.$get()),
+	});
+}
+
+export function useLoginSessions() {
+	return useQuery({
+		queryKey: loginSessionsQueryKey,
+		queryFn: () =>
+			handle<LoginSessionRow[]>(api["business-settings"].sessions.$get()),
 	});
 }
 

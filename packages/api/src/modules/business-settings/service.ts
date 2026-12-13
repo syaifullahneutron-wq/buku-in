@@ -11,6 +11,38 @@ export async function getBusinessProfile(userId: string) {
 	return db.businessProfile.findUnique({ where: { userId } });
 }
 
+/** PRD 5.B: login history across the Owner and its admins. */
+export async function listLoginSessions(ownerId: string) {
+	const users = await db.user.findMany({
+		where: { OR: [{ id: ownerId }, { ownerId }] },
+		select: {
+			id: true,
+			name: true,
+			username: true,
+			email: true,
+			appRole: true,
+		},
+	});
+	const sessions = await db.session.findMany({
+		where: { userId: { in: users.map((user) => user.id) } },
+		orderBy: { createdAt: "desc" },
+		take: 100,
+		select: {
+			id: true,
+			userId: true,
+			createdAt: true,
+			expiresAt: true,
+			ipAddress: true,
+			userAgent: true,
+		},
+	});
+	const byId = new Map(users.map((user) => [user.id, user]));
+	return sessions.map((session) => ({
+		...session,
+		user: byId.get(session.userId) ?? null,
+	}));
+}
+
 export async function upsertBusinessProfile(
 	userId: string,
 	data: BusinessProfileInputData,
@@ -74,7 +106,6 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 				email,
 				password: data.password,
 				username: data.username,
-				hasOnboarded: true,
 				role: $Enums.Role.USER,
 				appRole: $Enums.AppRole.ADMIN,
 				isBanned: false,

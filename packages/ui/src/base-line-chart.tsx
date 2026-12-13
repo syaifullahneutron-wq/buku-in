@@ -97,8 +97,10 @@ export function BaseLineChart({
 							dataKey="name"
 							height={100}
 							tick={{ textAnchor: "end" }}
-							tickFormatter={(value: Date) =>
-								format(value, "MMM do, yyyy")
+							tickFormatter={(value: Date | string) =>
+								value instanceof Date
+									? format(value, "MMM do, yyyy")
+									: String(value)
 							}
 							tickMargin={12}
 							ticks={uniqueTicks}

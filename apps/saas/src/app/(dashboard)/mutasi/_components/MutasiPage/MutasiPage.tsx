@@ -9,7 +9,13 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@repo/ui/card";
-import { useBalances, useMovements } from "@/hooks/useFinance";
+import { Input } from "@repo/ui/input";
+import { Label } from "@repo/ui/label";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/native-select";
+import { toast } from "sonner";
+import { useBalances, useCreateAdjustment, useMovements } from "@/hooks/useFinance";
+import { useHydrated } from "@/hooks/useHydrated";
+import { useUser } from "@/hooks/useUser";
 import { formatRupiah } from "@/lib/format";
 
 type AccountType = "CASH" | "TRANSFER";
@@ -25,8 +31,42 @@ export function MutasiPage() {
 	const [limit, setLimit] = useState(25);
 	const { data: balances } = useBalances();
 	const { data: movements, isLoading } = useMovements(accountType, 0, limit);
+	const createAdjustment = useCreateAdjustment();
+	const { user } = useUser();
+	const hydrated = useHydrated();
+	const isOwner = hydrated && user?.user.appRole === "OWNER";
+	const [adjustAccount, setAdjustAccount] = useState<AccountType>("CASH");
+	const [adjustAmount, setAdjustAmount] = useState("");
+	const [adjustReason, setAdjustReason] = useState("");
 
 	const rows = movements ?? [];
+
+	// PRD 2.A: opening balances and corrections are entered as an adjustment so
+	// the movement history always explains every rupiah.
+	async function submitAdjustment(e: React.FormEvent) {
+		e.preventDefault();
+		const amount = Number(adjustAmount);
+		if (!Number.isFinite(amount) || amount === 0) {
+			toast.error("Nominal tidak boleh nol");
+			return;
+		}
+		if (adjustReason.trim().length < 3) {
+			toast.error("Alasan wajib diisi");
+			return;
+		}
+		try {
+			await createAdjustment.mutateAsync({
+				accountType: adjustAccount,
+				amount,
+				reason: adjustReason.trim(),
+			});
+			toast.success("Saldo disesuaikan");
+			setAdjustAmount("");
+			setAdjustReason("");
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
 
 	return (
 		<section className="flex flex-col gap-4">
@@ -59,6 +99,60 @@ export function MutasiPage() {
 					</CardContent>
 				</Card>
 			</div>
+
+			{isOwner && (
+				<Card>
+					<CardHeader>
+						<CardTitle>Saldo Awal / Penyesuaian</CardTitle>
+					<CardDescription>
+						Isi saldo awal toko atau koreksi saldo. Nominal negatif mengurangi
+						saldo.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					<form
+						onSubmit={submitAdjustment}
+						className="flex flex-wrap items-end gap-3"
+					>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="adjust-account">Akun</Label>
+							<NativeSelect
+								id="adjust-account"
+								value={adjustAccount}
+								onChange={(e) =>
+									setAdjustAccount(e.target.value as AccountType)
+								}
+							>
+								<NativeSelectOption value="CASH">Cash</NativeSelectOption>
+								<NativeSelectOption value="TRANSFER">Transfer</NativeSelectOption>
+							</NativeSelect>
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="adjust-amount">Nominal (Rp)</Label>
+							<Input
+								id="adjust-amount"
+								type="number"
+								inputMode="numeric"
+								value={adjustAmount}
+								onChange={(e) => setAdjustAmount(e.target.value)}
+							/>
+						</div>
+						<div className="flex min-w-48 flex-1 flex-col gap-1.5">
+							<Label htmlFor="adjust-reason">Alasan</Label>
+							<Input
+								id="adjust-reason"
+								placeholder="Saldo awal toko"
+								value={adjustReason}
+								onChange={(e) => setAdjustReason(e.target.value)}
+							/>
+						</div>
+						<Button type="submit" disabled={createAdjustment.isPending}>
+							{createAdjustment.isPending ? "Menyimpan..." : "Simpan"}
+						</Button>
+					</form>
+				</CardContent>
+			</Card>
+			)}
 
 			<Card>
 				<CardHeader>

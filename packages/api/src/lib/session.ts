@@ -23,7 +23,6 @@ export async function getSessionFromHeaders(
 	const userData = await db.user.findUnique({
 		where: { id: session.user.id },
 		select: {
-			hasOnboarded: true,
 			appRole: true,
 			username: true,
 			ownerId: true,
@@ -42,7 +41,6 @@ export async function getSessionFromHeaders(
 			email: session.user.email,
 			emailVerified: session.user.emailVerified,
 			image: session.user.image,
-			hasOnboarded: userData.hasOnboarded,
 			role: session.user.role,
 			appRole: userData.appRole,
 			username: userData.username,

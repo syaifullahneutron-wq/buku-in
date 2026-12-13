@@ -12,6 +12,7 @@ import { rateLimit } from "../../middleware/rate-limit";
 import { requireAuth, type AuthEnv } from "../../middleware/auth";
 import { shopId } from "../../lib/session";
 import { requireOwner } from "../../middleware/owner";
+import { buildAttendanceTemplate, importAttendanceXlsx } from "./attendance";
 import {
 	addAttendanceRecord,
 	createAttendanceImport,
@@ -64,6 +65,40 @@ export const payrollRouter = new Hono<AuthEnv>()
 	.get("/attendance", async (c) => {
 		const session = c.get("session");
 		return c.json(await listAttendance(shopId(session), c.req.query("importId")));
+	})
+	.get("/attendance/template", rateLimit("READ"), async (c) => {
+		const file = await buildAttendanceTemplate();
+		return c.body(file as never, 200, {
+			"Content-Type":
+				"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			"Content-Disposition": 'attachment; filename="template-absensi.xlsx"',
+		});
+	})
+	.post("/attendance/upload", rateLimit("WRITE"), async (c) => {
+		const session = c.get("session");
+		const form = await c.req.formData();
+		const file = form.get("file");
+		if (!(file instanceof File)) {
+			return c.json({ message: "File absensi wajib diunggah" }, 400);
+		}
+		try {
+			const result = await importAttendanceXlsx(
+				shopId(session),
+				await file.arrayBuffer(),
+				file.name,
+			);
+			return c.json(result);
+		} catch (error) {
+			return c.json(
+				{
+					message:
+						error instanceof Error
+							? error.message
+							: "File absensi tidak bisa dibaca",
+				},
+				400,
+			);
+		}
 	})
 	.post(
 		"/attendance/import",

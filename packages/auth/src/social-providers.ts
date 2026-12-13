@@ -1,4 +1,8 @@
-import { isAppleOAuthConfigured, isGithubOAuthConfigured } from "@repo/env";
+import {
+	isAppleOAuthConfigured,
+	isGithubOAuthConfigured,
+	isGoogleOAuthConfigured,
+} from "@repo/env";
 import { importPKCS8, SignJWT } from "jose";
 
 export type SocialProviderId = "google" | "github" | "apple";
@@ -35,7 +39,10 @@ export async function generateAppleClientSecret({
 }
 
 export function getEnabledSocialProviders(): SocialProviderId[] {
-	const providers: SocialProviderId[] = ["google"];
+	const providers: SocialProviderId[] = [];
+	if (isGoogleOAuthConfigured()) {
+		providers.push("google");
+	}
 	if (isGithubOAuthConfigured()) {
 		providers.push("github");
 	}

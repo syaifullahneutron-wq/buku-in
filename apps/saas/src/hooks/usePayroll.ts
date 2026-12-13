@@ -86,6 +86,49 @@ export function useAddAttendanceRecord() {
 	});
 }
 
+export function useImportAttendance() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: async (file: File) => {
+			const body = new FormData();
+			body.append("file", file);
+			// Multipart, so the typed client can't build the request for us.
+			const res = await fetch("/api/payroll/attendance/upload", {
+				method: "POST",
+				body,
+				credentials: "include",
+			});
+			const json = (await res.json()) as {
+				message?: string;
+				total?: number;
+				saved?: number;
+				unmapped?: string[];
+			};
+			if (!res.ok) {
+				throw new Error(json.message ?? "Gagal mengimpor absensi");
+			}
+			return {
+				total: json.total ?? 0,
+				saved: json.saved ?? 0,
+				unmapped: json.unmapped ?? [],
+			};
+		},
+		onSuccess: () => qc.invalidateQueries({ queryKey: attendanceQueryKey }),
+	});
+}
+
+export async function downloadAttendanceTemplate() {
+	const res = await fetch("/api/payroll/attendance/template");
+	if (!res.ok) throw new Error("Gagal mengunduh template");
+	const blob = await res.blob();
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = "template-absensi.xlsx";
+	a.click();
+	URL.revokeObjectURL(url);
+}
+
 export function usePayrollPeriods() {
 	return useQuery({
 		queryKey: payrollPeriodsQueryKey,

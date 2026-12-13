@@ -20,7 +20,6 @@ model User {
   mobile        String?
   username      String?  @unique
   displayUsername String?
-  hasOnboarded  Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -75,7 +74,6 @@ model User {
   @@index([appRole])
   @@index([username])
   @@index([createdAt])
-  @@index([hasOnboarded])
   @@index([ownerId])
   @@map("user")
 }
@@ -96,6 +94,20 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("session")
+}
+
+/// Failed/successful sign-in history, used for the 5-attempt lock and the
+/// Owner's login history. Kept per email so unknown accounts are still counted.
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  success   Boolean
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@map("login_attempt")
 }
 
 model Account {

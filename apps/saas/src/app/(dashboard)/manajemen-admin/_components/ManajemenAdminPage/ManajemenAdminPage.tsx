@@ -17,17 +17,44 @@ import { toast } from "sonner";
 import {
 	useAdmins,
 	useCreateAdmin,
+	useLoginSessions,
 	useSetAdminActive,
 } from "@/hooks/useBusinessSettings";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatDate } from "@/lib/format";
 
+function describeClient(userAgent: string | null) {
+	if (!userAgent) return "Tidak diketahui";
+	const browser = /Edg\//.test(userAgent)
+		? "Edge"
+		: /Chrome\//.test(userAgent)
+			? "Chrome"
+			: /Firefox\//.test(userAgent)
+				? "Firefox"
+				: /Safari\//.test(userAgent)
+					? "Safari"
+					: "Browser lain";
+	const os = /Windows/.test(userAgent)
+		? "Windows"
+		: /Android/.test(userAgent)
+			? "Android"
+			: /iPhone|iPad/.test(userAgent)
+				? "iOS"
+				: /Mac OS X/.test(userAgent)
+					? "macOS"
+					: /Linux/.test(userAgent)
+						? "Linux"
+						: "OS lain";
+	return `${browser} · ${os}`;
+}
+
 export function ManajemenAdminPage() {
 	const { user, isLoading } = useUser();
 	const hydrated = useHydrated();
 	const isOwner = user?.user.appRole === "OWNER";
 	const { data: admins } = useAdmins();
+	const { data: sessions } = useLoginSessions();
 	const createAdmin = useCreateAdmin();
 	const setActive = useSetAdminActive();
 
@@ -172,6 +199,73 @@ export function ManajemenAdminPage() {
 					</CardContent>
 				</Card>
 			</div>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>Riwayat Login</CardTitle>
+					<CardDescription>
+						100 sesi terakhir Owner dan admin, lengkap dengan perangkat dan
+						waktu berakhirnya sesi.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					{sessions && sessions.length > 0 ? (
+						<div className="overflow-x-auto">
+							<table className="w-full text-sm">
+								<thead>
+									<tr className="border-b text-left text-xs uppercase text-muted-foreground">
+										<th className="py-2 pr-4 font-medium">Pengguna</th>
+										<th className="py-2 pr-4 font-medium">Role</th>
+										<th className="py-2 pr-4 font-medium">Perangkat</th>
+										<th className="py-2 pr-4 font-medium">Login</th>
+										<th className="py-2 font-medium">Sesi Berakhir</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y">
+									{sessions.map((session) => (
+										<tr key={session.id}>
+											<td className="py-2 pr-4">
+												<p className="font-medium">
+													{session.user?.name ?? "-"}
+												</p>
+												<p className="text-xs text-muted-foreground">
+													{session.user?.username ??
+														session.user?.email ??
+														"-"}
+												</p>
+											</td>
+											<td className="py-2 pr-4">
+												<Badge variant="secondary">
+													{session.user?.appRole ===
+													"OWNER"
+														? "Owner"
+														: "Admin"}
+												</Badge>
+											</td>
+											<td className="py-2 pr-4">
+												{describeClient(session.userAgent)}
+											</td>
+											<td className="py-2 pr-4">
+												{formatDate(session.createdAt)}
+											</td>
+											<td className="py-2">
+												{new Date(session.expiresAt) >
+												new Date()
+													? "Masih aktif"
+													: formatDate(session.expiresAt)}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					) : (
+						<p className="py-6 text-center text-sm text-muted-foreground">
+							Belum ada riwayat login.
+						</p>
+					)}
+				</CardContent>
+			</Card>
 		</section>
 	);
 }

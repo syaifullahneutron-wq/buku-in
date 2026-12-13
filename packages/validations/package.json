@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./admin": "./src/admin/admin.ts",
     "./auth": "./src/auth/auth.ts",
     "./business-settings": "./src/business-settings/business-settings.ts",
     "./feedback": "./src/feedback/feedback.ts",
@@ -12,9 +11,7 @@
     "./payroll": "./src/payroll/payroll.ts",
     "./finance": "./src/finance/finance.ts",
     "./landing": "./src/landing/landing.ts",
-    "./onboarding": "./src/onboarding/onboarding.ts",
     "./profile": "./src/profile/profile.ts",
-    "./storage": "./src/storage/storage.ts",
     "./subscription": "./src/subscription/subscription.ts",
     "./subscription/mayar-webhook": "./src/subscription/mayar-webhook.ts",
     "./user": "./src/user/user.ts"

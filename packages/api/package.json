@@ -6,19 +6,15 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./client": "./src/client.ts",
-		"./billing": "./src/modules/billing/payments.service.ts",
 		"./finance": "./src/modules/finance/service.ts",
 		"./business-settings": "./src/modules/business-settings/service.ts"
 	},
 	"dependencies": {
 		"@hono/zod-validator": "^0.7.6",
-		"@repo/ai": "workspace:*",
 		"@repo/auth": "workspace:*",
 		"@repo/database": "workspace:*",
 		"@repo/env": "workspace:*",
-		"@repo/payments": "workspace:*",
 		"@repo/shared": "workspace:*",
-		"@repo/storage": "workspace:*",
 		"@repo/validations": "workspace:*",
 		"@scalar/hono-api-reference": "^0.9.48",
 		"date-fns": "^4.1.0",

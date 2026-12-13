@@ -44,7 +44,7 @@ export class SignInPage {
 		await otpInput.click();
 		await otpInput.fill(otp);
 		await Promise.all([
-			this.page.waitForURL(/\/(dashboard|onboarding)/, {
+			this.page.waitForURL(/\/dashboard/, {
 				timeout: 30_000,
 			}),
 			this.page.getByRole("button", { name: /verify code/i }).click(),

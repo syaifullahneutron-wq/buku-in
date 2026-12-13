@@ -44,7 +44,6 @@ export async function proxy(request: NextRequest) {
 	});
 	const { pathname } = request.nextUrl;
 	const isBanned = session?.user.isBanned;
-	const url = request.nextUrl;
 	const marketingUrl = env.NEXT_PUBLIC_MARKETING_URL;
 
 	if (pathname === "/") {
@@ -56,17 +55,6 @@ export async function proxy(request: NextRequest) {
 
 	if (isBanned && pathname === "/banned") {
 		return withLocaleCookie(NextResponse.next(), locale);
-	}
-
-	if (
-		pathname === "/onboarding" &&
-		session?.user?.id &&
-		session.user.hasOnboarded
-	) {
-		return withLocaleCookie(
-			NextResponse.redirect(new URL("/dashboard", request.url)),
-			locale,
-		);
 	}
 
 	if (isBanned && pathname.startsWith("/dashboard")) {
@@ -85,31 +73,10 @@ export async function proxy(request: NextRequest) {
 
 	if (
 		!session &&
-		(pathname.startsWith("/dashboard") ||
-			pathname.startsWith("/onboarding") ||
-			pathname.startsWith("/billing") ||
-			pathname.startsWith("/profile") ||
-			pathname.startsWith("/ai") ||
-			pathname.startsWith("/storage") ||
-			pathname.startsWith("/analytic") ||
-			pathname.startsWith("/admin"))
+		(pathname.startsWith("/dashboard") || pathname.startsWith("/profile"))
 	) {
 		return withLocaleCookie(
 			NextResponse.redirect(new URL(marketingUrl)),
-			locale,
-		);
-	}
-
-	if (
-		pathname.startsWith("/dashboard") &&
-		url.searchParams.get("billing") === "success"
-	) {
-		const requestHeaders = new Headers(request.headers);
-		requestHeaders.set("x-billing-return", "1");
-		return withLocaleCookie(
-			NextResponse.next({
-				request: { headers: requestHeaders },
-			}),
 			locale,
 		);
 	}

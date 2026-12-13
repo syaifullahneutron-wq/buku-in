@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import type { ReportQueryData } from "@repo/validations/finance";
+import { getBusinessProfile } from "../business-settings/service";
 import { getReport } from "./service";
 
 const rupiah = '_-"Rp"* #,##0_-;-"Rp"* #,##0_-;_-"Rp"* "-"_-';
@@ -10,6 +11,7 @@ const rupiah = '_-"Rp"* #,##0_-;-"Rp"* #,##0_-;_-"Rp"* "-"_-';
  */
 export async function exportReportXlsx(userId: string, query: ReportQueryData) {
 	const report = await getReport(userId, query);
+	const profile = await getBusinessProfile(userId);
 	const workbook = new ExcelJS.Workbook();
 	workbook.creator = "BUKU-IN";
 
@@ -18,6 +20,15 @@ export async function exportReportXlsx(userId: string, query: ReportQueryData) {
 		{ header: "Keterangan", key: "label", width: 28 },
 		{ header: "Nilai", key: "value", width: 18, style: { numFmt: rupiah } },
 	];
+	// PRD 1.D: the export carries the shop identity above the numbers.
+	if (profile) {
+		summary.addRows([
+			{ label: profile.businessName },
+			{ label: profile.address ?? "" },
+			{ label: profile.phone ?? "" },
+			{ label: "" },
+		]);
+	}
 	summary.addRows([
 		{ label: "Periode", value: `${report.from} s/d ${report.to}` },
 		{ label: "Total Pemasukan", value: report.totalIncome },

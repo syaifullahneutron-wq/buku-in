@@ -6,14 +6,7 @@ export default function robots(): MetadataRoute.Robots {
 			{
 				userAgent: "*",
 				allow: ["/sign-in", "/sign-up"],
-				disallow: [
-					"/dashboard/",
-					"/admin/",
-					"/api/",
-					"/onboarding/",
-					"/billing/",
-					"/profile/",
-				],
+				disallow: ["/dashboard/", "/api/", "/profile/"],
 			},
 		],
 	};

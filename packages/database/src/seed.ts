@@ -15,11 +15,9 @@ async function upsertUser(email: string, name: string) {
 			name,
 			email,
 			emailVerified: true,
-			hasOnboarded: true,
 		},
 		update: {
 			emailVerified: true,
-			hasOnboarded: true,
 			isBanned: false,
 		},
 	});

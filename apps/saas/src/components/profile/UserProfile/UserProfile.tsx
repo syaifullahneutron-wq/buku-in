@@ -88,12 +88,6 @@ export function UserProfile({ mini }: { mini?: boolean }) {
 							<DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
 						</DropdownMenuItem>
 					</Link>
-					<Link href="/billing">
-						<DropdownMenuItem>
-							{t("billing")}
-							<DropdownMenuShortcut>⌘B</DropdownMenuShortcut>
-						</DropdownMenuItem>
-					</Link>
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem onClick={handleSignOut}>

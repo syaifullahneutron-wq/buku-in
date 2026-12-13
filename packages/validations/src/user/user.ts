@@ -7,7 +7,6 @@ export const safeUserSchema = z.object({
 	email: z.string().email().nullable(),
 	emailVerified: z.boolean().nullable(),
 	image: z.string().url().nullable(),
-	hasOnboarded: z.boolean().nullable(),
 	role: z.enum($Enums.Role),
 	appRole: z.enum($Enums.AppRole),
 	username: z.string().nullable().optional(),

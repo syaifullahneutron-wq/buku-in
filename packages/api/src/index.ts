@@ -4,12 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import { env } from "@repo/env";
 import { features } from "@repo/shared/features";
 import { meRouter } from "./modules/me/router";
-import { billingRouter } from "./modules/billing/router";
-import { onboardingRouter } from "./modules/onboarding/router";
-import { adminRouter } from "./modules/admin/router";
 import { feedbackRouter } from "./modules/feedback/router";
-import { aiRouter } from "./modules/ai/router";
-import { storageRouter } from "./modules/storage/router";
 import { financeRouter } from "./modules/finance/router";
 import { notificationsRouter } from "./modules/notifications/router";
 import { businessSettingsRouter } from "./modules/business-settings/router";
@@ -18,12 +13,7 @@ import { openApiRouter } from "./openapi";
 
 const routes = new Hono()
 	.route("/me", meRouter)
-	.route("/billing", billingRouter)
-	.route("/onboarding", onboardingRouter)
-	.route("/admin", adminRouter)
 	.route("/feedback", feedbackRouter)
-	.route("/ai", aiRouter)
-	.route("/storage", storageRouter)
 	.route("/finance", financeRouter)
 	.route("/notifications", notificationsRouter)
 	.route("/business-settings", businessSettingsRouter)

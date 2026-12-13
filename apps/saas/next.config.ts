@@ -23,13 +23,11 @@ const nextConfig: NextConfig = {
 		"@repo/validations",
 		"@repo/mail",
 		"@repo/auth",
-		"@repo/payments",
 		"@repo/ui",
 		"@repo/api",
 		"@repo/i18n",
 		"@repo/monitoring",
 		"@repo/analytics",
-		"@repo/ai",
 	],
 	typescript: {
 		ignoreBuildErrors: false,

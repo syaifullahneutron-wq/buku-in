@@ -4,6 +4,7 @@ import {
 	env,
 	isAppleOAuthConfigured,
 	isGithubOAuthConfigured,
+	isGoogleOAuthConfigured,
 } from "@repo/env";
 import {
 	defaultLocale,
@@ -14,6 +15,7 @@ import {
 	type Locale,
 } from "@repo/i18n";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP, magicLink, username } from "better-auth/plugins";
@@ -37,14 +39,36 @@ async function resolveMailLocale(): Promise<Locale> {
 // the Next route so the very first account of an empty database still works.
 const signupDisabled = env.ALLOW_PUBLIC_SIGNUP === "false";
 
+// PRD 5.C: 5 failed login codes lock the email for 15 minutes.
+const LOGIN_LOCK_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 5;
+const OTP_SIGN_IN_PATH = "/sign-in/email-otp";
+
+function emailFromBody(body: unknown) {
+	if (!body || typeof body !== "object") return undefined;
+	const email = (body as { email?: unknown }).email;
+	return typeof email === "string" ? email.trim().toLowerCase() : undefined;
+}
+
+function requestClient(ctx: { request?: Request }) {
+	const headers = ctx.request?.headers;
+	return {
+		ipAddress:
+			headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+		userAgent: headers?.get("user-agent") ?? null,
+	};
+}
+
 const socialProviders: NonNullable<
 	Parameters<typeof betterAuth>[0]["socialProviders"]
-> = {
-	google: {
-		clientId: env.GOOGLE_CLIENT_ID,
-		clientSecret: env.GOOGLE_CLIENT_SECRET,
-	},
-};
+> = {};
+
+if (isGoogleOAuthConfigured()) {
+	socialProviders.google = {
+		clientId: env.GOOGLE_CLIENT_ID!,
+		clientSecret: env.GOOGLE_CLIENT_SECRET!,
+	};
+}
 
 if (isGithubOAuthConfigured()) {
 	socialProviders.github = {
@@ -66,6 +90,53 @@ if (isAppleOAuthConfigured()) {
 }
 
 export const auth = betterAuth({
+	hooks: {
+		before: createAuthMiddleware(async (ctx) => {
+			if (ctx.path !== OTP_SIGN_IN_PATH) return;
+			const email = emailFromBody(ctx.body);
+			if (!email) return;
+			const failures = await db.loginAttempt.count({
+				where: {
+					email,
+					success: false,
+					createdAt: {
+						gte: new Date(Date.now() - LOGIN_LOCK_WINDOW_MS),
+					},
+				},
+			});
+			if (failures >= LOGIN_MAX_FAILURES) {
+				throw new APIError("TOO_MANY_REQUESTS", {
+					message:
+						"Terlalu banyak percobaan login. Coba lagi 15 menit lagi.",
+				});
+			}
+		}),
+		after: createAuthMiddleware(async (ctx) => {
+			if (ctx.path !== OTP_SIGN_IN_PATH) return;
+			const email = emailFromBody(ctx.body);
+			if (!email) return;
+			const returned = ctx.context.returned;
+			const failed =
+				returned instanceof APIError
+					? returned.statusCode >= 400
+					: returned instanceof Response
+						? !returned.ok
+						: false;
+			if (!failed) {
+				await db.loginAttempt.deleteMany({
+					where: { email, success: false },
+				});
+				return;
+			}
+			await db.loginAttempt.create({
+				data: {
+					email,
+					success: false,
+					...requestClient(ctx),
+				},
+			});
+		}),
+	},
 	rateLimit: {
 		enabled: !env.SMTP_HOST,
 		window: 60,
@@ -84,10 +155,6 @@ export const auth = betterAuth({
 	secret: env.BETTER_AUTH_SECRET,
 	user: {
 		additionalFields: {
-			hasOnboarded: {
-				type: "boolean",
-				default: false,
-			},
 			role: {
 				type: "string",
 				default: $Enums.Role.USER,

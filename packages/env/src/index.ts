@@ -37,8 +37,8 @@ export const envSchema = z.object({
 	DOKU_SECRET_KEY: optionalNonEmptyString,
 	DOKU_WEBHOOK_SECRET: optionalNonEmptyString,
 	DOKU_IS_PRODUCTION: z.enum(["true", "false"]).optional().default("false"),
-	GOOGLE_CLIENT_ID: z.string().min(1, "Required"),
-	GOOGLE_CLIENT_SECRET: z.string().min(1, "Required"),
+	GOOGLE_CLIENT_ID: optionalNonEmptyString,
+	GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
 	GITHUB_CLIENT_ID: optionalNonEmptyString,
 	GITHUB_CLIENT_SECRET: optionalNonEmptyString,
 	APPLE_CLIENT_ID: optionalNonEmptyString,
@@ -57,13 +57,6 @@ export const envSchema = z.object({
 	MAILPIT_URL: z.url("Must be a valid URL").optional(),
 	SENTRY_AUTH_TOKEN: optionalNonEmptyString,
 	NEXT_PUBLIC_SENTRY_DSN: z.string().optional().default(""),
-	AI_GATEWAY_API_KEY: optionalNonEmptyString,
-	S3_REGION: optionalNonEmptyString,
-	S3_BUCKET: optionalNonEmptyString,
-	S3_ENDPOINT: optionalNonEmptyString,
-	S3_ACCESS_KEY_ID: optionalNonEmptyString,
-	S3_SECRET_ACCESS_KEY: optionalNonEmptyString,
-	S3_PUBLIC_URL: optionalNonEmptyString,
 	// Shared secret for the rent scheduler cron endpoint.
 	CRON_SECRET: optionalNonEmptyString,
 	// Set to "false" in production so only the seeded Owner can exist; the first
@@ -80,6 +73,10 @@ export function isMidtransProduction() {
 
 export function isDokuProduction() {
 	return env.DOKU_IS_PRODUCTION === "true";
+}
+
+export function isGoogleOAuthConfigured() {
+	return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 }
 
 export function isGithubOAuthConfigured() {
