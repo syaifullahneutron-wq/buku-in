@@ -78,10 +78,14 @@
 	--sidebar-accent-foreground: #1d1d1f;
 	--sidebar-border: #e2e2e7; /* Lighter border */
 	--sidebar-ring: #0071e3;
-	/* Apple Fonts */
+	/* Apple Fonts. SF Pro is Apple-licensed and cannot be bundled, so we ask for
+	   it by name and fall back to the closest system grotesque: SF Pro on Apple
+	   devices (and any machine with the font installed), Segoe UI Variable on
+	   Windows, Roboto on Android. */
 	--font-apple-system:
-		-apple-system, BlinkMacSystemFont, "San Francisco", "Helvetica Neue",
-		Helvetica, sans-serif;
+		"SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
+		"San Francisco", "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue",
+		Helvetica, Arial, sans-serif;
 	--font-sf-mono: "SF Mono", Menlo, monospace;
 	--font-sans: var(--font-apple-system);
 	--font-serif: "New York", Georgia, serif;
@@ -176,26 +180,44 @@ html {
 }
 
 /* ---------------------------------------------------------------------------
-   Bento / glass surface. Kept unlayered so these win over Tailwind utilities
-   like bg-card; the opacity is deliberately high (80%+) so text on glass stays
-   crisp instead of blurring into the background.
+   Bento / matte glass surface. Kept unlayered so these win over Tailwind
+   utilities like bg-card. The blur sits on the background only, so type stays
+   crisp; the panel keeps enough opacity for comfortable contrast.
 --------------------------------------------------------------------------- */
+/* Fine film grain, reused by the matte glass and the page background. */
+:root {
+	--noise-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+	/* Same grain, faint enough to texture a card without greying it. */
+	--noise-panel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
 .glass-panel {
-	background: color-mix(in oklab, var(--card) 84%, transparent);
-	-webkit-backdrop-filter: blur(16px) saturate(145%);
-	backdrop-filter: blur(16px) saturate(145%);
-	border-color: color-mix(in oklab, var(--foreground) 11%, transparent);
+	/* Matte frosted glass: lower opacity + low saturation reads as a soft matte
+	   pane, while the blur stays on the background only so text stays crisp. */
+	background-color: color-mix(in oklab, var(--card) 64%, transparent);
+	background-image: var(--noise-panel);
+	background-repeat: repeat;
+	background-size: 120px 120px;
+	-webkit-backdrop-filter: blur(22px) saturate(115%);
+	backdrop-filter: blur(22px) saturate(115%);
+	border-color: color-mix(in oklab, var(--foreground) 8%, transparent);
 	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 45%, transparent),
-		0 24px 48px -34px color-mix(in oklab, #000000 38%, transparent);
+		inset 0 0 0 1px color-mix(in oklab, #ffffff 22%, transparent),
+		0 26px 54px -40px color-mix(in oklab, #000000 42%, transparent);
 }
 
 .dark .glass-panel {
-	background: color-mix(in oklab, var(--card) 74%, transparent);
-	border-color: color-mix(in oklab, #ffffff 12%, transparent);
+	background-color: color-mix(in oklab, var(--card) 58%, transparent);
+	border-color: color-mix(in oklab, #ffffff 10%, transparent);
 	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 9%, transparent),
-		0 30px 60px -42px #000000;
+		inset 0 0 0 1px color-mix(in oklab, #ffffff 6%, transparent),
+		0 28px 60px -44px #000000;
+}
+
+/* The inset shell paints bg-sidebar over the viewport, which would hide the
+   ambient glow; the body already supplies the base colour. */
+[data-slot="sidebar-wrapper"] {
+	background-color: transparent;
 }
 
 [data-slot="sidebar-inner"] {
@@ -240,7 +262,7 @@ html {
 			transform: translateY(-2px);
 			border-color: color-mix(in oklab, var(--primary) 30%, transparent);
 			box-shadow:
-				inset 0 1px 0 color-mix(in oklab, #ffffff 45%, transparent),
+				inset 0 0 0 1px color-mix(in oklab, #ffffff 32%, transparent),
 				0 30px 60px -34px color-mix(in oklab, #000000 40%, transparent);
 		}
 	}
@@ -280,27 +302,106 @@ html {
 }
 
 .app-aurora {
+	overflow: hidden;
+}
+
+/* Two soft colour fields drifting in opposite directions. Transform-only
+   animation, so it stays on the compositor and never re-blurs the cards. */
+.app-aurora::before,
+.app-aurora::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.app-aurora::before {
 	background:
 		radial-gradient(
-			60rem 40rem at 6% -12%,
-			color-mix(in oklab, var(--primary) 14%, transparent),
-			transparent 65%
-		),
-		radial-gradient(
-			52rem 36rem at 94% 2%,
-			color-mix(in oklab, #10b981 11%, transparent),
+			40rem 32rem at 30% 8%,
+			color-mix(in oklab, var(--primary) 26%, transparent),
 			transparent 62%
 		),
 		radial-gradient(
-			48rem 34rem at 58% 104%,
-			color-mix(in oklab, #f59e0b 9%, transparent),
-			transparent 64%
+			34rem 28rem at 86% 24%,
+			color-mix(in oklab, #10b981 18%, transparent),
+			transparent 60%
 		);
+	animation: aurora-a 36s ease-in-out infinite alternate;
+}
+
+.app-aurora::after {
+	background:
+		radial-gradient(
+			36rem 30rem at 70% 92%,
+			color-mix(in oklab, #f59e0b 18%, transparent),
+			transparent 62%
+		),
+		radial-gradient(
+			32rem 26rem at 14% 82%,
+			color-mix(in oklab, #af52de 16%, transparent),
+			transparent 60%
+		);
+	animation: aurora-b 44s ease-in-out infinite alternate;
+}
+
+/* The glow has to work harder on near-black, otherwise the motion is invisible. */
+.dark .app-aurora::before {
+	background:
+		radial-gradient(
+			40rem 32rem at 30% 8%,
+			color-mix(in oklab, var(--primary) 34%, transparent),
+			transparent 62%
+		),
+		radial-gradient(
+			34rem 28rem at 86% 24%,
+			color-mix(in oklab, #10b981 20%, transparent),
+			transparent 60%
+		);
+}
+
+.dark .app-aurora::after {
+	background:
+		radial-gradient(
+			36rem 30rem at 70% 92%,
+			color-mix(in oklab, #f59e0b 16%, transparent),
+			transparent 62%
+		),
+		radial-gradient(
+			32rem 26rem at 14% 82%,
+			color-mix(in oklab, #af52de 26%, transparent),
+			transparent 60%
+		);
+}
+
+@keyframes aurora-a {
+	from {
+		transform: translate3d(-4%, -3%, 0) scale(1);
+	}
+	to {
+		transform: translate3d(7%, 6%, 0) scale(1.16);
+	}
+}
+
+@keyframes aurora-b {
+	from {
+		transform: translate3d(5%, 4%, 0) scale(1.1);
+	}
+	to {
+		transform: translate3d(-6%, -5%, 0) scale(0.94);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.app-aurora::before,
+	.app-aurora::after {
+		animation: none;
+	}
 }
 
 .app-grain {
 	opacity: 0.05;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+	background-image: var(--noise-image);
 	background-size: 140px 140px;
 }
 
