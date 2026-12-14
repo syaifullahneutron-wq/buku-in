@@ -28,11 +28,20 @@ export function SignInPasswordForm() {
 		}
 		setIsPending(true);
 		try {
-			const result = await authClient.signIn.username({
-				username: parsed.data.username,
-				password: parsed.data.password,
-				callbackURL: "/dashboard",
-			});
+			// The shop owner signs in with the email they know; admins may use a
+			// username. Pick the endpoint from the shape of what was typed.
+			const isEmail = parsed.data.username.includes("@");
+			const result = isEmail
+				? await authClient.signIn.email({
+						email: parsed.data.username,
+						password: parsed.data.password,
+						callbackURL: "/dashboard",
+					})
+				: await authClient.signIn.username({
+						username: parsed.data.username,
+						password: parsed.data.password,
+						callbackURL: "/dashboard",
+					});
 			if (result.error) {
 				throw new Error(result.error.message ?? "Gagal masuk");
 			}
@@ -51,11 +60,11 @@ export function SignInPasswordForm() {
 	return (
 		<form onSubmit={onSubmit} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-2">
-				<Label htmlFor="username">Username</Label>
+				<Label htmlFor="username">Email atau username</Label>
 				<Input
 					id="username"
 					autoComplete="username"
-					placeholder="contoh: owner"
+					placeholder="nama@toko.com atau owner"
 					value={form.username}
 					disabled={isPending}
 					onChange={(e) =>

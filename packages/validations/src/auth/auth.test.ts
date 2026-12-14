@@ -3,6 +3,7 @@ import {
 	emailOtpSendSchema,
 	emailOtpVerifySchema,
 	magicLinkSchema,
+	usernamePasswordSchema,
 } from "./auth";
 
 describe("magicLinkSchema", () => {
@@ -19,6 +20,16 @@ describe("magicLinkSchema", () => {
 	it("rejects an invalid email", () => {
 		const result = magicLinkSchema.safeParse({ email: "not-an-email" });
 		expect(result.success).toBe(false);
+	});
+});
+
+describe("usernamePasswordSchema", () => {
+	it("accepts an email in the username field", () => {
+		const result = usernamePasswordSchema.safeParse({
+			username: "owner@example.com",
+			password: "rahasia-uji-123",
+		});
+		expect(result.success).toBe(true);
 	});
 });
 

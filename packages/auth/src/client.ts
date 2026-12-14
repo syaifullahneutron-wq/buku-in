@@ -9,7 +9,10 @@ import {
 import { clientEnv } from "@repo/env/client";
 
 export const authClient = createAuthClient({
-	baseURL: clientEnv.NEXT_PUBLIC_APP_URL,
+	// The browser must post to the origin it was served from: a phone opening
+	// http://192.168.x.x:3000 cannot reach the http://localhost value from .env.
+	// SSR keeps the configured absolute URL.
+	baseURL: typeof window === "undefined" ? clientEnv.NEXT_PUBLIC_APP_URL : window.location.origin,
 	plugins: [
 		organizationClient(),
 		magicLinkClient(),

@@ -18,7 +18,9 @@ export const emailOtpVerifySchema = z.object({
 });
 
 export const usernamePasswordSchema = z.object({
-	username: z.string().min(3, "Username minimal 3 karakter").max(30),
+	// Also accepts an email (the Owner signs in with one), so the cap is a
+	// mailbox limit rather than a username limit.
+	username: z.string().min(3, "Username minimal 3 karakter").max(254),
 	password: z.string().min(8, "Password minimal 8 karakter").max(100),
 });
 
