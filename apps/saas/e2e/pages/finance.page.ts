@@ -88,14 +88,15 @@ export class FinancePage {
 		});
 	}
 
-	/** Reads the two balance cards on the dashboard. */
+	/** Reads the two balance cards on the dashboard, after the count-up lands. */
 	async balance() {
-		const cash = await this.page
-			.getByTestId("balance-cash")
-			.innerText();
-		const transfer = await this.page
-			.getByTestId("balance-transfer")
-			.innerText();
+		const cashEl = this.page.getByTestId("balance-cash");
+		const transferEl = this.page.getByTestId("balance-transfer");
+		await expect(cashEl).not.toHaveAttribute("data-animating", "true", {
+			timeout: 15_000,
+		});
+		const cash = await cashEl.innerText();
+		const transfer = await transferEl.innerText();
 		return { cash, transfer };
 	}
 }

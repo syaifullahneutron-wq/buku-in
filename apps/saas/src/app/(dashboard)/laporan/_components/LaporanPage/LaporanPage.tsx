@@ -14,6 +14,7 @@ import { Label } from "@repo/ui/label";
 import { downloadReportExcel, useReport } from "@/hooks/useFinance";
 import { useBusinessProfile } from "@/hooks/useBusinessSettings";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
+import { AnimatedRupiah } from "@/components/motion/AnimatedRupiah";
 
 type Preset = "today" | "week" | "month" | "sixMonths" | "year";
 
@@ -349,7 +350,7 @@ function Summary({
 			</CardHeader>
 			<CardContent>
 				<p className={`text-2xl font-semibold tracking-tight ${color}`}>
-					{formatRupiah(value)}
+					<AnimatedRupiah value={value} />
 				</p>
 			</CardContent>
 		</Card>

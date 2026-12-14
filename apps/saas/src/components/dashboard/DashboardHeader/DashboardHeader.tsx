@@ -15,7 +15,7 @@ export function DashboardHeader() {
 	const t = useTranslations("nav");
 
 	return (
-		<header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+		<header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl supports-[backdrop-filter]:bg-background/55">
 			<div className="flex h-16 items-center justify-between px-4">
 				<div className="flex items-center space-x-4">
 					<SidebarTrigger className="-ml-1 hidden md:flex" />
@@ -33,8 +33,8 @@ export function DashboardHeader() {
 							</Button>
 						</SheetTrigger>
 						<SheetContent
-							className="h-[50vh] w-full border-b p-0"
-							side="top"
+							className="w-80 max-w-[85vw] border-r bg-background/80 p-0 backdrop-blur-2xl"
+							side="left"
 						>
 							<SheetTitle className="sr-only">
 								{t("navigationMenu")}

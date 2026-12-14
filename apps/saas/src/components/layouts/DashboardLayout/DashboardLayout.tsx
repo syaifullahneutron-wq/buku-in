@@ -13,14 +13,16 @@ type DashboardLayoutProps = {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
 	return (
 		<SidebarProvider>
+			<div aria-hidden className="app-aurora" />
+			<div aria-hidden className="app-grain" />
 			<IdleLogout />
 			{/* Hide sidebar on mobile */}
 			<div className="hidden md:block">
 				<DashboardSideNav />
 			</div>
-			<SidebarInset>
+			<SidebarInset className="bg-transparent">
 				<DashboardHeader />
-				<div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+				<div className="relative flex flex-1 flex-col gap-4 p-4 pt-2 md:p-6 md:pt-2">
 					{children}
 				</div>
 			</SidebarInset>

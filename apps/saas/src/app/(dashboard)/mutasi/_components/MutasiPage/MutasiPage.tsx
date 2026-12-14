@@ -17,6 +17,7 @@ import { useBalances, useCreateAdjustment, useMovements } from "@/hooks/useFinan
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatRupiah } from "@/lib/format";
+import { AnimatedRupiah } from "@/components/motion/AnimatedRupiah";
 
 type AccountType = "CASH" | "TRANSFER";
 
@@ -84,7 +85,7 @@ export function MutasiPage() {
 					</CardHeader>
 					<CardContent>
 						<p className="text-2xl font-semibold tracking-tight">
-							{formatRupiah(balances?.cash)}
+							<AnimatedRupiah value={balances?.cash} />
 						</p>
 					</CardContent>
 				</Card>
@@ -94,7 +95,7 @@ export function MutasiPage() {
 					</CardHeader>
 					<CardContent>
 						<p className="text-2xl font-semibold tracking-tight">
-							{formatRupiah(balances?.transfer)}
+							<AnimatedRupiah value={balances?.transfer} />
 						</p>
 					</CardContent>
 				</Card>

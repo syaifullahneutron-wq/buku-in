@@ -41,7 +41,7 @@ export function DashboardSideNav() {
 		pathname === url || pathname.startsWith(`${url}/`);
 
 	return (
-		<Sidebar>
+		<Sidebar variant="floating">
 			<SidebarHeader>
 				<SidebarMenu>
 					<SidebarMenuItem>
@@ -123,7 +123,7 @@ export function DashboardSideNav() {
 function NavRow({ item, active }: { item: NavItem; active: boolean }) {
 	return (
 		<SidebarMenuItem>
-			<SidebarMenuButton asChild isActive={active}>
+			<SidebarMenuButton asChild isActive={active} tooltip={item.title}>
 				<Link href={item.url}>
 					<item.icon />
 					<span>{item.title}</span>

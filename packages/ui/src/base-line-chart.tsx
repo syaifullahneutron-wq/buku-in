@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { format } from "date-fns";
+import { id as localeId } from "date-fns/locale";
 import { useTheme } from "next-themes";
 import {
 	CartesianGrid,
@@ -22,6 +23,13 @@ import {
 } from "@repo/ui/tooltip";
 
 export type ChartData = (Record<string, number | string> & { name: string })[];
+
+const rupiah = (value: number) =>
+	new Intl.NumberFormat("id-ID", {
+		currency: "IDR",
+		maximumFractionDigits: 0,
+		style: "currency",
+	}).format(value);
 
 type BaseLineChart = {
 	title: string;
@@ -87,28 +95,50 @@ export function BaseLineChart({
 					<h2 className="text-4xl font-semibold">{subTitle}</h2>
 				)}
 			</CardHeader>
-			<CardContent className="h-[500px] w-full">
+			<CardContent className="h-[360px] w-full">
 				<ResponsiveContainer height="100%" width="100%">
 					<LineChart data={data}>
-						<CartesianGrid strokeDasharray="3 3" vertical={false} />
+						<CartesianGrid
+							className="text-border"
+							stroke="currentColor"
+							strokeDasharray="4 8"
+							strokeOpacity={0.8}
+							vertical={false}
+						/>
 						<XAxis
 							angle={-45}
-							className="text-xs"
+							axisLine={{ stroke: "currentColor", strokeOpacity: 0.35 }}
+							className="text-muted-foreground"
 							dataKey="name"
 							height={100}
-							tick={{ textAnchor: "end" }}
-							tickFormatter={(value: Date | string) =>
-								value instanceof Date
-									? format(value, "MMM do, yyyy")
-									: String(value)
-							}
+							tick={{ fill: "currentColor", fontSize: 11 }}
+							tickFormatter={(value: Date | string) => {
+								const date =
+									value instanceof Date
+										? value
+										: new Date(`${value}T00:00:00`);
+								return Number.isNaN(date.getTime())
+									? String(value)
+									: format(date, "d MMM", { locale: localeId });
+							}}
+							tickLine={false}
 							tickMargin={12}
 							ticks={uniqueTicks}
 						/>
 						<YAxis
 							allowDecimals={false}
-							className="text-xs"
+							axisLine={false}
+							className="text-muted-foreground"
 							domain={[0, "dataMax + 1"]}
+							tick={{ fill: "currentColor", fontSize: 11 }}
+							tickFormatter={(value: number) =>
+								new Intl.NumberFormat("id-ID", {
+									notation: "compact",
+									maximumFractionDigits: 1,
+								}).format(value)
+							}
+							tickLine={false}
+							width={64}
 						/>
 						<RechartsTooltip
 							contentStyle={{
@@ -116,20 +146,30 @@ export function BaseLineChart({
 									resolvedTheme === "dark"
 										? "#070D16"
 										: "#ffffff",
-								borderRadius: "8px",
+								borderRadius: "12px",
 								border:
 									resolvedTheme === "dark"
 										? "1px solid #101b2c"
 										: "1px solid #dbdbdb",
+								boxShadow: "0 18px 40px -24px rgba(0,0,0,0.45)",
 							}}
+							formatter={(value) => rupiah(Number(value))}
+							itemStyle={{ fontSize: 12 }}
 						/>
 						{dataEntryNames.map((entryName) => (
 							<Line
 								key={entryName}
+								activeDot={{ r: 6, strokeWidth: 2 }}
+								animationDuration={900}
 								dataKey={entryName}
-								dot={false}
+								dot={{
+									fill: resolvedTheme === "dark" ? "#070D16" : "#ffffff",
+									r: 3,
+									strokeWidth: 2,
+								}}
 								stroke={lineColors[entryName]}
-								strokeWidth={3}
+								strokeLinecap="round"
+								strokeWidth={3.5}
 								type={"monotone"}
 							/>
 						))}
