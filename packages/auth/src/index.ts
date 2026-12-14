@@ -93,6 +93,12 @@ if (isAppleOAuthConfigured()) {
 	});
 }
 
+// A phone on the shop's Wi-Fi loads the dev server by the machine's LAN IP, so
+// that origin must be trusted too — otherwise the login POST gets a 403 CSRF.
+// Wildcards for private ranges only, and only outside production.
+const lanOrigins =
+	env.NODE_ENV === "production" ? [] : ["http://192.168.*", "http://10.*"];
+
 export const auth = betterAuth({
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
@@ -182,6 +188,7 @@ export const auth = betterAuth({
 		env.NEXT_PUBLIC_SAAS_URL,
 		env.NEXT_PUBLIC_MARKETING_URL,
 		"https://appleid.apple.com",
+		...lanOrigins,
 	],
 	allowedDevOrigins: [
 		env.NEXT_PUBLIC_APP_URL,

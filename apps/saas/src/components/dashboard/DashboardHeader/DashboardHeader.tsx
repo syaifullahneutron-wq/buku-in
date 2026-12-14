@@ -5,14 +5,24 @@ import { Separator } from "@repo/ui/separator";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@repo/ui/sheet";
 import { SidebarTrigger } from "@repo/ui/sidebar";
 import { ThemeToggle } from "@repo/ui/theme-toggle";
-import { Rocket, Menu } from "lucide-react";
+import { BukuInLogo } from "@repo/ui/logo";
+import { Menu } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { DashboardMobileNav } from "../DashboardMobileNav/DashboardMobileNav";
+import { financeItems, ownerItems, settingItems } from "../nav-items";
 import { UserProfile } from "@/components/profile/UserProfile/UserProfile";
+
+const PAGE_TITLES = [...financeItems, ...ownerItems, ...settingItems];
 
 export function DashboardHeader() {
 	const t = useTranslations("nav");
+	const pathname = usePathname();
+	const pageTitle =
+		PAGE_TITLES.find(
+			(item) => pathname === item.url || pathname.startsWith(`${item.url}/`),
+		)?.title ?? "";
 
 	return (
 		<header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl supports-[backdrop-filter]:bg-background/55">
@@ -43,13 +53,17 @@ export function DashboardHeader() {
 						</SheetContent>
 					</Sheet>
 					<Separator
-						className="mr-2 data-[orientation=vertical]:h-4"
+						className="mr-2 hidden data-[orientation=vertical]:h-4 md:block"
 						orientation="vertical"
 					/>
-					<div className="flex items-center space-x-2">
-						<Rocket className="size-6 text-primary" />
+					{/* Mobile: the only brand mark while the sidebar is hidden. */}
+					<div className="flex items-center space-x-2 md:hidden">
+						<BukuInLogo className="h-6 w-auto text-foreground" />
 						<span className="text-xl font-bold">{t("brand")}</span>
 					</div>
+					<span className="hidden text-sm font-medium text-muted-foreground md:block">
+						{pageTitle}
+					</span>
 				</div>
 
 				<div className="flex items-center space-x-4">

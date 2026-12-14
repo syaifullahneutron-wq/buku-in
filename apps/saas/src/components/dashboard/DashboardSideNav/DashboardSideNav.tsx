@@ -11,8 +11,9 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	SidebarRail,
 } from "@repo/ui/sidebar";
-import { Wallet } from "lucide-react";
+import { BukuInLogo } from "@repo/ui/logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -41,16 +42,16 @@ export function DashboardSideNav() {
 		pathname === url || pathname.startsWith(`${url}/`);
 
 	return (
-		<Sidebar variant="floating">
+		<Sidebar collapsible="icon" variant="floating">
 			<SidebarHeader>
 				<SidebarMenu>
 					<SidebarMenuItem>
 						<SidebarMenuButton asChild size="lg">
 							<Link href="/dashboard">
-								<div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-									<Wallet className="size-4" />
+								<div className="flex aspect-square size-8 items-center justify-center">
+									<BukuInLogo className="h-7 w-auto text-foreground" />
 								</div>
-								<div className="grid flex-1 text-left text-sm leading-tight">
+								<div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
 									<span className="truncate font-semibold">BUKU-IN</span>
 									<span className="truncate text-xs">
 										Keuangan Toko
@@ -116,6 +117,7 @@ export function DashboardSideNav() {
 					</SidebarMenuItem>
 				</SidebarMenu>
 			</SidebarFooter>
+			<SidebarRail />
 		</Sidebar>
 	);
 }

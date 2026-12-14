@@ -2,6 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/avatar";
 import { Button } from "@repo/ui/button";
+import { BukuInLogo } from "@repo/ui/logo";
 import { ScrollArea } from "@repo/ui/scroll-area";
 import { Skeleton } from "@repo/ui/skeleton";
 import { LogOut } from "lucide-react";
@@ -35,6 +36,10 @@ export function DashboardMobileNav() {
 	return (
 		<div className="flex h-full min-h-0 flex-col overflow-hidden">
 			<div className="shrink-0 border-b px-6 py-4">
+				<Link className="mb-4 flex items-center gap-2" href="/dashboard">
+					<BukuInLogo className="h-7 w-auto text-foreground" />
+					<span className="font-semibold">BUKU-IN</span>
+				</Link>
 				<div className="flex items-center gap-4">
 					{isLoading ? (
 						<>

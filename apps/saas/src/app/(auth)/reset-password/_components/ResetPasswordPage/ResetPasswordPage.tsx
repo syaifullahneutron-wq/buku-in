@@ -12,6 +12,7 @@ import {
 	CardTitle,
 } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
+import { BukuInLogo } from "@repo/ui/logo";
 import { Label } from "@repo/ui/label";
 import { authClient } from "@repo/auth/client";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ export function ResetPasswordPage({ token }: { token: string }) {
 		<div className="flex min-h-svh items-center justify-center bg-linear-to-br from-background to-muted/50 p-6">
 			<Card className="w-full max-w-md">
 				<CardHeader>
+					<BukuInLogo className="mb-2 h-9 w-auto text-foreground" />
 					<CardTitle>Atur Kata Sandi</CardTitle>
 					<CardDescription>
 						Buat kata sandi baru untuk akun BUKU-IN Anda.

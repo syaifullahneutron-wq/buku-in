@@ -2,15 +2,25 @@ import { loadEnvConfig } from "@next/env";
 import { withMonitoring } from "@repo/monitoring/next-config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import os from "node:os";
 import path from "node:path";
 
 loadEnvConfig(path.resolve(__dirname, "../.."));
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+// Phones on the same Wi-Fi reach the dev server by this machine's LAN IP, which
+// Next blocks as a cross-origin dev resource unless it is listed. Derived at
+// startup so a changed router lease does not break the demo.
+const lanAddresses = Object.values(os.networkInterfaces())
+	.flat()
+	.filter((net) => net?.family === "IPv4" && !net.internal)
+	.map((net) => net!.address);
+
 const nextConfig: NextConfig = {
 	/* config options here */
 	reactStrictMode: true,
+	allowedDevOrigins: lanAddresses,
 	// Turbopack resolves from the monorepo root (pnpm-lock.yaml). Combined with
 	// root .npmrc public-hoist for @sentry*, this lets injected
 	// `import … from "@sentry/nextjs"` in instrumentation resolve correctly.

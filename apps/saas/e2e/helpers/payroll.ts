@@ -9,6 +9,19 @@ import { gotoPage } from "./ui";
 export async function createEmployee(page: Page) {
 	const fullName = `E2E Karyawan ${Date.now()}`;
 
+	// Payroll periods pick up every active employee, so stale rows from earlier
+	// runs would make "Buat Periode" slow enough to time out. Retire them first.
+	const list = await page.request.get("/api/payroll/employees").then((r) => r.json());
+	const stale = (list.employees ?? list).filter(
+		(e: { fullName: string; status: string }) =>
+			e.fullName.startsWith("E2E Karyawan") && e.status === "ACTIVE",
+	);
+	for (const employee of stale) {
+		await page.request.patch(`/api/payroll/employees/${employee.id}`, {
+			data: { status: "INACTIVE" },
+		});
+	}
+
 	await gotoPage(page, "/karyawan", /^karyawan$/i);
 	await page.getByLabel(/^nama lengkap$/i).fill(fullName);
 	await page.getByLabel(/^jabatan$/i).fill("Operator cetak");

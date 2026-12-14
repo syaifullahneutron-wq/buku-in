@@ -3,7 +3,7 @@
 import type { SocialProviderId } from "@repo/auth/providers";
 import { SignInForm } from "@/components/auth/SignInForm/SignInForm";
 import { clientEnv } from "@repo/env/client";
-import { Rocket } from "lucide-react";
+import { BukuInLogo } from "@repo/ui/logo";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -22,9 +22,7 @@ export function SignInPage({ providers }: SignInPageProps) {
 					className="flex items-center gap-2 self-center font-medium transition-colors hover:text-primary"
 					href={`${clientEnv.NEXT_PUBLIC_MARKETING_URL}/${locale}`}
 				>
-					<div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-						<Rocket className="size-5" />
-					</div>
+					<BukuInLogo className="h-8 w-auto text-foreground" />
 					<span className="text-lg font-semibold">{t("brand")}</span>
 				</Link>
 				<SignInForm providers={providers} />

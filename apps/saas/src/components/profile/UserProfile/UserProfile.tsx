@@ -37,7 +37,7 @@ export function UserProfile({ mini }: { mini?: boolean }) {
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild className="transition-all">
 				<div
-					className={`flex gap-2 justify-start items-center w-full rounded hover:cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground ${
+					className={`flex gap-2 justify-start items-center w-full rounded hover:cursor-pointer hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2 ${
 						mini ? "" : "px-4 pt-2 pb-3"
 					}`}
 				>
@@ -65,7 +65,7 @@ export function UserProfile({ mini }: { mini?: boolean }) {
 						)}
 					</Avatar>
 					{mini ? null : (
-						<div className="flex items-center gap-2">
+						<div className="flex items-center gap-2 group-data-[collapsible=icon]:hidden">
 							<p className="font-medium text-md">
 								{loading
 									? t("loading")
