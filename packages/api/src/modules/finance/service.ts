@@ -761,9 +761,11 @@ export async function updateCategory(
 }
 
 export async function listCategories(userId: string) {
+	// Older rows all share sortOrder 0, so createdAt keeps the list stable.
+	const order = [{ sortOrder: "asc" as const }, { createdAt: "asc" as const }];
 	const [income, expense] = await Promise.all([
-		db.incomeCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
-		db.expenseCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
+		db.incomeCategory.findMany({ where: { userId }, orderBy: order }),
+		db.expenseCategory.findMany({ where: { userId }, orderBy: order }),
 	]);
 	return { income, expense };
 }

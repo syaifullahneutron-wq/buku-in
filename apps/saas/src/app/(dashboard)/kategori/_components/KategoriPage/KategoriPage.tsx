@@ -71,7 +71,8 @@ export function KategoriPage() {
 		}
 	}
 
-	// PRD 2.C: the Owner arranges the order categories appear in.
+	// PRD 2.C: the Owner arranges the order categories appear in. Stored rows may
+	// share sortOrder (older data), so moving rewrites the whole list as 0..n-1.
 	async function move(
 		items: CategoryRow[],
 		index: number,
@@ -81,17 +82,20 @@ export function KategoriPage() {
 		const target = items[index + delta];
 		const current = items[index];
 		if (!target || !current) return;
+		const next = [...items];
+		next[index] = target;
+		next[index + delta] = current;
 		try {
-			await Promise.all([
-				updateCategory.mutateAsync({
-					id: current.id,
-					data: { kind: categoryKind, sortOrder: target.sortOrder },
-				}),
-				updateCategory.mutateAsync({
-					id: target.id,
-					data: { kind: categoryKind, sortOrder: current.sortOrder },
-				}),
-			]);
+			await Promise.all(
+				next.map((row, position) =>
+					row.sortOrder === position
+						? null
+						: updateCategory.mutateAsync({
+								id: row.id,
+								data: { kind: categoryKind, sortOrder: position },
+							}),
+				),
+			);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
