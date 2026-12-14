@@ -44,7 +44,11 @@ const signupDisabled = isPublicSignupDisabled();
 // PRD 5.C: 5 failed logins lock the identifier for 15 minutes.
 const LOGIN_LOCK_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_FAILURES = 5;
-const SIGN_IN_PATHS = new Set(["/sign-in/email-otp", "/sign-in/username"]);
+const SIGN_IN_PATHS = new Set([
+	"/sign-in/email",
+	"/sign-in/email-otp",
+	"/sign-in/username",
+]);
 
 /** The username/password and OTP forms identify the account differently. */
 function loginIdentifier(body: unknown) {
