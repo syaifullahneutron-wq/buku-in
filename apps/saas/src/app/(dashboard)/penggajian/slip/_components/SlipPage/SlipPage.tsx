@@ -64,16 +64,28 @@ export function PayrollSlipPage({ periodId }: { periodId: string }) {
 						index < period.items.length - 1 ? "break-after-page" : ""
 					}`}
 				>
-					<div className="border-b pb-3">
-						<p className="text-lg font-semibold">
-							{profile?.businessName ?? "Slip Gaji"}
-						</p>
-						{profile?.address && (
-							<p className="text-xs text-muted-foreground">{profile.address}</p>
+					<div className="flex items-center gap-3 border-b pb-3">
+						{profile?.logoUrl && (
+							// biome-ignore lint/performance/noImgElement: data URL, not a remote asset
+							<img
+								src={profile.logoUrl}
+								alt="Logo usaha"
+								className="h-10 w-auto object-contain"
+							/>
 						)}
-						{profile?.phone && (
-							<p className="text-xs text-muted-foreground">{profile.phone}</p>
-						)}
+						<div>
+							<p className="text-lg font-semibold">
+								{profile?.businessName ?? "Slip Gaji"}
+							</p>
+							{profile?.address && (
+								<p className="text-xs text-muted-foreground">
+									{profile.address}
+								</p>
+							)}
+							{profile?.phone && (
+								<p className="text-xs text-muted-foreground">{profile.phone}</p>
+							)}
+						</div>
 					</div>
 
 					<div className="grid gap-1 py-3 text-sm sm:grid-cols-2">

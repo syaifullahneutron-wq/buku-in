@@ -32,6 +32,9 @@ model User {
 
   isBanned Boolean @default(false)
 
+  // PRD 4.B: "hapus akses" keeps the row for audit history but hides the account.
+  deletedAt DateTime?
+
   bans            Ban[]
   performedBans   Ban[] @relation("performedBans")
   performedUnbans Ban[] @relation("performedUnbans")
@@ -648,6 +651,9 @@ model AttendanceImport {
   userId      String
   fileName    String
   fileUrl     String
+  // PRD 3.D: the uploaded file is kept as the archive copy.
+  fileData    Bytes?
+  uploadedById String?
   periodStart DateTime
   periodEnd   DateTime
   uploadedAt  DateTime @default(now())
@@ -752,8 +758,14 @@ model PayrollPayment {
 model PayrollRule {
   userId       String   @id
   bonusOnTime  Int      @default(0)
+  // Bonus on-time is only paid when the period has at least this many on-time days.
+  bonusOnTimeMinDays Int @default(0)
   deductLate   Int      @default(0)
   deductAbsent Int      @default(0)
+  deductLeave  Int      @default(0)
+  deductSick   Int      @default(0)
+  // 0 = paid holiday; a positive value is deducted per Libur Toko day.
+  deductHoliday Int     @default(0)
   targetPagi   Int      @default(0)
   targetMalam  Int      @default(0)
   createdAt    DateTime @default(now())

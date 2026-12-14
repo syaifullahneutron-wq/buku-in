@@ -34,8 +34,12 @@ async function main() {
 		});
 		await savePayrollRule(user.id, {
 			bonusOnTime: 10_000,
+			bonusOnTimeMinDays: 1,
 			deductLate: 5_000,
 			deductAbsent: 25_000,
+			deductLeave: 7_000,
+			deductSick: 0,
+			deductHoliday: 0,
 			targetPagi: 0,
 			targetMalam: 0,
 		});
@@ -66,21 +70,46 @@ async function main() {
 					statusKetepatan: "Terlambat",
 					isMapped: true,
 				},
+				{
+					importId: attendanceImport.id,
+					employeeId: employee.id,
+					date: utcDay(),
+					statusKehadiran: "Izin",
+					isMapped: true,
+				},
 			],
 		});
 		const period = await createPayrollPeriod(user.id, {
 			startDate: utcDay(),
 			endDate: utcDay(),
 		});
-		// 1 on-time day (+10k), 1 late day (-5k) from the configured rule.
-		assert(period.totalNet === 105_000, `totalNet: ${period.totalNet}`);
+		// 1 on-time (+10k), 1 late (-5k), 1 izin (-7k) from the configured rule.
+		assert(period.totalNet === 98_000, `totalNet: ${period.totalNet}`);
 		assert(period.totalBonus === 10_000, `totalBonus: ${period.totalBonus}`);
-		assert(period.totalDeduct === 5_000, `totalDeduct: ${period.totalDeduct}`);
+		assert(period.totalDeduct === 12_000, `totalDeduct: ${period.totalDeduct}`);
+
+		// PRD 3.F: the Owner's minimum on-time days can withhold the bonus.
+		await savePayrollRule(user.id, {
+			bonusOnTime: 10_000,
+			bonusOnTimeMinDays: 5,
+			deductLate: 5_000,
+			deductAbsent: 25_000,
+			deductLeave: 7_000,
+			deductSick: 0,
+			deductHoliday: 0,
+			targetPagi: 0,
+			targetMalam: 0,
+		});
+		const withheld = await createPayrollPeriod(user.id, {
+			startDate: utcDay(),
+			endDate: utcDay(),
+		});
+		assert(withheld.totalBonus === 0, `withheld bonus: ${withheld.totalBonus}`);
 
 		await submitPayrollPeriod(user.id, period.id);
 		const paid = await payPayrollPeriod(user.id, period.id, "CASH");
 		const afterPay = await getBalances(user.id);
-		assert(afterPay.cash === -105_000, `cash after pay: ${afterPay.cash}`);
+		assert(afterPay.cash === -98_000, `cash after pay: ${afterPay.cash}`);
 		assert(paid.negative, "paying with empty cash must report negative");
 
 		const cancelled = await cancelPayrollPayment(user.id, period.id, {

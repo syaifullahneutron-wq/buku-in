@@ -22,6 +22,7 @@ import {
 	createEmployee,
 	createPayrollPeriod,
 	deleteEmployee,
+	getAttendanceFile,
 	getPayrollPeriod,
 	getPayrollRule,
 	listAttendance,
@@ -105,7 +106,17 @@ export const payrollRouter = new Hono<AuthEnv>()
 				shopId(session),
 				await file.arrayBuffer(),
 				file.name,
+				{ force: form.get("force") === "1" },
 			);
+			if ("requiresConfirm" in result) {
+				return c.json(
+					{
+						message: `Periode ini sudah punya file ${result.existing.fileName}. Data lamanya akan diganti.`,
+						...result,
+					},
+					409,
+				);
+			}
 			return c.json(result);
 		} catch (error) {
 			return c.json(
@@ -118,6 +129,18 @@ export const payrollRouter = new Hono<AuthEnv>()
 				400,
 			);
 		}
+	})
+	.get("/attendance/imports/:id/file", rateLimit("READ"), async (c) => {
+		const session = c.get("session");
+		const item = await getAttendanceFile(shopId(session), c.req.param("id"));
+		if (!item.fileData) {
+			return c.json({ message: "File asli tidak tersimpan" }, 404);
+		}
+		return c.body(new Uint8Array(item.fileData), 200, {
+			"Content-Type":
+				"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+			"Content-Disposition": `attachment; filename="${item.fileName}"`,
+		});
 	})
 	.post(
 		"/attendance/import",

@@ -23,6 +23,7 @@ import {
 	useMovements,
 } from "@/hooks/useFinance";
 import { TransactionActions } from "@/components/finance/TransactionActions/TransactionActions";
+import { TransactionConfirmDialog } from "@/components/finance/TransactionConfirmDialog/TransactionConfirmDialog";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 type Tab = "tambahan" | "rekap";
@@ -38,6 +39,8 @@ export function PemasukanPage() {
 	const [shift, setShift] = useState<"PAGI" | "MALAM">("PAGI");
 	const [cashIncome, setCashIncome] = useState("");
 	const [transferIncome, setTransferIncome] = useState("");
+	// PRD 2.H: submit opens a confirmation pop-up, saving only after approval.
+	const [confirmTab, setConfirmTab] = useState<Tab | null>(null);
 
 	const { data: categories } = useCategories();
 	const { data: movements } = useMovements();
@@ -46,13 +49,18 @@ export function PemasukanPage() {
 
 	const incomes = (movements ?? []).filter((m) => m.type === "INCOME");
 
-	async function submitIncome(e: React.FormEvent) {
+	function submitIncome(e: React.FormEvent) {
 		e.preventDefault();
 		const value = Number(amount);
 		if (!value || value <= 0) {
 			toast.error("Nominal harus lebih dari 0");
 			return;
 		}
+		setConfirmTab("tambahan");
+	}
+
+	async function saveIncome() {
+		const value = Number(amount);
 		try {
 			await createIncome.mutateAsync({
 				date: new Date(date),
@@ -64,13 +72,18 @@ export function PemasukanPage() {
 			toast.success("Pemasukan tercatat");
 			setAmount("");
 			setDescription("");
+			setConfirmTab(null);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
 	}
 
-	async function submitRecap(e: React.FormEvent) {
+	function submitRecap(e: React.FormEvent) {
 		e.preventDefault();
+		setConfirmTab("rekap");
+	}
+
+	async function saveRecap() {
 		try {
 			await createRecap.mutateAsync({
 				date: new Date(date),
@@ -81,10 +94,15 @@ export function PemasukanPage() {
 			toast.success("Rekap shift disimpan");
 			setCashIncome("");
 			setTransferIncome("");
+			setConfirmTab(null);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
 	}
+
+	const incomeCategoryName =
+		categories?.income.find((c) => c.id === categoryId)?.name ??
+		"Tanpa kategori";
 
 	return (
 		<section className="flex flex-col gap-4">
@@ -300,6 +318,46 @@ export function PemasukanPage() {
 					</CardContent>
 				</Card>
 			</div>
+
+			<TransactionConfirmDialog
+				open={confirmTab === "tambahan"}
+				onOpenChange={(open) => !open && setConfirmTab(null)}
+				title="Simpan pemasukan ini?"
+				pending={createIncome.isPending}
+				onConfirm={saveIncome}
+				rows={[
+					{ label: "Tanggal", value: formatDate(new Date(date)) },
+					{ label: "Kategori", value: incomeCategoryName },
+					{
+						label: "Keterangan",
+						value: description || "-",
+					},
+					{ label: "Nominal", value: formatRupiah(Number(amount) || 0) },
+					{
+						label: "Sumber dana",
+						value: method === "CASH" ? "Cash" : "Transfer",
+					},
+				]}
+			/>
+			<TransactionConfirmDialog
+				open={confirmTab === "rekap"}
+				onOpenChange={(open) => !open && setConfirmTab(null)}
+				title="Simpan rekap shift ini?"
+				pending={createRecap.isPending}
+				onConfirm={saveRecap}
+				rows={[
+					{ label: "Tanggal", value: formatDate(new Date(date)) },
+					{ label: "Shift", value: shift === "PAGI" ? "Pagi" : "Malam" },
+					{
+						label: "Omzet Cash",
+						value: formatRupiah(Number(cashIncome) || 0),
+					},
+					{
+						label: "Omzet Transfer",
+						value: formatRupiah(Number(transferIncome) || 0),
+					},
+				]}
+			/>
 		</section>
 	);
 }

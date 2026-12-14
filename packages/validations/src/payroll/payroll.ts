@@ -56,8 +56,12 @@ export const payrollPaySchema = z.object({
 /** PRD 3.E: amounts the Owner sets once and applies to new periods. */
 export const payrollRuleSchema = z.object({
 	bonusOnTime: idr,
+	bonusOnTimeMinDays: z.number().int().min(0),
 	deductLate: idr,
 	deductAbsent: idr,
+	deductLeave: idr,
+	deductSick: idr,
+	deductHoliday: idr,
 	targetPagi: idr,
 	targetMalam: idr,
 });

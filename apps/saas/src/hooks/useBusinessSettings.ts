@@ -90,6 +90,17 @@ export function useSetAdminActive() {
 	});
 }
 
+export function useRemoveAdminAccess() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(
+				api["business-settings"].admins[":id"].$delete({ param: { id } }),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: adminsQueryKey }),
+	});
+}
+
 export function useAuditLogs(entity?: string) {
 	return useQuery({
 		queryKey: [...auditLogsQueryKey, entity ?? "all"],

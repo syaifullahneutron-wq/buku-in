@@ -10,18 +10,23 @@ import {
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
+import type { PayrollRuleInputData } from "@repo/validations/payroll";
 import { toast } from "sonner";
 import { usePayrollRule, useSavePayrollRule } from "@/hooks/usePayroll";
 
-const FIELDS = [
+const FIELDS: Array<{ key: keyof PayrollRuleInputData; label: string }> = [
 	{ key: "bonusOnTime", label: "Bonus tepat waktu (per hari)" },
+	{ key: "bonusOnTimeMinDays", label: "Minimal hari tepat waktu untuk bonus" },
 	{ key: "deductLate", label: "Potongan terlambat (per hari)" },
 	{ key: "deductAbsent", label: "Potongan alpa (per hari)" },
+	{ key: "deductLeave", label: "Potongan izin (per hari)" },
+	{ key: "deductSick", label: "Potongan sakit (per hari)" },
+	{ key: "deductHoliday", label: "Potongan libur toko (per hari, 0 = tetap dibayar)" },
 	{ key: "targetPagi", label: "Target pemasukan Shift Pagi" },
 	{ key: "targetMalam", label: "Target pemasukan Shift Malam" },
-] as const;
+];
 
-/** PRD 3.E: the Owner sets these once; new periods use them as the starting point. */
+/** PRD 3.F: the Owner sets these once; new periods use them as the starting point. */
 export function PayrollRuleCard() {
 	const { data: rule } = usePayrollRule();
 	const save = useSavePayrollRule();
@@ -29,15 +34,13 @@ export function PayrollRuleCard() {
 	async function submit(e: React.FormEvent<HTMLFormElement>) {
 		e.preventDefault();
 		const form = new FormData(e.currentTarget);
-		const amount = (key: string) => Number(form.get(key)) || 0;
+		const amount = (key: keyof PayrollRuleInputData) =>
+			Number(form.get(key)) || 0;
 		try {
-			await save.mutateAsync({
-				bonusOnTime: amount("bonusOnTime"),
-				deductLate: amount("deductLate"),
-				deductAbsent: amount("deductAbsent"),
-				targetPagi: amount("targetPagi"),
-				targetMalam: amount("targetMalam"),
-			});
+			const data = Object.fromEntries(
+				FIELDS.map((field) => [field.key, amount(field.key)]),
+			) as PayrollRuleInputData;
+			await save.mutateAsync(data);
 			toast.success("Aturan gaji disimpan");
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");

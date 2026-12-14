@@ -53,6 +53,10 @@ export class FinancePage {
 		await this.page
 			.getByRole("button", { name: /simpan pemasukan/i })
 			.click();
+		// PRD 2.H: the pop-up confirms before saving.
+		await this.page
+			.getByRole("button", { name: /konfirmasi & simpan/i })
+			.click();
 		await expect(this.page.getByText(/pemasukan tercatat/i)).toBeVisible();
 	}
 
@@ -69,6 +73,10 @@ export class FinancePage {
 		await this.page.getByLabel(/nominal \(rp\)/i).fill(String(amount));
 		await this.page
 			.getByRole("button", { name: /simpan pengeluaran/i })
+			.click();
+		// PRD 2.H: the pop-up confirms before saving.
+		await this.page
+			.getByRole("button", { name: /konfirmasi & simpan/i })
 			.click();
 		await expect(this.page.getByText(/pengeluaran tercatat/i)).toBeVisible();
 	}

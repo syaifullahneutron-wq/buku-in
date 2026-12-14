@@ -108,9 +108,10 @@ export function useAddAttendanceRecord() {
 export function useImportAttendance() {
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: async (file: File) => {
+		mutationFn: async ({ file, force }: { file: File; force?: boolean }) => {
 			const body = new FormData();
 			body.append("file", file);
+			if (force) body.append("force", "1");
 			// Multipart, so the typed client can't build the request for us.
 			const res = await fetch("/api/payroll/attendance/upload", {
 				method: "POST",
@@ -123,6 +124,14 @@ export function useImportAttendance() {
 				saved?: number;
 				unmapped?: string[];
 			};
+			// PRD 3.D: replacing an existing period needs a confirmation first.
+			if (res.status === 409) {
+				const conflict = new Error(json.message) as Error & {
+					requiresConfirm?: boolean;
+				};
+				conflict.requiresConfirm = true;
+				throw conflict;
+			}
 			if (!res.ok) {
 				throw new Error(json.message ?? "Gagal mengimpor absensi");
 			}

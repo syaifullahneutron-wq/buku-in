@@ -277,6 +277,10 @@ export const auth = betterAuth({
 	],
 });
 
+// Used by Owner-created admin accounts: the invite email lets the admin choose
+// their own password, so the stored credential is a throwaway hash.
+export { hashPassword } from "better-auth/crypto";
+
 export {
 	getEnabledSocialProviders,
 	type SocialProviderId,

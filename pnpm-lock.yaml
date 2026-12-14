@@ -375,6 +375,9 @@ importers:
       '@repo/env':
         specifier: workspace:*
         version: link:../env
+      '@repo/mail':
+        specifier: workspace:*
+        version: link:../mail
       '@repo/shared':
         specifier: workspace:*
         version: link:../shared

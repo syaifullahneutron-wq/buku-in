@@ -19,6 +19,7 @@ import {
 	useMovements,
 } from "@/hooks/useFinance";
 import { TransactionActions } from "@/components/finance/TransactionActions/TransactionActions";
+import { TransactionConfirmDialog } from "@/components/finance/TransactionConfirmDialog/TransactionConfirmDialog";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 // 2MB cap keeps the data URL small enough for the text column.
@@ -34,6 +35,8 @@ export function PengeluaranPage() {
 	const [amount, setAmount] = useState("");
 	const [method, setMethod] = useState<"CASH" | "TRANSFER">("CASH");
 	const [attachmentUrl, setAttachmentUrl] = useState<string | undefined>();
+	// PRD 2.H: the pop-up shows the values once more before saving.
+	const [confirming, setConfirming] = useState(false);
 
 	const { data: categories } = useCategories();
 	const { data: movements } = useMovements();
@@ -68,6 +71,11 @@ export function PengeluaranPage() {
 			toast.error("Nominal harus lebih dari 0");
 			return;
 		}
+		setConfirming(true);
+	}
+
+	async function save() {
+		const value = Number(amount);
 		try {
 			const result = await createExpense.mutateAsync({
 				date: new Date(date),
@@ -85,6 +93,7 @@ export function PengeluaranPage() {
 			setAmount("");
 			setDescription("");
 			setAttachmentUrl(undefined);
+			setConfirming(false);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
 		}
@@ -253,6 +262,38 @@ export function PengeluaranPage() {
 					</CardContent>
 				</Card>
 			</div>
+
+			<TransactionConfirmDialog
+				open={confirming}
+				onOpenChange={setConfirming}
+				title="Simpan pengeluaran ini?"
+				pending={createExpense.isPending}
+				onConfirm={save}
+				rows={[
+					{ label: "Tanggal", value: formatDate(new Date(date)) },
+					{
+						label: "Jenis",
+						value:
+							type === "GENERAL"
+								? "Umum"
+								: type === "SHIFT_PAGI"
+									? "Shift Pagi"
+									: "Shift Malam",
+					},
+					{
+						label: "Kategori",
+						value:
+							categories?.expense.find((c) => c.id === categoryId)?.name ??
+							"Tanpa kategori",
+					},
+					{ label: "Keterangan", value: description || "-" },
+					{ label: "Nominal", value: formatRupiah(Number(amount) || 0) },
+					{
+						label: "Sumber dana",
+						value: method === "CASH" ? "Cash" : "Transfer",
+					},
+				]}
+			/>
 		</section>
 	);
 }

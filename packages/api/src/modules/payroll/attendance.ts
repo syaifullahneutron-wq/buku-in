@@ -89,6 +89,7 @@ export async function importAttendanceXlsx(
 	userId: string,
 	buffer: ArrayBuffer,
 	fileName: string,
+	options: { force?: boolean } = {},
 ) {
 	const workbook = new ExcelJS.Workbook();
 	await workbook.xlsx.load(buffer);
@@ -142,12 +143,35 @@ export async function importAttendanceXlsx(
 	const periodStart = new Date(Math.min(...dates));
 	const periodEnd = new Date(Math.max(...dates));
 
+	// PRD 3.D: re-uploading a period replaces its data, after confirmation.
+	const overlapping = {
+		userId,
+		periodStart: { lte: periodEnd },
+		periodEnd: { gte: periodStart },
+	};
+	const existing = await db.attendanceImport.findFirst({
+		where: overlapping,
+		orderBy: { uploadedAt: "desc" },
+		select: { id: true, fileName: true, uploadedAt: true },
+	});
+	if (existing && !options.force) {
+		return { requiresConfirm: true as const, existing };
+	}
+
 	return db.$transaction(async (tx) => {
+		if (existing) {
+			// The old file stays archived, but its rows no longer feed payroll.
+			await tx.attendanceRecord.deleteMany({
+				where: { import: overlapping },
+			});
+		}
 		const imported = await tx.attendanceImport.create({
 			data: {
 				userId,
 				fileName,
 				fileUrl: `upload/${fileName}`,
+				fileData: Buffer.from(buffer),
+				uploadedById: userId,
 				periodStart,
 				periodEnd,
 			},

@@ -20,7 +20,7 @@ export async function exportReportXlsx(userId: string, query: ReportQueryData) {
 		{ header: "Keterangan", key: "label", width: 28 },
 		{ header: "Nilai", key: "value", width: 18, style: { numFmt: rupiah } },
 	];
-	// PRD 1.D: the export carries the shop identity above the numbers.
+	// PRD 4.G: the export carries the shop identity above the numbers.
 	if (profile) {
 		summary.addRows([
 			{ label: profile.businessName },
@@ -28,6 +28,16 @@ export async function exportReportXlsx(userId: string, query: ReportQueryData) {
 			{ label: profile.phone ?? "" },
 			{ label: "" },
 		]);
+		if (profile.logoUrl?.startsWith("data:image/")) {
+			const [meta, base64] = profile.logoUrl.split(",");
+			const extension = meta.includes("png") ? "png" : "jpeg";
+			const imageId = workbook.addImage({ base64, extension });
+			// Floats beside the identity rows so the text stays readable.
+			summary.addImage(imageId, {
+				tl: { col: 2, row: 0 },
+				ext: { width: 96, height: 48 },
+			});
+		}
 	}
 	summary.addRows([
 		{ label: "Periode", value: `${report.from} s/d ${report.to}` },

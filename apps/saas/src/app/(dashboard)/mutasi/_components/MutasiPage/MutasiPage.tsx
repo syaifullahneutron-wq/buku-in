@@ -188,7 +188,8 @@ export function MutasiPage() {
 										<th className="py-2 font-medium">Akun</th>
 										<th className="py-2 text-right font-medium">Masuk</th>
 										<th className="py-2 text-right font-medium">Keluar</th>
-										<th className="py-2 text-right font-medium">Saldo</th>
+										<th className="py-2 text-right font-medium">Saldo Sebelum</th>
+										<th className="py-2 text-right font-medium">Saldo Sesudah</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -210,6 +211,9 @@ export function MutasiPage() {
 											</td>
 											<td className="py-2 text-right text-rose-500">
 												{m.amountOut ? formatRupiah(m.amountOut) : "-"}
+											</td>
+											<td className="py-2 text-right text-muted-foreground">
+												{formatRupiah(m.balanceBefore)}
 											</td>
 											<td className="py-2 text-right font-medium">
 												{formatRupiah(m.balanceAfter)}

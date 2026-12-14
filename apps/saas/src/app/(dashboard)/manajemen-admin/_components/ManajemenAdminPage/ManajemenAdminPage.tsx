@@ -12,6 +12,15 @@ import {
 } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@repo/ui/dialog";
 import { Switch } from "@repo/ui/switch";
 import { toast } from "sonner";
 import {
@@ -19,6 +28,7 @@ import {
 	useCreateAdmin,
 	useLoginFailures,
 	useLoginSessions,
+	useRemoveAdminAccess,
 	useSetAdminActive,
 } from "@/hooks/useBusinessSettings";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -59,6 +69,23 @@ export function ManajemenAdminPage() {
 	const { data: failures } = useLoginFailures();
 	const createAdmin = useCreateAdmin();
 	const setActive = useSetAdminActive();
+	const removeAccess = useRemoveAdminAccess();
+	const [removing, setRemoving] = useState<{ id: string; name: string } | null>(
+		null,
+	);
+
+	async function confirmRemove() {
+		if (!removing) return;
+		try {
+			await removeAccess.mutateAsync(removing.id);
+			toast.success("Akses admin dihapus");
+			setRemoving(null);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : "Gagal menghapus akses",
+			);
+		}
+	}
 
 	const [name, setName] = useState("");
 	const [username, setUsername] = useState("");
@@ -190,16 +217,28 @@ export function ManajemenAdminPage() {
 												{formatDate(admin.createdAt)}
 											</p>
 										</div>
-										<Switch
-											checked={!admin.isBanned}
-											disabled={setActive.isPending}
-											onCheckedChange={(value) =>
-												setActive.mutate({
-													id: admin.id,
-													isActive: value,
-												})
-											}
-										/>
+										<div className="flex items-center gap-2">
+											<Switch
+												checked={!admin.isBanned}
+												disabled={setActive.isPending}
+												onCheckedChange={(value) =>
+													setActive.mutate({
+														id: admin.id,
+														isActive: value,
+													})
+												}
+											/>
+											<Button
+												size="sm"
+												variant="ghost"
+												className="text-destructive"
+												onClick={() =>
+													setRemoving({ id: admin.id, name: admin.name })
+												}
+											>
+												Hapus Akses
+											</Button>
+										</div>
 									</li>
 								))}
 							</ul>
@@ -230,6 +269,7 @@ export function ManajemenAdminPage() {
 										<th className="py-2 pr-4 font-medium">Role</th>
 										<th className="py-2 pr-4 font-medium">Perangkat</th>
 										<th className="py-2 pr-4 font-medium">Login</th>
+										<th className="py-2 pr-4 font-medium">Terakhir Aktif</th>
 										<th className="py-2 font-medium">Sesi Berakhir</th>
 									</tr>
 								</thead>
@@ -259,6 +299,9 @@ export function ManajemenAdminPage() {
 											</td>
 											<td className="py-2 pr-4">
 												{formatDate(session.createdAt)}
+											</td>
+											<td className="py-2 pr-4">
+												{formatDate(session.updatedAt)}
 											</td>
 											<td className="py-2">
 												{new Date(session.expiresAt) >
@@ -309,6 +352,35 @@ export function ManajemenAdminPage() {
 					)}
 				</CardContent>
 			</Card>
+
+			<Dialog
+				open={Boolean(removing)}
+				onOpenChange={(open) => !open && setRemoving(null)}
+			>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Hapus akses {removing?.name}?</DialogTitle>
+						<DialogDescription>
+							Akun langsung keluar dari semua perangkat dan tidak bisa login
+							lagi. Riwayat transaksi dan audit log tetap tersimpan.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<DialogClose asChild>
+							<Button variant="outline" disabled={removeAccess.isPending}>
+								Batal
+							</Button>
+						</DialogClose>
+						<Button
+							variant="destructive"
+							disabled={removeAccess.isPending}
+							onClick={confirmRemove}
+						>
+							{removeAccess.isPending ? "Menghapus..." : "Hapus Akses"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</section>
 	);
 }

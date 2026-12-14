@@ -141,6 +141,23 @@ function ProfileCard({
 	const [businessName, setBusinessName] = useState(profile?.businessName ?? "");
 	const [address, setAddress] = useState(profile?.address ?? "");
 	const [phone, setPhone] = useState(profile?.phone ?? "");
+	// PRD 4.G: the logo is stored as a data URL like expense attachments.
+	const [logoUrl, setLogoUrl] = useState(profile?.logoUrl ?? "");
+
+	function pickLogo(file: File | undefined) {
+		if (!file) return;
+		if (!/^image\/(png|jpe?g)$/.test(file.type)) {
+			toast.error("Logo harus berupa gambar PNG/JPG");
+			return;
+		}
+		if (file.size > 2 * 1024 * 1024) {
+			toast.error("Logo maksimal 2MB");
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => setLogoUrl(reader.result as string);
+		reader.readAsDataURL(file);
+	}
 
 	async function submit(e: React.FormEvent) {
 		e.preventDefault();
@@ -149,6 +166,7 @@ function ProfileCard({
 				businessName: businessName.trim(),
 				address: address || undefined,
 				phone: phone || undefined,
+				logoUrl: logoUrl || undefined,
 			});
 			toast.success("Profil usaha disimpan");
 		} catch (error) {
@@ -190,6 +208,37 @@ function ProfileCard({
 							disabled={disabled}
 							onChange={(e) => setPhone(e.target.value)}
 						/>
+					</div>
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor="business-logo">Logo (PNG/JPG, maks 2MB)</Label>
+						<div className="flex items-center gap-3">
+							{logoUrl && (
+								// biome-ignore lint/performance/noImgElement: data URL, not a remote asset
+								<img
+									src={logoUrl}
+									alt="Logo usaha"
+									className="h-12 w-auto rounded border object-contain p-1"
+								/>
+							)}
+							<Input
+								id="business-logo"
+								type="file"
+								accept="image/png,image/jpeg"
+								disabled={disabled}
+								onChange={(e) => pickLogo(e.target.files?.[0])}
+							/>
+							{logoUrl && (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={disabled}
+									onClick={() => setLogoUrl("")}
+								>
+									Hapus Logo
+								</Button>
+							)}
+						</div>
 					</div>
 					<Button type="submit" disabled={disabled || updateProfile.isPending}>
 						{updateProfile.isPending ? "Menyimpan..." : "Simpan Profil"}

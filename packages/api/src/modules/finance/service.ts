@@ -23,6 +23,8 @@ const MS_PER_DAY = 86_400_000;
 
 /** Normalizes a date to UTC calendar day (business date convention). */
 export function utcDay(input: Date = new Date()): Date {
+	// shortcut: tanggal bisnis memakai UTC; zona waktu per Owner (PRD 2.E) belum
+	// diterapkan — pasang offset dari profil Owner kalau toko tidak di zona UTC.
 	return new Date(
 		Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()),
 	);
@@ -378,23 +380,43 @@ export async function createAdjustment(
 
 export async function getRentSetting(userId: string) {
 	return db.rentSetting.findFirst({
-		where: { userId, isActive: true },
+		where: { userId },
 		orderBy: { effectiveFrom: "desc" },
 	});
 }
 
+/**
+ * PRD 2.E: a nominal/method change starts a new setting row from today, so a
+ * catch-up for a missed past date still uses the rate that was valid then.
+ * Toggling the automation on/off only updates the current row.
+ */
 export async function upsertRentSetting(
 	userId: string,
 	data: RentSettingInputData,
 ) {
 	const existing = await getRentSetting(userId);
+	const effectiveFrom = data.effectiveFrom ? utcDay(data.effectiveFrom) : utcDay();
 	if (existing) {
-		return db.rentSetting.update({
-			where: { id: existing.id },
+		const changed =
+			existing.amount !== data.amount || existing.method !== data.method;
+		if (!changed) {
+			return db.rentSetting.update({
+				where: { id: existing.id },
+				data: { isActive: data.isActive },
+			});
+		}
+		// A backdated change cannot rewrite charges already booked.
+		const from =
+			utcDay(existing.effectiveFrom) > effectiveFrom
+				? utcDay(existing.effectiveFrom)
+				: effectiveFrom;
+		return db.rentSetting.create({
 			data: {
+				userId,
 				amount: data.amount,
 				method: data.method,
 				isActive: data.isActive,
+				effectiveFrom: from,
 			},
 		});
 	}
@@ -404,7 +426,7 @@ export async function upsertRentSetting(
 			amount: data.amount,
 			method: data.method,
 			isActive: data.isActive,
-			effectiveFrom: data.effectiveFrom ? utcDay(data.effectiveFrom) : utcDay(),
+			effectiveFrom,
 		},
 	});
 }
@@ -466,20 +488,42 @@ async function applyRentCharge(
 // Catch-up window cap: avoid unbounded backfill if effectiveFrom is very old.
 const MAX_CATCHUP_DAYS = 366;
 
+/** PRD 2.I: receipts are dropped after one year; the transaction rows stay. */
+export async function pruneOldAttachments(now = new Date()) {
+	const cutoff = new Date(now);
+	cutoff.setFullYear(cutoff.getFullYear() - 1);
+	const result = await db.expense.updateMany({
+		where: { attachmentUrl: { not: null }, createdAt: { lt: cutoff } },
+		data: { attachmentUrl: null },
+	});
+	return result.count;
+}
+
 export async function syncRentCharges(targetDate?: Date) {
 	const target = utcDay(targetDate);
 	const settings = await db.rentSetting.findMany({
-		where: { isActive: true },
 		orderBy: { effectiveFrom: "asc" },
 	});
 
+	// PRD 2.E: a shop can have several settings over time; each missed date uses
+	// the setting that was in effect that day. Automation is on when the newest
+	// row is active.
+	const byUser = new Map<string, typeof settings>();
+	for (const setting of settings) {
+		const list = byUser.get(setting.userId) ?? [];
+		list.push(setting);
+		byUser.set(setting.userId, list);
+	}
+
 	const results: Array<{ userId: string; created: number }> = [];
 
-	for (const setting of settings) {
-		const from = utcDay(setting.effectiveFrom);
+	for (const [userId, userSettings] of byUser) {
+		const latest = userSettings[userSettings.length - 1];
+		if (!latest.isActive) continue;
+		const from = utcDay(userSettings[0].effectiveFrom);
 		const earliest = addDays(target, -(MAX_CATCHUP_DAYS - 1));
 		const last = await db.rentCharge.findFirst({
-			where: { userId: setting.userId },
+			where: { userId },
 			orderBy: { date: "desc" },
 		});
 
@@ -492,34 +536,39 @@ export async function syncRentCharges(targetDate?: Date) {
 
 		let created = 0;
 		while (cursor <= target) {
-			try {
-				const ok = await applyRentCharge(setting, cursor);
-				if (ok) created += 1;
-			} catch (error) {
-				// Keep the other days/shops going, but tell the Owner it failed.
-				await notify(
-					setting.userId,
-					"rentFailed",
-					"Sewa otomatis gagal",
-					`Sewa ${cursor.toISOString().slice(0, 10)} gagal dicatat: ${
-						error instanceof Error ? error.message : "kesalahan tak dikenal"
-					}`,
-				);
+			const setting = [...userSettings]
+				.reverse()
+				.find((item) => utcDay(item.effectiveFrom) <= cursor);
+			if (setting) {
+				try {
+					const ok = await applyRentCharge(setting, cursor);
+					if (ok) created += 1;
+				} catch (error) {
+					// Keep the other days/shops going, but tell the Owner it failed.
+					await notify(
+						userId,
+						"rentFailed",
+						"Sewa otomatis gagal",
+						`Sewa ${cursor.toISOString().slice(0, 10)} gagal dicatat: ${
+							error instanceof Error ? error.message : "kesalahan tak dikenal"
+						}`,
+					);
+				}
 			}
 			cursor = addDays(cursor, 1);
 		}
 		if (created > 0) {
 			await notify(
-				setting.userId,
+				userId,
 				"rentSuccess",
 				"Sewa otomatis tercatat",
 				`${created} hari sewa toko berhasil dicatat otomatis.`,
 			);
 		}
-		results.push({ userId: setting.userId, created });
+		results.push({ userId, created });
 	}
 
-	return { processed: settings.length, results };
+	return { processed: results.length, results };
 }
 
 export async function createCategory(userId: string, data: CategoryInputData) {

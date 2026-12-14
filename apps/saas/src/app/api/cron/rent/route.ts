@@ -1,4 +1,4 @@
-import { syncRentCharges } from "@repo/api/finance";
+import { pruneOldAttachments, syncRentCharges } from "@repo/api/finance";
 import { createAutoBackups } from "@repo/api/business-settings";
 import { sendShiftRecapReminders } from "@repo/api/notifications";
 import { env } from "@repo/env";
@@ -35,5 +35,7 @@ export async function GET(request: NextRequest) {
 	const reminders = await sendShiftRecapReminders(
 		new Date(Date.now() - MS_PER_DAY),
 	);
-	return Response.json({ ...result, backups, reminders });
+	// PRD 2.I: receipts older than a year are removed from storage.
+	const prunedAttachments = await pruneOldAttachments();
+	return Response.json({ ...result, backups, reminders, prunedAttachments });
 }

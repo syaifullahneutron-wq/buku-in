@@ -22,8 +22,12 @@ export async function listEmployees(userId: string) {
 
 const EMPTY_RULE = {
 	bonusOnTime: 0,
+	bonusOnTimeMinDays: 0,
 	deductLate: 0,
 	deductAbsent: 0,
+	deductLeave: 0,
+	deductSick: 0,
+	deductHoliday: 0,
 	targetPagi: 0,
 	targetMalam: 0,
 };
@@ -127,7 +131,7 @@ export async function addAttendanceRecord(
 }
 
 export async function listAttendance(userId: string, importId?: string) {
-	return db.attendanceImport.findMany({
+	const imports = await db.attendanceImport.findMany({
 		where: { userId, ...(importId ? { id: importId } : {}) },
 		orderBy: { periodStart: "desc" },
 		include: {
@@ -137,6 +141,34 @@ export async function listAttendance(userId: string, importId?: string) {
 			},
 		},
 	});
+	// PRD 3.D: the archive shows who uploaded each file.
+	const uploaderIds = [
+		...new Set(imports.map((item) => item.uploadedById).filter(Boolean)),
+	] as string[];
+	const uploaders = uploaderIds.length
+		? await db.user.findMany({
+				where: { id: { in: uploaderIds } },
+				select: { id: true, name: true },
+			})
+		: [];
+	const nameById = new Map(uploaders.map((user) => [user.id, user.name]));
+	return imports.map((item) => ({
+		...item,
+		// The bytes are served by the download route, not by the list.
+		fileData: undefined,
+		uploaderName: item.uploadedById
+			? (nameById.get(item.uploadedById) ?? null)
+			: null,
+	}));
+}
+
+/** PRD 3.D: lets the Owner download the original file of an archive entry. */
+export async function getAttendanceFile(userId: string, importId: string) {
+	const item = await db.attendanceImport.findFirst({
+		where: { id: importId, userId },
+	});
+	if (!item) fail(404, "Arsip absensi tidak ditemukan");
+	return item;
 }
 
 function sumItem(
@@ -157,7 +189,8 @@ export async function listPayrollPeriods(userId: string) {
 	const [periods, rule] = await Promise.all([
 		db.payrollPeriod.findMany({
 			where: { userId },
-			orderBy: { startDate: "desc" },
+			// Same-day periods are common; createdAt keeps the newest one first.
+			orderBy: [{ startDate: "desc" }, { createdAt: "desc" }],
 			include: { items: true },
 		}),
 		getPayrollRule(userId),
@@ -224,20 +257,29 @@ export async function createPayrollPeriod(
 			select: { employeeId: true, statusKehadiran: true, statusKetepatan: true },
 		}),
 	]);
-	const stats = new Map<string, { onTime: number; late: number; absent: number }>();
+	const stats = new Map<
+		string,
+		{ onTime: number; late: number; absent: number; leave: number; sick: number; holiday: number }
+	>();
 	for (const record of records) {
 		if (!record.employeeId) continue;
 		const row = stats.get(record.employeeId) ?? {
 			onTime: 0,
 			late: 0,
 			absent: 0,
+			leave: 0,
+			sick: 0,
+			holiday: 0,
 		};
 		const ketepatan = record.statusKetepatan?.toLowerCase() ?? "";
 		if (ketepatan.startsWith("tepat")) row.onTime += 1;
 		else if (ketepatan.includes("terlambat")) row.late += 1;
-		if ((record.statusKehadiran?.toLowerCase() ?? "").includes("alpa")) {
-			row.absent += 1;
-		}
+		// PRD 3.E/F: izin, sakit, and Libur Toko follow the Owner's own rates.
+		const kehadiran = record.statusKehadiran?.toLowerCase() ?? "";
+		if (kehadiran.includes("alpa")) row.absent += 1;
+		else if (kehadiran.includes("izin")) row.leave += 1;
+		else if (kehadiran.includes("sakit")) row.sick += 1;
+		else if (kehadiran.includes("libur")) row.holiday += 1;
 		stats.set(record.employeeId, row);
 	}
 	return db.$transaction(async (tx) => {
@@ -254,9 +296,15 @@ export async function createPayrollPeriod(
 		let totalNet = 0;
 		for (const emp of employees) {
 			const row = stats.get(emp.id);
-			const bonusOnTime = (row?.onTime ?? 0) * rule.bonusOnTime;
+			const eligible =
+				(row?.onTime ?? 0) >= rule.bonusOnTimeMinDays && (row?.onTime ?? 0) > 0;
+			const bonusOnTime = eligible ? (row?.onTime ?? 0) * rule.bonusOnTime : 0;
 			const deductLate = (row?.late ?? 0) * rule.deductLate;
-			const deductOther = (row?.absent ?? 0) * rule.deductAbsent;
+			const deductOther =
+				(row?.absent ?? 0) * rule.deductAbsent +
+				(row?.leave ?? 0) * rule.deductLeave +
+				(row?.sick ?? 0) * rule.deductSick +
+				(row?.holiday ?? 0) * rule.deductHoliday;
 			const { gross, net } = sumItem(
 				emp.baseSalary,
 				{ onTime: bonusOnTime, target: 0, project: 0, overtime: 0 },

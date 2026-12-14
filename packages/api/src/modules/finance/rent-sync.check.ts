@@ -63,8 +63,37 @@ async function main() {
 		});
 		assert(movements === 4, `expected 4 RENT movements, got ${movements}`);
 
+		// PRD 2.E: a new nominal only applies from its own effective date, so a
+		// catch-up for a missed past day keeps the old rate.
+		const tomorrow = new Date(utcDay().getTime() + 86_400_000);
+		await db.rentSetting.create({
+			data: {
+				userId: user.id,
+				amount: daily * 2,
+				method: "CASH",
+				isActive: true,
+				effectiveFrom: tomorrow,
+			},
+		});
+		await syncRentCharges(tomorrow);
+		const future = await db.rentCharge.findFirst({
+			where: { userId: user.id, date: tomorrow },
+		});
+		assert(
+			future?.amount === daily * 2,
+			`expected the new rate tomorrow, got ${future?.amount}`,
+		);
+		const oldest = await db.rentCharge.findFirst({
+			where: { userId: user.id },
+			orderBy: { date: "asc" },
+		});
+		assert(
+			oldest?.amount === daily,
+			`expected the old rate to stay historical, got ${oldest?.amount}`,
+		);
+
 		const notifications = await db.notification.count({
-			where: { userId: user.id, type: "negative_balance" },
+			where: { userId: user.id, type: "negativeBalance" },
 		});
 		assert(notifications > 0, "expected a negative-balance notification");
 

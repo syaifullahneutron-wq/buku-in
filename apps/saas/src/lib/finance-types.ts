@@ -138,8 +138,12 @@ export type EmployeeRow = {	id: string;
 
 export type PayrollRuleRow = {
 	bonusOnTime: number;
+	bonusOnTimeMinDays: number;
 	deductLate: number;
 	deductAbsent: number;
+	deductLeave: number;
+	deductSick: number;
+	deductHoliday: number;
 	targetPagi: number;
 	targetMalam: number;
 };
@@ -148,6 +152,7 @@ export type LoginSessionRow = {
 	id: string;
 	userId: string;
 	createdAt: string;
+	updatedAt: string;
 	expiresAt: string;
 	ipAddress: string | null;
 	userAgent: string | null;
@@ -184,6 +189,8 @@ export type AttendanceImportRow = {
 	fileName: string;
 	periodStart: string;
 	periodEnd: string;
+	uploadedAt: string;
+	uploaderName: string | null;
 	records: AttendanceRecordRow[];
 };
 

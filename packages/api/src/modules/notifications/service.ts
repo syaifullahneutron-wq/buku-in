@@ -1,4 +1,5 @@
 import { db } from "@repo/database";
+import { NotificationEmail, sendEmail } from "@repo/mail";
 import type {
 	NotificationPreferenceData,
 	NotificationQueryData,
@@ -14,6 +15,7 @@ export type NotificationPrefKey =
 /**
  * Creates an in-app notification unless the shop turned that category off.
  * No preference row yet means "default on" (see NotificationPreference schema).
+ * Email is opt-in per account and never blocks the triggering action.
  */
 export async function notify(
 	userId: string,
@@ -28,6 +30,22 @@ export async function notify(
 	await db.notification.create({
 		data: { userId, title, message, type: pref },
 	});
+	if (!preference?.emailEnabled) return;
+	try {
+		const user = await db.user.findUnique({
+			where: { id: userId },
+			select: { email: true },
+		});
+		if (user?.email) {
+			await sendEmail({
+				email: [user.email],
+				subject: title,
+				react: NotificationEmail({ title, message }),
+			});
+		}
+	} catch {
+		// The in-app row is already saved; a failed email must not break finance.
+	}
 }
 
 /** PRD 4.E: remind the shop when yesterday's shift recap is incomplete. */

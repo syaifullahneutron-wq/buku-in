@@ -1,11 +1,12 @@
-import { auth } from "@repo/auth";
-import { $Enums, db } from "@repo/database";
+import { auth, hashPassword } from "@repo/auth";
+import { $Enums, Prisma, db } from "@repo/database";
 import { env } from "@repo/env";
 import type {
 	AdminCreateData,
 	AuditLogQueryData,
 	BusinessProfileInputData,
 } from "@repo/validations/business-settings";
+import { writeAuditTx } from "../../lib/audit";
 import { fail } from "../../lib/http";
 
 export async function getBusinessProfile(userId: string) {
@@ -48,6 +49,7 @@ export async function listLoginSessions(ownerId: string) {
 			id: true,
 			userId: true,
 			createdAt: true,
+			updatedAt: true,
 			expiresAt: true,
 			ipAddress: true,
 			userAgent: true,
@@ -95,7 +97,7 @@ export async function upsertBusinessProfile(
 
 export async function listAdmins(ownerId: string) {
 	const admins = await db.user.findMany({
-		where: { ownerId, appRole: $Enums.AppRole.ADMIN },
+		where: { ownerId, appRole: $Enums.AppRole.ADMIN, deletedAt: null },
 		orderBy: { createdAt: "desc" },
 		select: {
 			id: true,
@@ -116,24 +118,32 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 		fail(400, "Email atau username sudah dipakai");
 	}
 	try {
-		const result = await auth.api.signUpEmail({
-			body: {
-				name: data.name,
-				email: data.email,
-				// PRD 4.A: the admin sets their own password from the invite email.
-				password: `invite-${crypto.randomUUID()}`,
-				username: data.username,
-				role: $Enums.Role.USER,
-				appRole: $Enums.AppRole.ADMIN,
-				isBanned: false,
-			},
-		});
-		if (!result?.user) {
-			fail(500, "Gagal membuat akun admin");
-		}
-		await db.user.update({
-			where: { id: result.user.id },
-			data: { appRole: $Enums.AppRole.ADMIN, ownerId },
+		// PRD 4.A: create the account without signing anyone in — auth.api
+		// .signUpEmail would drop the new admin's session cookie on the Owner's
+		// browser (nextCookies plugin), so the credential row is written directly.
+		const userId = crypto.randomUUID();
+		const password = await hashPassword(`invite-${crypto.randomUUID()}`);
+		const user = await db.$transaction(async (tx) => {
+			const created = await tx.user.create({
+				data: {
+					id: userId,
+					name: data.name,
+					email: data.email,
+					username: data.username,
+					appRole: $Enums.AppRole.ADMIN,
+					ownerId,
+				},
+			});
+			await tx.account.create({
+				data: {
+					id: crypto.randomUUID(),
+					accountId: userId,
+					providerId: "credential",
+					userId,
+					password,
+				},
+			});
+			return created;
 		});
 		let invited = true;
 		try {
@@ -147,15 +157,18 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 			invited = false;
 		}
 		return {
-			id: result.user.id,
+			id: user.id,
 			name: data.name,
 			username: data.username,
 			email: data.email,
 			invited,
 		};
 	} catch (error) {
-		if (error instanceof Error && error.message.includes("already")) {
-			fail(400, "Username sudah dipakai");
+		if (
+			error instanceof Prisma.PrismaClientKnownRequestError &&
+			error.code === "P2002"
+		) {
+			fail(400, "Email atau username sudah dipakai");
 		}
 		throw error;
 	}
@@ -165,8 +178,7 @@ export async function setAdminActive(
 	ownerId: string,
 	adminId: string,
 	isActive: boolean,
-) {
-	if (ownerId === adminId) {
+) {	if (ownerId === adminId) {
 		fail(400, "Tidak dapat menonaktifkan akun sendiri");
 	}
 	const user = await db.user.findUnique({ where: { id: adminId } });
@@ -180,6 +192,39 @@ export async function setAdminActive(
 	await db.user.update({
 		where: { id: adminId },
 		data: { isBanned: !isActive },
+	});
+	return { success: true as const };
+}
+
+/**
+ * PRD 4.B: "hapus akses" revokes every session and hides the account, but the
+ * row stays so the audit log and transaction history keep pointing at a user.
+ */
+export async function removeAdminAccess(ownerId: string, adminId: string) {
+	if (ownerId === adminId) {
+		fail(400, "Tidak dapat menghapus akses akun sendiri");
+	}
+	const user = await db.user.findUnique({ where: { id: adminId } });
+	if (!user || user.ownerId !== ownerId) {
+		fail(404, "Admin tidak ditemukan");
+	}
+	if (user.appRole === $Enums.AppRole.OWNER) {
+		fail(400, "Tidak dapat menghapus akses Owner");
+	}
+	await db.$transaction(async (tx) => {
+		await tx.session.deleteMany({ where: { userId: adminId } });
+		await tx.user.update({
+			where: { id: adminId },
+			data: { isBanned: true, deletedAt: new Date() },
+		});
+		await writeAuditTx(tx, ownerId, {
+			action: "DELETE",
+			entity: "user",
+			entityId: adminId,
+			oldValues: { name: user.name, username: user.username },
+			newValues: { accessRemoved: true },
+			reason: "Owner menghapus akses Admin",
+		});
 	});
 	return { success: true as const };
 }

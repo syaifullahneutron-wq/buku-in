@@ -34,6 +34,10 @@ export function AbsensiPage() {
 	const addRecord = useAddAttendanceRecord();
 	const fileRef = useRef<HTMLInputElement>(null);
 	const [unmapped, setUnmapped] = useState<string[]>([]);
+	const [pendingReplace, setPendingReplace] = useState<{
+		file: File;
+		message: string;
+	} | null>(null);
 	// PRD 3.C: the Owner can still add manual rows (izin, sakit, libur toko).
 	const [importId, setImportId] = useState("");
 	const [employeeId, setEmployeeId] = useState("");
@@ -67,17 +71,23 @@ export function AbsensiPage() {
 		}
 	}
 
-	async function handleUpload(file: File | undefined) {
+	async function handleUpload(file: File | undefined, force = false) {
 		if (!file) return;
 		try {
-			const result = await importFile.mutateAsync(file);
+			const result = await importFile.mutateAsync({ file, force });
 			setUnmapped(result.unmapped);
+			setPendingReplace(null);
 			toast.success(
 				result.saved === result.total
 					? `${result.saved} baris absensi diimpor`
 					: `${result.saved} dari ${result.total} baris diimpor`,
 			);
 		} catch (error) {
+			// PRD 3.D: ask before replacing a period that already has data.
+			if (error instanceof Error && "requiresConfirm" in error) {
+				setPendingReplace({ file, message: error.message });
+				return;
+			}
 			toast.error(error instanceof Error ? error.message : "Gagal mengimpor");
 		} finally {
 			if (fileRef.current) fileRef.current.value = "";
@@ -152,6 +162,28 @@ export function AbsensiPage() {
 								{unmapped.join(", ")}. Perbaiki nama/ID di file atau tambahkan
 								karyawannya, lalu unggah ulang.
 							</p>
+						</div>
+					)}
+					{pendingReplace && (
+						<div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+							<p className="font-medium">Ganti data periode ini?</p>
+							<p className="text-muted-foreground">{pendingReplace.message}</p>
+							<div className="mt-2 flex gap-2">
+								<Button
+									size="sm"
+									onClick={() => handleUpload(pendingReplace.file, true)}
+									disabled={importFile.isPending}
+								>
+									Ganti Data
+								</Button>
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => setPendingReplace(null)}
+								>
+									Batal
+								</Button>
+							</div>
 						</div>
 					)}
 				</CardContent>
@@ -270,6 +302,18 @@ export function AbsensiPage() {
 									<p className="text-xs text-muted-foreground">
 										{formatDate(imp.periodStart)} - {formatDate(imp.periodEnd)}
 									</p>
+								</div>
+								<div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+									<span>
+										Diunggah {formatDate(imp.uploadedAt)}
+										{imp.uploaderName ? ` oleh ${imp.uploaderName}` : ""}
+									</span>
+									<a
+										className="underline underline-offset-4 hover:text-foreground"
+										href={`/api/payroll/attendance/imports/${imp.id}/file`}
+									>
+										Unduh file
+									</a>
 								</div>
 								{imp.records.length > 0 ? (
 									<ul className="mt-2 divide-y text-xs">

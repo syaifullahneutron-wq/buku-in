@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "payroll_rule" ADD COLUMN     "bonusOnTimeMinDays" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "deductHoliday" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "deductLeave" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "deductSick" INTEGER NOT NULL DEFAULT 0;

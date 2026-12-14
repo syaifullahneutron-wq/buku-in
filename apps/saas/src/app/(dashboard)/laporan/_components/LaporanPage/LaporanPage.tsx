@@ -88,14 +88,24 @@ export function LaporanPage() {
 					Rekap pemasukan, pengeluaran, dan laba bersih per periode.
 				</p>
 				{profile && (
-					<div className="mt-2 text-sm">
-						<p className="font-medium">{profile.businessName}</p>
-						{profile.address && (
-							<p className="text-muted-foreground">{profile.address}</p>
+					<div className="mt-2 flex items-center gap-3 text-sm">
+						{profile.logoUrl && (
+							// biome-ignore lint/performance/noImgElement: data URL, not a remote asset
+							<img
+								src={profile.logoUrl}
+								alt="Logo usaha"
+								className="h-10 w-auto object-contain"
+							/>
 						)}
-						{profile.phone && (
-							<p className="text-muted-foreground">{profile.phone}</p>
-						)}
+						<div>
+							<p className="font-medium">{profile.businessName}</p>
+							{profile.address && (
+								<p className="text-muted-foreground">{profile.address}</p>
+							)}
+							{profile.phone && (
+								<p className="text-muted-foreground">{profile.phone}</p>
+							)}
+						</div>
 					</div>
 				)}
 			</div>

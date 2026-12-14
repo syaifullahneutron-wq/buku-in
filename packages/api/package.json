@@ -15,6 +15,7 @@
 		"@repo/auth": "workspace:*",
 		"@repo/database": "workspace:*",
 		"@repo/env": "workspace:*",
+		"@repo/mail": "workspace:*",
 		"@repo/shared": "workspace:*",
 		"@repo/validations": "workspace:*",
 		"@scalar/hono-api-reference": "^0.9.48",

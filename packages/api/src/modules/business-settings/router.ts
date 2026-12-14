@@ -21,6 +21,7 @@ import {
 	listBackups,
 	listLoginFailures,
 	listLoginSessions,
+	removeAdminAccess,
 	restoreBackup,
 	setAdminActive,
 	upsertBusinessProfile,
@@ -84,6 +85,10 @@ export const businessSettingsRouter = new Hono<AuthEnv>()
 			);
 		},
 	)
+	.delete("/admins/:id", rateLimit("WRITE"), requireAuth, requireOwner, async (c) => {
+		const session = c.get("session");
+		return c.json(await removeAdminAccess(session.user.id, c.req.param("id")));
+	})
 	.get(
 		"/audit-logs",
 		rateLimit("READ"),

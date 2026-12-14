@@ -35,6 +35,7 @@ export function KaryawanPage() {
 	const [fullName, setFullName] = useState("");
 	const [position, setPosition] = useState("");
 	const [phone, setPhone] = useState("");
+	const [address, setAddress] = useState("");
 	const [shift, setShift] = useState<"" | "PAGI" | "MALAM">("");
 	const [baseSalary, setBaseSalary] = useState("");
 	const [startDate, setStartDate] = useState(toDateInput(new Date()));
@@ -44,6 +45,7 @@ export function KaryawanPage() {
 		setFullName("");
 		setPosition("");
 		setPhone("");
+		setAddress("");
 		setShift("");
 		setBaseSalary("");
 		setStartDate(toDateInput(new Date()));
@@ -59,6 +61,7 @@ export function KaryawanPage() {
 			fullName: fullName.trim(),
 			position: position || undefined,
 			phone: phone || undefined,
+			address: address || undefined,
 			shift: shift || undefined,
 			baseSalary: Number(baseSalary) || 0,
 			startDate: startDate ? new Date(startDate) : undefined,
@@ -138,6 +141,14 @@ export function KaryawanPage() {
 										id="employee-phone"
 										value={phone}
 										onChange={(e) => setPhone(e.target.value)}
+									/>
+								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor="employee-address">Alamat</Label>
+									<Input
+										id="employee-address"
+										value={address}
+										onChange={(e) => setAddress(e.target.value)}
 									/>
 								</div>
 							</div>
@@ -252,6 +263,7 @@ export function KaryawanPage() {
 													setFullName(emp.fullName);
 													setPosition(emp.position ?? "");
 													setPhone(emp.phone ?? "");
+													setAddress(emp.address ?? "");
 													setShift(emp.shift ?? "");
 													setBaseSalary(String(emp.baseSalary));
 													setStartDate(
