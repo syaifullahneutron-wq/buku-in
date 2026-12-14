@@ -21,6 +21,7 @@ import { formatRupiah } from "@/lib/format";
 const FIELDS: Array<{
 	key: keyof Pick<
 		PayrollItemRow,
+		| "baseSalary"
 		| "bonusOnTime"
 		| "bonusTarget"
 		| "bonusProject"
@@ -30,6 +31,7 @@ const FIELDS: Array<{
 	>;
 	label: string;
 }> = [
+	{ key: "baseSalary", label: "Gaji pokok (ganti = gaji akhir manual)" },
 	{ key: "bonusOnTime", label: "Bonus ketepatan waktu" },
 	{ key: "bonusTarget", label: "Bonus target shift" },
 	{ key: "bonusProject", label: "Bonus proyek" },
@@ -42,6 +44,7 @@ const FIELDS: Array<{
 export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 	const [open, setOpen] = useState(false);
 	const [values, setValues] = useState(() => ({
+		baseSalary: String(item.baseSalary),
 		bonusOnTime: String(item.bonusOnTime),
 		bonusTarget: String(item.bonusTarget),
 		bonusProject: String(item.bonusProject),
@@ -49,20 +52,29 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 		deductLate: String(item.deductLate),
 		deductOther: String(item.deductOther),
 	}));
+	// PRD 3.A: a manual final salary needs a written reason.
+	const [reason, setReason] = useState("");
 	const update = useUpdatePayrollItem();
 
 	async function submit(e: React.FormEvent) {
 		e.preventDefault();
+		const baseSalary = Number(values.baseSalary) || 0;
+		if (baseSalary !== item.baseSalary && !reason.trim()) {
+			toast.error("Alasan wajib diisi saat mengubah gaji pokok");
+			return;
+		}
 		try {
 			await update.mutateAsync({
 				id: item.id,
 				data: {
+					baseSalary,
 					bonusOnTime: Number(values.bonusOnTime) || 0,
 					bonusTarget: Number(values.bonusTarget) || 0,
 					bonusProject: Number(values.bonusProject) || 0,
 					bonusOvertime: Number(values.bonusOvertime) || 0,
 					deductLate: Number(values.deductLate) || 0,
 					deductOther: Number(values.deductOther) || 0,
+					...(baseSalary !== item.baseSalary ? { reason: reason.trim() } : {}),
 				},
 			});
 			toast.success("Komponen gaji disimpan");
@@ -106,6 +118,16 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 								/>
 							</div>
 						))}
+					</div>
+
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={`${item.id}-reason`}>Alasan gaji akhir manual</Label>
+						<Input
+							id={`${item.id}-reason`}
+							value={reason}
+							placeholder="Wajib diisi bila gaji pokok diubah"
+							onChange={(e) => setReason(e.target.value)}
+						/>
 					</div>
 
 					<DialogFooter>

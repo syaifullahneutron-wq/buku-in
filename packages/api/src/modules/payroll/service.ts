@@ -404,14 +404,20 @@ export async function updatePayrollItem(
 	if (item.period.status !== "DRAFT") {
 		fail(400, "Periode yang sudah dikunci tidak dapat diubah");
 	}
+	// PRD 3.A: a manual final salary (employee deactivated mid-period) must be
+	// explained, otherwise it is indistinguishable from a typo.
+	if (data.baseSalary !== undefined && !data.reason?.trim()) {
+		fail(400, "Alasan wajib diisi saat mengubah gaji pokok");
+	}
 	const bonusOnTime = data.bonusOnTime ?? item.bonusOnTime;
 	const bonusTarget = data.bonusTarget ?? item.bonusTarget;
 	const bonusProject = data.bonusProject ?? item.bonusProject;
 	const bonusOvertime = data.bonusOvertime ?? item.bonusOvertime;
 	const deductLate = data.deductLate ?? item.deductLate;
 	const deductOther = data.deductOther ?? item.deductOther;
+	const baseSalary = data.baseSalary ?? item.baseSalary;
 	const { gross, net } = sumItem(
-		item.baseSalary,
+		baseSalary,
 		{
 			onTime: bonusOnTime,
 			target: bonusTarget,
@@ -420,18 +426,32 @@ export async function updatePayrollItem(
 		},
 		{ late: deductLate, other: deductOther },
 	);
-	const updated = await db.payrollItem.update({
-		where: { id: itemId },
-		data: {
-			bonusOnTime,
-			bonusTarget,
-			bonusProject,
-			bonusOvertime,
-			deductLate,
-			deductOther,
-			grossSalary: gross,
-			netSalary: net,
-		},
+	const updated = await db.$transaction(async (tx) => {
+		const row = await tx.payrollItem.update({
+			where: { id: itemId },
+			data: {
+				baseSalary,
+				bonusOnTime,
+				bonusTarget,
+				bonusProject,
+				bonusOvertime,
+				deductLate,
+				deductOther,
+				grossSalary: gross,
+				netSalary: net,
+			},
+		});
+		if (data.baseSalary !== undefined) {
+			await writeAuditTx(tx, userId, {
+				action: "UPDATE",
+				entity: "payroll_item",
+				entityId: itemId,
+				oldValues: { baseSalary: item.baseSalary, netSalary: item.netSalary },
+				newValues: { baseSalary, netSalary: net },
+				reason: data.reason,
+			});
+		}
+		return row;
 	});
 	await recalcPeriodTotals(item.periodId);
 	return updated;

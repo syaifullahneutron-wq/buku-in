@@ -295,8 +295,6 @@ export async function exportAllData(userId: string) {
 	};
 }
 
-const BACKUP_RETENTION_DAYS = 30;
-
 export async function createBackup(
 	userId: string,
 	kind: $Enums.BackupKind = $Enums.BackupKind.MANUAL,
@@ -307,10 +305,7 @@ export async function createBackup(
 		data: { userId, kind, size, payload: payload as never },
 		select: { id: true, kind: true, size: true, createdAt: true },
 	});
-	const cutoff = new Date(Date.now() - BACKUP_RETENTION_DAYS * 86_400_000);
-	await db.backup.deleteMany({
-		where: { userId, kind, createdAt: { lt: cutoff } },
-	});
+	// PRD 5.E: backups are kept without a time limit; no pruning here.
 	// PRD 5.A: the backup step itself is audited.
 	await db.auditLog.create({
 		data: {
