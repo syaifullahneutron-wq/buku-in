@@ -20,6 +20,7 @@ import { shopId } from "../../lib/session";
 import { requireOwner } from "../../middleware/owner";
 import { exportReportXlsx } from "./export";
 import {
+	assertReportRange,
 	createAdjustment,
 	createCategory,
 	createExpense,
@@ -54,6 +55,7 @@ export const financeRouter = new Hono<AuthEnv>()
 				shopId(session),
 				c.req.valid("query"),
 				session.user.appRole,
+				session.user.id,
 			);
 			return c.json(result);
 		},
@@ -66,6 +68,7 @@ export const financeRouter = new Hono<AuthEnv>()
 		async (c) => {
 			const session = c.get("session");
 			const query = c.req.valid("query");
+			assertReportRange(session.user.appRole, query);
 			const file = await exportReportXlsx(shopId(session), query);
 			return c.body(file as never, 200, {
 				"Content-Type":
@@ -81,7 +84,9 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("query", reportQuerySchema),
 		async (c) => {
 			const session = c.get("session");
-			return c.json(await getReport(shopId(session), c.req.valid("query")));
+			const query = c.req.valid("query");
+			assertReportRange(session.user.appRole, query);
+			return c.json(await getReport(shopId(session), query));
 		},
 	)
 	.get("/categories", rateLimit("READ"), requireAuth, async (c) => {
@@ -124,7 +129,11 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("json", incomeSchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await createIncome(shopId(session), c.req.valid("json"));
+			const result = await createIncome(
+				shopId(session),
+				c.req.valid("json"),
+				session.user.id,
+			);
 			return c.json(result);
 		},
 	)
@@ -135,7 +144,11 @@ export const financeRouter = new Hono<AuthEnv>()
 		zValidator("json", expenseSchema),
 		async (c) => {
 			const session = c.get("session");
-			const result = await createExpense(shopId(session), c.req.valid("json"));
+			const result = await createExpense(
+				shopId(session),
+				c.req.valid("json"),
+				session.user.id,
+			);
 			return c.json(result);
 		},
 	)

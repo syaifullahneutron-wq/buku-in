@@ -5,6 +5,15 @@ export const businessProfileSchema = z.object({
 	address: z.string().max(500).optional(),
 	phone: z.string().max(30).optional(),
 	logoUrl: z.string().optional(),
+	// PRD 5.6: offset from UTC in minutes, e.g. 420 for WIB (UTC+7).
+	utcOffsetMinutes: z.coerce
+		.number()
+		.int()
+		.min(-720)
+		.max(840)
+		.optional(),
+	// PRD 4.E: local hour (0-23) when the shift reminder is sent.
+	shiftReminderHour: z.coerce.number().int().min(0).max(23).optional(),
 });
 
 export const adminCreateSchema = z.object({

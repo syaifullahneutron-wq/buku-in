@@ -65,7 +65,6 @@ model User {
 
   // Business
   businessProfiles BusinessProfile[]
-  adminInvitations AdminInvitation[]
 
   // Payroll
   employees         Employee[]
@@ -410,6 +409,10 @@ model Income {
   amount      Int
   method      PaymentMethod
   referenceId String?
+  // PRD 2.G: an Admin may only edit its own transactions.
+  createdById String?
+  // PRD 6.3: deleting hides the row from reports and balances, but the row stays.
+  deletedAt   DateTime?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
@@ -432,6 +435,9 @@ model Expense {
   amount        Int
   method        PaymentMethod
   attachmentUrl String?
+  createdById   String?
+  // PRD 6.3: deleted rows stay for the audit trail but leave balances/reports.
+  deletedAt     DateTime?
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
@@ -582,29 +588,16 @@ model BusinessProfile {
   address      String?
   phone        String?
   logoUrl      String?
+  // PRD 5.6: the Owner's timezone drives business dates and reminders.
+  utcOffsetMinutes Int  @default(0)
+  // PRD 4.E: local hour (0-23) when the missing-recap reminder is sent.
+  shiftReminderHour Int @default(17)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("business_profile")
-}
-
-model AdminInvitation {
-  id         String    @id @default(cuid())
-  userId     String
-  email      String
-  token      String    @unique
-  status     String    @default("pending")
-  expiresAt  DateTime
-  createdAt  DateTime  @default(now())
-  acceptedAt DateTime?
-
-  inviter User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([email])
-  @@index([token])
-  @@map("admin_invitation")
 }
 
 // ============================================
@@ -641,9 +634,26 @@ model Employee {
   payrollItems      PayrollItem[]
   payrollPayments   PayrollPayment[]
   attendanceRecords AttendanceRecord[]
+  nameMappings      AttendanceNameMapping[]
 
   @@index([userId, status])
   @@map("employee")
+}
+
+/// PRD 3.C: a name from the fingerprint file mapped to an employee, kept so the
+/// next upload resolves it without asking the Owner again.
+model AttendanceNameMapping {
+  id         String   @id @default(cuid())
+  userId     String
+  // Lower-cased name exactly as it appears in the file.
+  sourceName String
+  employeeId String
+  createdAt  DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceName])
+  @@map("attendance_name_mapping")
 }
 
 model AttendanceImport {
@@ -726,6 +736,8 @@ model PayrollItem {
   grossSalary   Int
   netSalary     Int
   status        String   @default("draft")
+  // PRD 3.C: the employee had no row in the attendance file. Not the same as Alpa.
+  attendanceMissing Boolean @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

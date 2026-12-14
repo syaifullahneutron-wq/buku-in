@@ -13,7 +13,7 @@ import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { NativeSelect, NativeSelectOption } from "@repo/ui/native-select";
 import { toast } from "sonner";
-import { useBalances, useCreateAdjustment, useMovements } from "@/hooks/useFinance";
+import { useBalances, useCategories, useCreateAdjustment, useMovements } from "@/hooks/useFinance";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatRupiah } from "@/lib/format";
@@ -30,8 +30,17 @@ const tabs: Array<{ id: AccountType | undefined; label: string }> = [
 export function MutasiPage() {
 	const [accountType, setAccountType] = useState<AccountType | undefined>();
 	const [limit, setLimit] = useState(25);
+	// PRD 2.J: MVP filters are date range and category.
+	const [from, setFrom] = useState("");
+	const [to, setTo] = useState("");
+	const [categoryId, setCategoryId] = useState("");
+	const { data: categories } = useCategories();
 	const { data: balances } = useBalances();
-	const { data: movements, isLoading } = useMovements(accountType, 0, limit);
+	const { data: movements, isLoading } = useMovements(accountType, 0, limit, {
+		from,
+		to,
+		categoryId,
+	});
 	const createAdjustment = useCreateAdjustment();
 	const { user } = useUser();
 	const hydrated = useHydrated();
@@ -177,6 +186,43 @@ export function MutasiPage() {
 								{tab.label}
 							</Button>
 						))}
+					</div>
+					<div className="flex flex-wrap items-end gap-3">
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="filter-from">Dari</Label>
+							<Input
+								id="filter-from"
+								type="date"
+								value={from}
+								onChange={(e) => setFrom(e.target.value)}
+							/>
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="filter-to">Sampai</Label>
+							<Input
+								id="filter-to"
+								type="date"
+								value={to}
+								onChange={(e) => setTo(e.target.value)}
+							/>
+						</div>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="filter-category">Kategori</Label>
+							<NativeSelect
+								id="filter-category"
+								value={categoryId}
+								onChange={(e) => setCategoryId(e.target.value)}
+							>
+								<NativeSelectOption value="">Semua</NativeSelectOption>
+								{[...(categories?.income ?? []), ...(categories?.expense ?? [])].map(
+									(category) => (
+										<NativeSelectOption key={category.id} value={category.id}>
+											{category.name}
+										</NativeSelectOption>
+									),
+								)}
+							</NativeSelect>
+						</div>
 					</div>
 
 					{rows.length > 0 ? (

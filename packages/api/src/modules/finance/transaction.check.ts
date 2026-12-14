@@ -8,6 +8,7 @@
  */
 import { db } from "@repo/database";
 import {
+	assertReportRange,
 	createExpense,
 	deleteTransaction,
 	getBalances,
@@ -81,6 +82,50 @@ async function main() {
 		balances = await getBalances(user.id);
 		assert(balances.cash === 0, `cash after delete: ${balances.cash}`);
 
+		// PRD 6.3: the row survives with deletedAt so history is not lost.
+		const kept = await db.expense.findUniqueOrThrow({
+			where: { id: created.expense.id },
+		});
+		assert(kept.deletedAt !== null, "delete must be a soft delete");
+
+		// PRD 2.G: an Admin edits only its own transaction.
+		const admin = await db.user.create({
+			data: {
+				id: crypto.randomUUID(),
+				name: "Admin Check",
+				email: `tx-admin-${Date.now()}@buku-in.local`,
+				appRole: "ADMIN",
+				ownerId: user.id,
+			},
+		});
+		const foreign = await createExpense(
+			user.id,
+			{ date: utcDay(), type: "GENERAL", amount: 10_000, method: "CASH" },
+			user.id,
+		);
+		const foreignMovement = await db.balanceMovement.findFirstOrThrow({
+			where: { userId: user.id, referenceId: foreign.expense.id },
+		});
+		const refused = await updateTransaction(
+			user.id,
+			"ADMIN",
+			admin.id,
+			foreignMovement.id,
+			{
+				amount: 20_000,
+				reason: "Coba ubah transaksi Admin lain",
+				expectedUpdatedAt: foreign.expense.updatedAt.toISOString(),
+			},
+		).then(
+			() => "accepted",
+			(e: Error) => e.message,
+		);
+		assert(refused !== "accepted", "admin must not edit another admin's row");
+		assert(
+			String(refused).includes("miliknya"),
+			`admin ownership message: ${refused}`,
+		);
+
 		const logs = await db.auditLog.findMany({ where: { userId: user.id } });
 		const actions = logs.map((l) => l.action).sort();
 		assert(
@@ -114,6 +159,24 @@ async function main() {
 			(e: Error) => e.message,
 		);
 		assert(rentRefused !== "accepted", "rent must not be deletable");
+
+		// PRD 1.B: an Admin cannot pull a 6-month report, only up to 31 days.
+		const longReport = await Promise.resolve()
+			.then(() =>
+				assertReportRange("ADMIN", {
+					from: new Date("2026-01-01"),
+					to: new Date("2026-06-01"),
+				}),
+			)
+			.then(
+				() => "accepted",
+				(e: Error) => e.message,
+			);
+		assert(longReport !== "accepted", "admin long report must be refused");
+		assertReportRange("OWNER", {
+			from: new Date("2026-01-01"),
+			to: new Date("2026-06-01"),
+		});
 
 		console.log("OK transaction edit/delete: balance, audit log, stale lock");
 	} finally {

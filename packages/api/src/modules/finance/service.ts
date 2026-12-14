@@ -23,8 +23,10 @@ const MS_PER_DAY = 86_400_000;
 
 /** Normalizes a date to UTC calendar day (business date convention). */
 export function utcDay(input: Date = new Date()): Date {
-	// shortcut: tanggal bisnis memakai UTC; zona waktu per Owner (PRD 2.E) belum
-	// diterapkan — pasang offset dari profil Owner kalau toko tidak di zona UTC.
+	// shortcut: business dates stay UTC while the Owner's choice in
+	// BusinessProfile.utcOffsetMinutes is only used for the shift reminder. Applying
+	// it here means turning this async and updating every caller — do that when the
+	// shop is not in UTC and reports land on the wrong day.
 	return new Date(
 		Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()),
 	);
@@ -82,14 +84,49 @@ export async function listMovements(
 	userId: string,
 	query: MovementQueryData,
 	appRole: string,
+	actorId: string,
 ) {
 	const account = query.accountType
 		? await db.balanceAccount.findUnique({
 				where: { userId_type: { userId, type: query.accountType } },
 			})
 		: null;
+	const range = {
+		...(query.from ? { gte: utcDay(query.from) } : {}),
+		...(query.to ? { lte: utcDay(query.to) } : {}),
+	};
+	// PRD 2.J: filter by category. Resolve the matching source rows first so the
+	// filter applies inside the query (pagination must not skip matches).
+	let categoryFilter = {};
+	if (query.categoryId) {
+		const [incomeIds, expenseIds] = await Promise.all([
+			db.income
+				.findMany({
+					where: { userId, categoryId: query.categoryId },
+					select: { id: true },
+				})
+				.then((rows) => rows.map((row) => row.id)),
+			db.expense
+				.findMany({
+					where: { userId, categoryId: query.categoryId },
+					select: { id: true },
+				})
+				.then((rows) => rows.map((row) => row.id)),
+		]);
+		categoryFilter = {
+			OR: [
+				{ referenceType: "income", referenceId: { in: incomeIds } },
+				{ referenceType: "expense", referenceId: { in: expenseIds } },
+			],
+		};
+	}
 	const rows = await db.balanceMovement.findMany({
-		where: { userId, ...(account ? { accountId: account.id } : {}) },
+		where: {
+			userId,
+			...(account ? { accountId: account.id } : {}),
+			...(query.from || query.to ? { createdAt: range } : {}),
+			...categoryFilter,
+		},
 		orderBy: { createdAt: "desc" },
 		skip: query.offset,
 		take: query.limit,
@@ -108,47 +145,70 @@ export async function listMovements(
 		incomeIds.length
 			? db.income.findMany({
 					where: { id: { in: incomeIds } },
-					select: { id: true, updatedAt: true },
+					select: { id: true, updatedAt: true, categoryId: true, createdById: true },
 				})
 			: [],
 		expenseIds.length
 			? db.expense.findMany({
 					where: { id: { in: expenseIds } },
-					select: { id: true, updatedAt: true, attachmentUrl: true },
+					select: {
+						id: true,
+						updatedAt: true,
+						attachmentUrl: true,
+						categoryId: true,
+						createdById: true,
+					},
 				})
 			: [],
 	]);
 	const source = new Map<
 		string,
-		{ updatedAt: Date; attachmentUrl: string | null }
+		{
+			updatedAt: Date;
+			attachmentUrl: string | null;
+			categoryId: string | null;
+			createdById: string | null;
+		}
 	>();
 	for (const row of incomes) {
-		source.set(row.id, { updatedAt: row.updatedAt, attachmentUrl: null });
+		source.set(row.id, {
+			updatedAt: row.updatedAt,
+			attachmentUrl: null,
+			categoryId: row.categoryId,
+			createdById: row.createdById,
+		});
 	}
 	for (const row of expenses) {
 		source.set(row.id, {
 			updatedAt: row.updatedAt,
 			attachmentUrl: row.attachmentUrl,
+			categoryId: row.categoryId,
+			createdById: row.createdById,
 		});
 	}
 
 	return rows.map((row) => {
 		const s = row.referenceId ? source.get(row.referenceId) : undefined;
 		const regular = row.type === "INCOME" || row.type === "EXPENSE";
-		// Admins may only edit within the 24h window, so the UI must not offer a
-		// button the API will reject.
+		// Admins may only edit within the 24h window and only their own rows, so
+		// the UI must not offer a button the API will reject.
 		const withinWindow =
 			appRole === "OWNER" || Date.now() - row.createdAt.getTime() <= EDIT_WINDOW_MS;
+		const own = appRole === "OWNER" || s?.createdById === actorId;
 		return {
 			...row,
 			updatedAt: s?.updatedAt ?? row.createdAt,
 			attachmentUrl: s?.attachmentUrl ?? null,
-			editable: regular && withinWindow,
+			editable: regular && withinWindow && own,
 		};
 	});
 }
 
-export async function createIncome(userId: string, data: IncomeInputData) {
+export async function createIncome(
+	userId: string,
+	data: IncomeInputData,
+	actorId = userId,
+) {
 	return db.$transaction(async (tx) => {
 		const account = await ensureAccountTx(tx, userId, data.method);
 		const before = account.balance;
@@ -166,6 +226,7 @@ export async function createIncome(userId: string, data: IncomeInputData) {
 				description: data.description,
 				amount: data.amount,
 				method: data.method,
+				createdById: actorId,
 			},
 		});
 		await tx.balanceMovement.create({
@@ -196,7 +257,11 @@ export async function createIncome(userId: string, data: IncomeInputData) {
 	});
 }
 
-export async function createExpense(userId: string, data: ExpenseInputData) {
+export async function createExpense(
+	userId: string,
+	data: ExpenseInputData,
+	actorId = userId,
+) {
 	const result = await db.$transaction(async (tx) => {
 		const account = await ensureAccountTx(tx, userId, data.method);
 		const before = account.balance;
@@ -221,6 +286,7 @@ export async function createExpense(userId: string, data: ExpenseInputData) {
 				amount: data.amount,
 				method: data.method,
 				attachmentUrl: data.attachmentUrl,
+				createdById: actorId,
 			},
 		});
 		await tx.balanceMovement.create({
@@ -400,17 +466,28 @@ export async function upsertRentSetting(
 		const changed =
 			existing.amount !== data.amount || existing.method !== data.method;
 		if (!changed) {
-			return db.rentSetting.update({
+			const updated = await db.rentSetting.update({
 				where: { id: existing.id },
 				data: { isActive: data.isActive },
 			});
+			await db.auditLog.create({
+				data: {
+					userId,
+					action: "UPDATE",
+					entity: "rent_setting",
+					entityId: existing.id,
+					oldValues: { isActive: existing.isActive },
+					newValues: { isActive: updated.isActive },
+				},
+			});
+			return updated;
 		}
 		// A backdated change cannot rewrite charges already booked.
 		const from =
 			utcDay(existing.effectiveFrom) > effectiveFrom
 				? utcDay(existing.effectiveFrom)
 				: effectiveFrom;
-		return db.rentSetting.create({
+		const created = await db.rentSetting.create({
 			data: {
 				userId,
 				amount: data.amount,
@@ -419,8 +496,27 @@ export async function upsertRentSetting(
 				effectiveFrom: from,
 			},
 		});
+		await db.auditLog.create({
+			data: {
+				userId,
+				action: "UPDATE",
+				entity: "rent_setting",
+				entityId: created.id,
+				oldValues: {
+					amount: existing.amount,
+					method: existing.method,
+					effectiveFrom: existing.effectiveFrom.toISOString(),
+				},
+				newValues: {
+					amount: created.amount,
+					method: created.method,
+					effectiveFrom: from.toISOString(),
+				},
+			},
+		});
+		return created;
 	}
-	return db.rentSetting.create({
+	const created = await db.rentSetting.create({
 		data: {
 			userId,
 			amount: data.amount,
@@ -429,6 +525,20 @@ export async function upsertRentSetting(
 			effectiveFrom,
 		},
 	});
+	await db.auditLog.create({
+		data: {
+			userId,
+			action: "CREATE",
+			entity: "rent_setting",
+			entityId: created.id,
+			newValues: {
+				amount: created.amount,
+				method: created.method,
+				effectiveFrom: effectiveFrom.toISOString(),
+			},
+		},
+	});
+	return created;
 }
 
 async function applyRentCharge(
@@ -571,14 +681,41 @@ export async function syncRentCharges(targetDate?: Date) {
 	return { processed: results.length, results };
 }
 
+async function nextCategorySortOrder(userId: string, kind: "income" | "expense") {
+	const last =
+		kind === "income"
+			? await db.incomeCategory.findFirst({
+					where: { userId },
+					orderBy: { sortOrder: "desc" },
+					select: { sortOrder: true },
+				})
+			: await db.expenseCategory.findFirst({
+					where: { userId },
+					orderBy: { sortOrder: "desc" },
+					select: { sortOrder: true },
+				});
+	return (last?.sortOrder ?? 0) + 1;
+}
+
 export async function createCategory(userId: string, data: CategoryInputData) {
-	if (data.kind === "income") {
-		return db.incomeCategory.create({
-			data: { userId, name: data.name, sortOrder: data.sortOrder },
+	return db.$transaction(async (tx) => {
+		// New categories go to the end of the list the Owner arranged.
+		const sortOrder = data.sortOrder ?? (await nextCategorySortOrder(userId, data.kind));
+		const created =
+			data.kind === "income"
+				? await tx.incomeCategory.create({
+						data: { userId, name: data.name, sortOrder },
+					})
+				: await tx.expenseCategory.create({
+						data: { userId, name: data.name, sortOrder },
+					});
+		await writeAuditTx(tx, userId, {
+			action: "CREATE",
+			entity: "category",
+			entityId: created.id,
+			newValues: { kind: data.kind, name: created.name, sortOrder },
 		});
-	}
-	return db.expenseCategory.create({
-		data: { userId, name: data.name, sortOrder: data.sortOrder },
+		return created;
 	});
 }
 
@@ -592,14 +729,35 @@ export async function updateCategory(
 		...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
 		...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
 	};
-	if (data.kind === "income") {
-		const found = await db.incomeCategory.findFirst({ where: { id, userId } });
+	return db.$transaction(async (tx) => {
+		const found =
+			data.kind === "income"
+				? await tx.incomeCategory.findFirst({ where: { id, userId } })
+				: await tx.expenseCategory.findFirst({ where: { id, userId } });
 		if (!found) fail(404, "Kategori tidak ditemukan");
-		return db.incomeCategory.update({ where: { id }, data: changes });
-	}
-	const found = await db.expenseCategory.findFirst({ where: { id, userId } });
-	if (!found) fail(404, "Kategori tidak ditemukan");
-	return db.expenseCategory.update({ where: { id }, data: changes });
+		const updated =
+			data.kind === "income"
+				? await tx.incomeCategory.update({ where: { id }, data: changes })
+				: await tx.expenseCategory.update({ where: { id }, data: changes });
+		await writeAuditTx(tx, userId, {
+			action: "UPDATE",
+			entity: "category",
+			entityId: id,
+			oldValues: {
+				kind: data.kind,
+				name: found.name,
+				sortOrder: found.sortOrder,
+				isActive: found.isActive,
+			},
+			newValues: {
+				kind: data.kind,
+				name: updated.name,
+				sortOrder: updated.sortOrder,
+				isActive: updated.isActive,
+			},
+		});
+		return updated;
+	});
 }
 
 export async function listCategories(userId: string) {
@@ -608,6 +766,19 @@ export async function listCategories(userId: string) {
 		db.expenseCategory.findMany({ where: { userId }, orderBy: { sortOrder: "asc" } }),
 	]);
 	return { income, expense };
+}
+
+/**
+ * PRD 1.B: Admin may only report up to a month; 6-month and yearly reports are
+ * Owner-only. Enforced on the server, not just by hiding the buttons.
+ */
+export function assertReportRange(appRole: string, range: ReportQueryData) {
+	if (appRole === "OWNER") return;
+	const days =
+		(utcDay(range.to).getTime() - utcDay(range.from).getTime()) / MS_PER_DAY;
+	if (days > 31) {
+		fail(403, "Rentang laporan lebih dari 31 hari hanya untuk Owner");
+	}
 }
 
 /**
@@ -628,11 +799,11 @@ export async function getReport(userId: string, range: ReportQueryData) {
 				select: { date: true, shift: true, cashIncome: true, transferIncome: true },
 			}),
 			db.income.findMany({
-				where: { userId, date: span },
+				where: { userId, date: span, deletedAt: null },
 				select: { date: true, amount: true, method: true },
 			}),
 			db.expense.findMany({
-				where: { userId, date: span },
+				where: { userId, date: span, deletedAt: null },
 				select: { date: true, amount: true, method: true, categoryId: true },
 			}),
 			db.rentCharge.findMany({
@@ -760,11 +931,18 @@ function assertCanModify(
 	appRole: string,
 	action: "edit" | "delete",
 	lastModified: Date,
+	createdById: string | null,
+	actorId: string,
 	expectedUpdatedAt?: string,
 ) {
 	if (appRole !== "OWNER") {
 		if (action === "delete") {
 			fail(403, "Admin tidak dapat menghapus transaksi");
+		}
+		// PRD 2.G: an Admin only edits its own transactions, not another Admin's.
+		// Rows from before this rule have no creator, so they stay Owner-only.
+		if (!createdById || createdById !== actorId) {
+			fail(403, "Admin hanya dapat mengubah transaksi miliknya sendiri");
 		}
 		if (Date.now() - movement.createdAt.getTime() > EDIT_WINDOW_MS) {
 			fail(
@@ -791,6 +969,8 @@ export async function updateTransaction(
 		appRole,
 		"edit",
 		lastModified,
+		source?.createdById ?? null,
+		actorId,
 		data.expectedUpdatedAt,
 	);
 
@@ -906,6 +1086,8 @@ export async function deleteTransaction(
 		appRole,
 		"delete",
 		lastModified,
+		source?.createdById ?? null,
+		actorId,
 		data.expectedUpdatedAt,
 	);
 
@@ -919,12 +1101,19 @@ export async function deleteTransaction(
 			data: { balance: after },
 		});
 
-		// Keep the footprint: delete the source row, drop the movement, log the reason.
+		// PRD 6.3: soft delete — the row stays for history, the ledger entry goes
+		// so the amount leaves balances and reports.
 		if (movement.referenceType === "income" && movement.referenceId) {
-			await tx.income.delete({ where: { id: movement.referenceId } });
+			await tx.income.update({
+				where: { id: movement.referenceId },
+				data: { deletedAt: new Date() },
+			});
 		}
 		if (movement.referenceType === "expense" && movement.referenceId) {
-			await tx.expense.delete({ where: { id: movement.referenceId } });
+			await tx.expense.update({
+				where: { id: movement.referenceId },
+				data: { deletedAt: new Date() },
+			});
 		}
 		await tx.balanceMovement.delete({ where: { id: movement.id } });
 

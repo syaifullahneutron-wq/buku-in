@@ -93,6 +93,10 @@ export function PayrollSlipPage({ periodId }: { periodId: string }) {
 							<span className="text-muted-foreground">Karyawan: </span>
 							{item.employee?.fullName ?? "-"}
 						</p>
+						{/* PRD 3.C: flagged instead of silently paid as if fully absent. */}
+						{item.attendanceMissing && (
+							<p className="text-destructive">Data Absensi Tidak Ditemukan</p>
+						)}
 						<p>
 							<span className="text-muted-foreground">Periode: </span>
 							{formatDate(period.startDate)} - {formatDate(period.endDate)}

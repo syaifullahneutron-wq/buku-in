@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
 
 	const result = await syncRentCharges();
 	const backups = await createAutoBackups();
-	// The job fires at 00:00 WIB, so it checks the day that just ended.
+	// Runs hourly (see vercel.json); each Owner is reminded at its own local hour.
 	const reminders = await sendShiftRecapReminders(
 		new Date(Date.now() - MS_PER_DAY),
 	);

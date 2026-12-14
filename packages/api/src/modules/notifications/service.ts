@@ -61,9 +61,30 @@ export async function sendShiftRecapReminders(targetDate = new Date()) {
 		where: { appRole: "OWNER" },
 		select: { id: true },
 	});
+	const profiles = await db.businessProfile.findMany({
+		where: { userId: { in: owners.map((owner) => owner.id) } },
+		select: {
+			userId: true,
+			shiftReminderHour: true,
+			utcOffsetMinutes: true,
+		},
+	});
+	const settings = new Map(
+		profiles.map((profile) => [
+			profile.userId,
+			{ hour: profile.shiftReminderHour, offset: profile.utcOffsetMinutes },
+		]),
+	);
 
+	// PRD 4.E: the Owner chooses a local hour; the cron runs hourly and each
+	// shop is reminded when its own local clock reaches that hour.
+	const currentHour = targetDate.getUTCHours();
 	let sent = 0;
 	for (const owner of owners) {
+		const setting = settings.get(owner.id) ?? { hour: 17, offset: 0 };
+		const localHour =
+			(currentHour + Math.floor(setting.offset / 60) + 24) % 24;
+		if (setting.hour !== localHour) continue;
 		const recaps = await db.shiftRecap.findMany({
 			where: { userId: owner.id, date },
 			select: { shift: true },

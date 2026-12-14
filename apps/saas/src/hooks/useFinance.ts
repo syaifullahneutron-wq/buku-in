@@ -38,9 +38,18 @@ export function useMovements(
 	accountType?: "CASH" | "TRANSFER",
 	offset = 0,
 	limit = 50,
+	filter: { from?: string; to?: string; categoryId?: string } = {},
 ) {
 	return useQuery({
-		queryKey: [...movementsQueryKey, accountType ?? "all", offset, limit],
+		queryKey: [
+			...movementsQueryKey,
+			accountType ?? "all",
+			offset,
+			limit,
+			filter.from ?? "",
+			filter.to ?? "",
+			filter.categoryId ?? "",
+		],
 		queryFn: () =>
 			handle<MovementRow[]>(
 				api.finance.movements.$get({
@@ -48,6 +57,9 @@ export function useMovements(
 						...(accountType ? { accountType } : {}),
 						limit: String(limit),
 						offset: String(offset),
+						...(filter.from ? { from: filter.from } : {}),
+						...(filter.to ? { to: filter.to } : {}),
+						...(filter.categoryId ? { categoryId: filter.categoryId } : {}),
 					},
 				}),
 			),

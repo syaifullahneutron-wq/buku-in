@@ -104,9 +104,16 @@ export async function importAttendanceXlsx(
 	const byName = new Map(
 		employees.map((emp) => [emp.fullName.trim().toLowerCase(), emp.id]),
 	);
+	// PRD 3.C: names the Owner already mapped are reused on the next upload.
+	const savedMappings = await db.attendanceNameMapping.findMany({
+		where: { userId },
+		select: { sourceName: true, employeeId: true },
+	});
+	const saved = new Map(savedMappings.map((row) => [row.sourceName, row.employeeId]));
 
 	const rows: ParsedRow[] = [];
 	const unmapped: string[] = [];
+	const learned: Array<{ sourceName: string; employeeId: string }> = [];
 	sheet.eachRow((row, index) => {
 		if (index === 1) return;
 		const cell = (col: number) => row.getCell(col).value;
@@ -114,9 +121,15 @@ export async function importAttendanceXlsx(
 		if (!date) return;
 		const employeeName = text(cell(3));
 		const rawId = text(cell(2));
+		const key = employeeName?.toLowerCase();
 		const employeeId =
 			(rawId ? byId.get(rawId) : undefined) ??
-			(employeeName ? byName.get(employeeName.toLowerCase()) : undefined);
+			(key ? byName.get(key) : undefined) ??
+			(key ? saved.get(key) : undefined);
+		// A name that resolved by name (not by ID) is remembered for next time.
+		if (employeeId && key && !rawId && !byName.has(key)) {
+			learned.push({ sourceName: key, employeeId });
+		}
 		const parsed: ParsedRow = {
 			date,
 			employeeId,
@@ -195,6 +208,18 @@ export async function importAttendanceXlsx(
 				})),
 			});
 		}
+		for (const mapping of learned) {
+			await tx.attendanceNameMapping.upsert({
+				where: {
+					userId_sourceName: {
+						userId,
+						sourceName: mapping.sourceName,
+					},
+				},
+				create: { userId, ...mapping },
+				update: { employeeId: mapping.employeeId },
+			});
+		}
 		return {
 			importId: imported.id,
 			total: rows.length,
@@ -203,3 +228,4 @@ export async function importAttendanceXlsx(
 		};
 	});
 }
+

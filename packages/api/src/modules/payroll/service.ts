@@ -41,20 +41,40 @@ export async function savePayrollRule(
 	userId: string,
 	data: PayrollRuleInputData,
 ) {
-	return db.payrollRule.upsert({
-		where: { userId },
-		create: { userId, ...data },
-		update: data,
+	return db.$transaction(async (tx) => {
+		const before = await tx.payrollRule.findUnique({ where: { userId } });
+		const after = await tx.payrollRule.upsert({
+			where: { userId },
+			create: { userId, ...data },
+			update: data,
+		});
+		await writeAuditTx(tx, userId, {
+			action: before ? "UPDATE" : "CREATE",
+			entity: "payroll_rule",
+			entityId: userId,
+			oldValues: before ?? undefined,
+			newValues: after,
+		});
+		return after;
 	});
 }
 
 export async function createEmployee(userId: string, data: EmployeeInputData) {
-	return db.employee.create({
-		data: {
-			userId,
-			...data,
-			startDate: data.startDate ? utcDay(data.startDate) : undefined,
-		},
+	return db.$transaction(async (tx) => {
+		const employee = await tx.employee.create({
+			data: {
+				userId,
+				...data,
+				startDate: data.startDate ? utcDay(data.startDate) : undefined,
+			},
+		});
+		await writeAuditTx(tx, userId, {
+			action: "CREATE",
+			entity: "employee",
+			entityId: employee.id,
+			newValues: employee,
+		});
+		return employee;
 	});
 }
 
@@ -67,12 +87,22 @@ export async function updateEmployee(
 		where: { id: employeeId, userId },
 	});
 	if (!existing) fail(404, "Karyawan tidak ditemukan");
-	return db.employee.update({
-		where: { id: employeeId },
-		data: {
-			...data,
-			startDate: data.startDate ? utcDay(data.startDate) : undefined,
-		},
+	return db.$transaction(async (tx) => {
+		const updated = await tx.employee.update({
+			where: { id: employeeId },
+			data: {
+				...data,
+				startDate: data.startDate ? utcDay(data.startDate) : undefined,
+			},
+		});
+		await writeAuditTx(tx, userId, {
+			action: "UPDATE",
+			entity: "employee",
+			entityId: employeeId,
+			oldValues: existing,
+			newValues: updated,
+		});
+		return updated;
 	});
 }
 
@@ -81,7 +111,15 @@ export async function deleteEmployee(userId: string, employeeId: string) {
 		where: { id: employeeId, userId },
 	});
 	if (!existing) fail(404, "Karyawan tidak ditemukan");
-	await db.employee.delete({ where: { id: employeeId } });
+	await db.$transaction(async (tx) => {
+		await tx.employee.delete({ where: { id: employeeId } });
+		await writeAuditTx(tx, userId, {
+			action: "DELETE",
+			entity: "employee",
+			entityId: employeeId,
+			oldValues: existing,
+		});
+	});
 	return { success: true as const };
 }
 
@@ -201,6 +239,7 @@ export async function listPayrollPeriods(userId: string) {
 	const incomes = await db.income.findMany({
 		where: {
 			userId,
+			deletedAt: null,
 			date: {
 				gte: periods[periods.length - 1]!.startDate,
 				lte: periods[0]!.endDate,
@@ -318,6 +357,8 @@ export async function createPayrollPeriod(
 				data: {
 					periodId: period.id,
 					employeeId: emp.id,
+					// PRD 3.C: no attendance row is flagged, never silently treated as Alpa.
+					attendanceMissing: !row,
 					baseSalary: emp.baseSalary,
 					bonusOnTime,
 					deductLate,

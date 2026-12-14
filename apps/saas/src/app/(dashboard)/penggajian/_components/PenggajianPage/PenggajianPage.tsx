@@ -174,6 +174,16 @@ export function PenggajianPage() {
 											{period.items.filter((item) => item.status !== "paid").length}{" "}
 											belum
 										</p>
+										{/* PRD 3.C: never let a missing attendance file pass silently. */}
+										{period.items.some((item) => item.attendanceMissing) && (
+											<p className="text-xs text-destructive">
+												{
+													period.items.filter((item) => item.attendanceMissing)
+														.length
+												}{" "}
+												karyawan tanpa data absensi — periksa sebelum dibayar.
+											</p>
+										)}
 										{period.targets && (
 											<p className="text-xs text-muted-foreground">
 												{(["PAGI", "MALAM"] as const).map((shift) => {

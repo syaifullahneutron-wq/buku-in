@@ -71,6 +71,32 @@ export function KategoriPage() {
 		}
 	}
 
+	// PRD 2.C: the Owner arranges the order categories appear in.
+	async function move(
+		items: CategoryRow[],
+		index: number,
+		delta: -1 | 1,
+		categoryKind: "income" | "expense",
+	) {
+		const target = items[index + delta];
+		const current = items[index];
+		if (!target || !current) return;
+		try {
+			await Promise.all([
+				updateCategory.mutateAsync({
+					id: current.id,
+					data: { kind: categoryKind, sortOrder: target.sortOrder },
+				}),
+				updateCategory.mutateAsync({
+					id: target.id,
+					data: { kind: categoryKind, sortOrder: current.sortOrder },
+				}),
+			]);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
+		}
+	}
+
 	return (
 		<section className="flex flex-col gap-4">
 			<div>
@@ -137,6 +163,7 @@ export function KategoriPage() {
 								setEditing={setEditing}
 								onSave={saveEdit}
 								onToggle={toggleActive}
+								onMove={move}
 							/>
 						</CardContent>
 					</Card>
@@ -152,6 +179,7 @@ export function KategoriPage() {
 								setEditing={setEditing}
 								onSave={saveEdit}
 								onToggle={toggleActive}
+								onMove={move}
 							/>
 						</CardContent>
 					</Card>
@@ -168,6 +196,7 @@ function CategoryList({
 	setEditing,
 	onSave,
 	onToggle,
+	onMove,
 }: {
 	kind: "income" | "expense";
 	items: CategoryRow[];
@@ -175,6 +204,12 @@ function CategoryList({
 	setEditing: (value: { id: string; name: string } | null) => void;
 	onSave: (kind: "income" | "expense") => void;
 	onToggle: (category: CategoryRow, kind: "income" | "expense") => void;
+	onMove: (
+		items: CategoryRow[],
+		index: number,
+		delta: -1 | 1,
+		kind: "income" | "expense",
+	) => void;
 }) {
 	if (items.length === 0) {
 		return (
@@ -185,7 +220,7 @@ function CategoryList({
 	}
 	return (
 		<ul className="divide-y">
-			{items.map((item) => (
+			{items.map((item, index) => (
 				<li
 					key={item.id}
 					className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
@@ -217,6 +252,24 @@ function CategoryList({
 								{!item.isActive && <Badge variant="outline">Nonaktif</Badge>}
 							</span>
 							<span className="flex gap-1">
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-label="Naikkan urutan"
+									disabled={index === 0}
+									onClick={() => onMove(items, index, -1, kind)}
+								>
+									↑
+								</Button>
+								<Button
+									size="sm"
+									variant="ghost"
+									aria-label="Turunkan urutan"
+									disabled={index === items.length - 1}
+									onClick={() => onMove(items, index, 1, kind)}
+								>
+									↓
+								</Button>
 								<Button
 									size="sm"
 									variant="ghost"

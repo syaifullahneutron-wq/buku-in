@@ -83,12 +83,16 @@ export async function upsertBusinessProfile(
 						businessName: before.businessName,
 						address: before.address,
 						phone: before.phone,
+						utcOffsetMinutes: before.utcOffsetMinutes,
+						shiftReminderHour: before.shiftReminderHour,
 					}
 				: undefined,
 			newValues: {
 				businessName: profile.businessName,
 				address: profile.address,
 				phone: profile.phone,
+				utcOffsetMinutes: profile.utcOffsetMinutes,
+				shiftReminderHour: profile.shiftReminderHour,
 			},
 		},
 	});
@@ -307,6 +311,16 @@ export async function createBackup(
 	await db.backup.deleteMany({
 		where: { userId, kind, createdAt: { lt: cutoff } },
 	});
+	// PRD 5.A: the backup step itself is audited.
+	await db.auditLog.create({
+		data: {
+			userId,
+			action: "CREATE",
+			entity: "backup",
+			entityId: backup.id,
+			newValues: { kind, size },
+		},
+	});
 	return backup;
 }
 
@@ -346,6 +360,9 @@ export async function restoreBackup(userId: string, raw: unknown) {
 		fail(400, "File backup tidak valid");
 	}
 	const payload = raw as BackupPayload;
+
+	// PRD 5.F step 1: snapshot the current data before wiping anything.
+	const safety = await createBackup(userId);
 
 	await db.$transaction(async (tx) => {
 		// Wipe the shop's data in child-first order, then recreate it from the file.
@@ -435,10 +452,12 @@ export async function restoreBackup(userId: string, raw: unknown) {
 			userId,
 			action: "UPDATE",
 			entity: "backup",
+			entityId: safety.id,
 			reason: "Restore data dari file backup",
+			oldValues: { insuranceBackupId: safety.id },
 		},
 	});
-	return { success: true as const };
+	return { success: true as const, safetyBackupId: safety.id };
 }
 
 /** Daily snapshot for every shop; called from the rent cron route. */

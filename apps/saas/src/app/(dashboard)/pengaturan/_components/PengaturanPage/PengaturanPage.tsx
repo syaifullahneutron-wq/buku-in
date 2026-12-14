@@ -143,6 +143,14 @@ function ProfileCard({
 	const [phone, setPhone] = useState(profile?.phone ?? "");
 	// PRD 4.G: the logo is stored as a data URL like expense attachments.
 	const [logoUrl, setLogoUrl] = useState(profile?.logoUrl ?? "");
+	// PRD 5.6: timezone is a fixed offset, Indonesia has three.
+	const [utcOffsetMinutes, setUtcOffsetMinutes] = useState(
+		profile?.utcOffsetMinutes ?? 420,
+	);
+	// PRD 4.E: local hour for the shift reminder.
+	const [shiftReminderHour, setShiftReminderHour] = useState(
+		String(profile?.shiftReminderHour ?? 17),
+	);
 
 	function pickLogo(file: File | undefined) {
 		if (!file) return;
@@ -167,6 +175,8 @@ function ProfileCard({
 				address: address || undefined,
 				phone: phone || undefined,
 				logoUrl: logoUrl || undefined,
+				utcOffsetMinutes,
+				shiftReminderHour: Number(shiftReminderHour),
 			});
 			toast.success("Profil usaha disimpan");
 		} catch (error) {
@@ -208,6 +218,35 @@ function ProfileCard({
 							disabled={disabled}
 							onChange={(e) => setPhone(e.target.value)}
 						/>
+					</div>
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor="business-timezone">Zona Waktu</Label>
+						<NativeSelect
+							id="business-timezone"
+							value={String(utcOffsetMinutes)}
+							disabled={disabled}
+							onChange={(e) => setUtcOffsetMinutes(Number(e.target.value))}
+						>
+							<NativeSelectOption value="420">WIB (UTC+7)</NativeSelectOption>
+							<NativeSelectOption value="480">WITA (UTC+8)</NativeSelectOption>
+							<NativeSelectOption value="540">WIT (UTC+9)</NativeSelectOption>
+							<NativeSelectOption value="0">UTC</NativeSelectOption>
+						</NativeSelect>
+					</div>
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor="shift-reminder-hour">Jam Pengingat Rekap Shift</Label>
+						<NativeSelect
+							id="shift-reminder-hour"
+							value={shiftReminderHour}
+							disabled={disabled}
+							onChange={(e) => setShiftReminderHour(e.target.value)}
+						>
+							{Array.from({ length: 24 }, (_, hour) => (
+								<NativeSelectOption key={hour} value={String(hour)}>
+									{String(hour).padStart(2, "0")}:00
+								</NativeSelectOption>
+							))}
+						</NativeSelect>
 					</div>
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor="business-logo">Logo (PNG/JPG, maks 2MB)</Label>

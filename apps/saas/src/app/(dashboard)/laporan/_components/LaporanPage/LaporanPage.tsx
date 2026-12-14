@@ -13,17 +13,25 @@ import { Input } from "@repo/ui/input";
 import { Label } from "@repo/ui/label";
 import { downloadReportExcel, useReport } from "@/hooks/useFinance";
 import { useBusinessProfile } from "@/hooks/useBusinessSettings";
+import { useUser } from "@/hooks/useUser";
 import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 import { AnimatedRupiah } from "@/components/motion/AnimatedRupiah";
 
-type Preset = "today" | "week" | "month" | "sixMonths" | "year";
+type Preset =
+	| "today"
+	| "yesterday"
+	| "week"
+	| "month"
+	| "sixMonths"
+	| "year";
 
-const presets: Array<{ id: Preset; label: string }> = [
+const presets: Array<{ id: Preset; label: string; ownerOnly?: boolean }> = [
 	{ id: "today", label: "Hari ini" },
+	{ id: "yesterday", label: "Kemarin" },
 	{ id: "week", label: "7 hari" },
 	{ id: "month", label: "Bulan ini" },
-	{ id: "sixMonths", label: "6 bulan" },
-	{ id: "year", label: "Tahun ini" },
+	{ id: "sixMonths", label: "6 bulan", ownerOnly: true },
+	{ id: "year", label: "Tahun ini", ownerOnly: true },
 ];
 
 function shiftMonths(months: number) {
@@ -35,6 +43,11 @@ function shiftMonths(months: number) {
 function presetRange(preset: Preset) {
 	const now = new Date();
 	if (preset === "today") return { from: toDateInput(now), to: toDateInput(now) };
+	if (preset === "yesterday") {
+		const day = new Date(now);
+		day.setDate(day.getDate() - 1);
+		return { from: toDateInput(day), to: toDateInput(day) };
+	}
 	if (preset === "week") {
 		const start = new Date(now);
 		start.setDate(start.getDate() - 6);
@@ -54,6 +67,9 @@ export function LaporanPage() {
 	const [range, setRange] = useState(() => presetRange("month"));
 	const [preset, setPreset] = useState<Preset | null>("month");
 	const { data: report, isLoading } = useReport(range.from, range.to);
+	// PRD 1.B: 6-month and yearly reports are Owner-only.
+	const { user } = useUser();
+	const isOwner = user?.user.appRole === "OWNER";
 	// PRD 1.D: exported/printed reports show the shop identity.
 	const { data: profile } = useBusinessProfile();
 
@@ -120,16 +136,18 @@ export function LaporanPage() {
 				</CardHeader>
 				<CardContent className="flex flex-col gap-3">
 					<div className="flex flex-wrap gap-2">
-						{presets.map((item) => (
-							<Button
-								key={item.id}
-								size="sm"
-								variant={preset === item.id ? "default" : "outline"}
-								onClick={() => applyPreset(item.id)}
-							>
-								{item.label}
-							</Button>
-						))}
+						{presets
+							.filter((item) => !item.ownerOnly || isOwner)
+							.map((item) => (
+								<Button
+									key={item.id}
+									size="sm"
+									variant={preset === item.id ? "default" : "outline"}
+									onClick={() => applyPreset(item.id)}
+								>
+									{item.label}
+								</Button>
+							))}
 					</div>
 					<div className="flex flex-wrap items-end gap-3">
 						<div className="flex flex-col gap-1.5">

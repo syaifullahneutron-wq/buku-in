@@ -94,6 +94,8 @@ export type BusinessProfileRow = {
 	address: string | null;
 	phone: string | null;
 	logoUrl: string | null;
+	utcOffsetMinutes: number;
+	shiftReminderHour: number;
 };
 
 export type AdminRow = {	id: string;
@@ -207,6 +209,8 @@ export type PayrollItemRow = {
 	grossSalary: number;
 	netSalary: number;
 	status: string;
+	// PRD 3.C: no attendance row for this employee in the period.
+	attendanceMissing?: boolean;
 	employee?: { id: string; fullName: string } | null;
 };
 

@@ -39,6 +39,23 @@ export function KaryawanPage() {
 	const [shift, setShift] = useState<"" | "PAGI" | "MALAM">("");
 	const [baseSalary, setBaseSalary] = useState("");
 	const [startDate, setStartDate] = useState(toDateInput(new Date()));
+	// PRD 3.B: the photo is a data URL, same as the shop logo.
+	const [photoUrl, setPhotoUrl] = useState("");
+
+	function pickPhoto(file: File | undefined) {
+		if (!file) return;
+		if (!/^image\/(png|jpe?g)$/.test(file.type)) {
+			toast.error("Foto harus PNG/JPG");
+			return;
+		}
+		if (file.size > 2 * 1024 * 1024) {
+			toast.error("Foto maksimal 2MB");
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => setPhotoUrl(reader.result as string);
+		reader.readAsDataURL(file);
+	}
 
 	function resetForm() {
 		setEditingId(null);
@@ -49,6 +66,7 @@ export function KaryawanPage() {
 		setShift("");
 		setBaseSalary("");
 		setStartDate(toDateInput(new Date()));
+		setPhotoUrl("");
 	}
 
 	async function submit(e: React.FormEvent) {
@@ -65,6 +83,7 @@ export function KaryawanPage() {
 			shift: shift || undefined,
 			baseSalary: Number(baseSalary) || 0,
 			startDate: startDate ? new Date(startDate) : undefined,
+			photoUrl: photoUrl || undefined,
 		};
 		try {
 			if (editingId) {
@@ -191,6 +210,26 @@ export function KaryawanPage() {
 									onChange={(e) => setBaseSalary(e.target.value)}
 								/>
 							</div>
+							<div className="flex flex-col gap-1.5">
+								<Label htmlFor="employee-photo">Foto (PNG/JPG, maks 2MB)</Label>
+								<div className="flex items-center gap-3">
+									{photoUrl && (
+										// biome-ignore lint/performance/noImgElement: data URL, not a remote asset
+										<img
+											src={photoUrl}
+											alt="Foto karyawan"
+											className="h-12 w-12 rounded-full border object-cover"
+										/>
+									)}
+									<Input
+										id="employee-photo"
+										type="file"
+										accept="image/png,image/jpeg"
+										onChange={(e) => pickPhoto(e.target.files?.[0])}
+										className="file:text-foreground"
+									/>
+								</div>
+							</div>
 							<div className="flex gap-2">
 								<Button
 									type="submit"
@@ -221,21 +260,35 @@ export function KaryawanPage() {
 										key={emp.id}
 										className="flex items-center justify-between gap-3 py-3"
 									>
-										<div className="min-w-0">
-											<div className="flex items-center gap-2">
-												<p className="truncate font-medium">{emp.fullName}</p>
-												<Badge
-													variant={
-														emp.status === "ACTIVE" ? "default" : "secondary"
-													}
-												>
-													{emp.status === "ACTIVE" ? "Aktif" : "Nonaktif"}
-												</Badge>
+										<div className="flex min-w-0 items-center gap-3">
+											{emp.photoUrl ? (
+												// biome-ignore lint/performance/noImgElement: data URL, not a remote asset
+												<img
+													src={emp.photoUrl}
+													alt={emp.fullName}
+													className="h-9 w-9 shrink-0 rounded-full border object-cover"
+												/>
+											) : (
+												<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs text-muted-foreground">
+													{emp.fullName.slice(0, 1).toUpperCase()}
+												</span>
+											)}
+											<div className="min-w-0">
+												<div className="flex items-center gap-2">
+													<p className="truncate font-medium">{emp.fullName}</p>
+													<Badge
+														variant={
+															emp.status === "ACTIVE" ? "default" : "secondary"
+														}
+													>
+														{emp.status === "ACTIVE" ? "Aktif" : "Nonaktif"}
+													</Badge>
+												</div>
+												<p className="text-xs text-muted-foreground">
+													{emp.position ?? "-"} ·{" "}
+													{formatRupiah(emp.baseSalary)}
+												</p>
 											</div>
-											<p className="text-xs text-muted-foreground">
-												{emp.position ?? "-"} ·{" "}
-												{formatRupiah(emp.baseSalary)}
-											</p>
 										</div>
 										<div className="flex shrink-0 gap-1">
 											<Button
@@ -269,6 +322,7 @@ export function KaryawanPage() {
 													setStartDate(
 														emp.startDate ? toDateInput(emp.startDate) : "",
 													);
+													setPhotoUrl(emp.photoUrl ?? "");
 												}}
 											>
 												Ubah
