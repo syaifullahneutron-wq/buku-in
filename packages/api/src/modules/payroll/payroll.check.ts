@@ -10,11 +10,12 @@ import {
 	cancelPayrollPayment,
 	createEmployee,
 	createPayrollPeriod,
+	listPayrollPeriods,
 	payPayrollPeriod,
 	savePayrollRule,
 	submitPayrollPeriod,
 } from "./service";
-import { getBalances, utcDay } from "../finance/service";
+import { createShiftRecap, getBalances, utcDay } from "../finance/service";
 
 function assert(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new Error(`FAILED: ${message}`);
@@ -137,6 +138,40 @@ async function main() {
 			(e: Error) => e.message,
 		);
 		assert(accepted !== "accepted", "a Draft period must not be cancelled again");
+
+		// PRD 3.E: shift targets compare against ShiftRecap revenue.
+		await savePayrollRule(user.id, {
+			bonusOnTime: 10_000,
+			bonusOnTimeMinDays: 1,
+			deductLate: 5_000,
+			deductAbsent: 25_000,
+			deductLeave: 7_000,
+			deductSick: 0,
+			deductHoliday: 0,
+			targetPagi: 50_000,
+			targetMalam: 40_000,
+		});
+		await createShiftRecap(user.id, {
+			date: utcDay(),
+			shift: "PAGI",
+			cashIncome: 60_000,
+			transferIncome: 0,
+		});
+		const withTargets = await listPayrollPeriods(user.id);
+		const today = withTargets.find((p) => p.id === period.id);
+		assert(today?.targets !== undefined, "period must carry targets");
+		assert(
+			today.targets.PAGI.actual === 60_000,
+			`PAGI actual: ${today.targets.PAGI.actual}`,
+		);
+		assert(
+			today.targets.PAGI.actual >= today.targets.PAGI.target,
+			"PAGI target must show as reached",
+		);
+		assert(
+			today.targets.MALAM.actual === 0,
+			`MALAM actual: ${today.targets.MALAM.actual}`,
+		);
 
 		console.log("OK payroll pay/cancel: balance, reversal reason, status lock");
 	} finally {

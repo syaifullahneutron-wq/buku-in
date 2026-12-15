@@ -233,26 +233,26 @@ export async function listPayrollPeriods(userId: string) {
 		}),
 		getPayrollRule(userId),
 	]);
-	if (periods.length === 0) return periods;
+	if (periods.length === 0) return [];
 
 	// PRD 3.E: compare each period's shift income with the Owner's target.
-	const incomes = await db.income.findMany({
+	// Shift revenue lives in ShiftRecap (createShiftRecap never writes an
+	// Income row), so reading Income here left `actual` stuck at 0.
+	const recaps = await db.shiftRecap.findMany({
 		where: {
 			userId,
-			deletedAt: null,
 			date: {
 				gte: periods[periods.length - 1]!.startDate,
 				lte: periods[0]!.endDate,
 			},
 		},
-		select: { date: true, shift: true, amount: true },
+		select: { date: true, shift: true, totalIncome: true },
 	});
 	const byDay = new Map<string, { PAGI: number; MALAM: number }>();
-	for (const income of incomes) {
-		const key = income.date.toISOString().slice(0, 10);
+	for (const recap of recaps) {
+		const key = recap.date.toISOString().slice(0, 10);
 		const day = byDay.get(key) ?? { PAGI: 0, MALAM: 0 };
-		if (income.shift === "PAGI") day.PAGI += income.amount;
-		if (income.shift === "MALAM") day.MALAM += income.amount;
+		day[recap.shift] += recap.totalIncome;
 		byDay.set(key, day);
 	}
 

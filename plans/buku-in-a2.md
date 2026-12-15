@@ -467,6 +467,10 @@ Acceptance Criteria
 •	Pembatalan pembayaran menghasilkan transaksi pembalik.
 •	Slip gaji dapat diekspor menjadi PDF.
 •	Seluruh perubahan gaji dan pembayaran tercatat dalam audit log.
+
+Catatan implementasi Fitur 3
+- Bonus Target Shift (PRD 3.E): Owner mengisi target Shift Pagi & Malam di aturan payroll (`PayrollRule.targetPagi/targetMalam`). `GET /api/payroll/periods` membandingkan total omzet shift pada periode gaji dengan target per shift (sumber: `ShiftRecap.totalIncome`); UI Penggajian menampilkan "Target Pagi/Malam ... tercapai/belum".
+- Target bersifat **per periode gaji**, bukan per hari. Nominal bonus tidak dihitung otomatis: Owner memilih karyawan dan mengisi "Bonus target shift" per item (`PayrollItem.bonusTarget`). Rincian bonus lain: `bonusOnTime`, `bonusProject` (+ `projectNote`), `bonusOvertime`.
 ________________________________________
 FITUR 4 — Manajemen Pengguna, Hak Akses, dan Notifikasi
 Deskripsi
