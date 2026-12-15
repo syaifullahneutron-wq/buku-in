@@ -276,10 +276,11 @@ Acceptance Criteria
 Catatan implementasi Fitur 2
 - Tabel: `balance_account`, `balance_movement`, `shift_recap`, `income`, `expense`, `income_category`, `expense_category`, `balance_adjustment`, `rent_setting`, `rent_charge`, `audit_log`. Role aplikasi: `User.appRole` (`OWNER`/`ADMIN`).
 - Edit/hapus transaksi: `PATCH /api/finance/transactions/:id` dan `DELETE /api/finance/transactions/:id`. Wajib menyertakan `reason` dan `expectedUpdatedAt` (optimistic lock dari `income.updatedAt`/`expense.updatedAt` yang dikirim di daftar mutasi). Owner bebas waktu; Admin hanya 24 jam dan tidak boleh hapus. Sewa (`RENT`) dan gaji (`SALARY`) ditolak (400). Setiap perubahan menulis `audit_log` di transaksi DB yang sama (`packages/api/src/lib/audit.ts`).
-- Self-check: `pnpm --filter @repo/api check:tx` (saldo, audit log, stale lock, proteksi sewa) dan `check:rent`.
+- Self-check: `pnpm --filter @repo/api check:tx` (saldo, audit log, stale lock, proteksi sewa, lampiran) dan `check:rent`.
 - API: `packages/api/src/modules/finance/` (service, settings, router) di-mount di `/api/finance`.
 - UI: `/pemasukan`, `/pengeluaran`, `/kategori`, `/pengaturan` di `apps/saas`.
-- Lampiran bukti: format JPG/PNG divalidasi di klien (maks 2MB) dan disimpan sebagai data URL di kolom `attachment_url` sampai object storage dikonfigurasi.
+- Lampiran bukti (PRD 2.I): format JPG/PNG divalidasi di klien (maks 2MB) dan disimpan sebagai data URL di kolom `attachment_url` pada `expense` **dan** `income`; tautan "Bukti" muncul di riwayat Pemasukan/Pengeluaran. `pruneOldAttachments()` mengosongkan lampiran yang lebih tua dari satu tahun (dipanggil cron), baris transaksinya tetap ada. Object storage belum dipakai.
+- Self-check `check:tx` juga memastikan lampiran pemasukan tersimpan, muncul di daftar mutasi, dan terhapus oleh pemangkasan satu tahun.
 - Sewa otomatis: endpoint idempoten `GET /api/cron/rent` (header `Authorization: Bearer $CRON_SECRET`) memanggil `syncRentCharges()` untuk mengejar tanggal terlewat. Dijadwalkan harian lewat `apps/saas/vercel.json` (atau cron eksternal/Railway).
 - Sinkronisasi manual tetap tersedia di halaman Pengaturan ("Sinkronkan Sekarang") dan `POST /api/finance/rent/sync`.
 - Tanggal bisnis diperlakukan sebagai tanggal kalender UTC; zona waktu Owner belum diterapkan.

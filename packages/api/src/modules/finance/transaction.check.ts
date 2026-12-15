@@ -10,8 +10,11 @@ import { db } from "@repo/database";
 import {
 	assertReportRange,
 	createExpense,
+	createIncome,
 	deleteTransaction,
 	getBalances,
+	listMovements,
+	pruneOldAttachments,
 	updateTransaction,
 	utcDay,
 } from "./service";
@@ -177,6 +180,44 @@ async function main() {
 			from: new Date("2026-01-01"),
 			to: new Date("2026-06-01"),
 		});
+
+		// PRD 2.I: a receipt photo is optional on income too, shown in the list,
+		// and dropped after a year. The far-past `now` keeps the prune scoped to
+		// the row created here.
+		const receipt = "data:image/png;base64,iVBORw0KGgo=";
+		const incomeRow = await createIncome(user.id, {
+			date: utcDay(),
+			amount: 5_000,
+			method: "CASH",
+			attachmentUrl: receipt,
+		});
+		const listed = await listMovements(
+			user.id,
+			{ limit: 10, offset: 0 },
+			"OWNER",
+			user.id,
+		);
+		const listedIncome = listed.find(
+			(row) => row.referenceType === "income" && row.referenceId === incomeRow.id,
+		);
+		assert(listedIncome !== undefined, "income movement must be listed");
+		assert(
+			listedIncome.attachmentUrl === receipt,
+			"income receipt must appear in the movement list",
+		);
+		await db.income.update({
+			where: { id: incomeRow.id },
+			data: { createdAt: new Date("2015-01-01") },
+		});
+		const pruned = await pruneOldAttachments(new Date("2017-01-01"));
+		assert(pruned >= 1, `pruned attachments: ${pruned}`);
+		const prunedIncome = await db.income.findUniqueOrThrow({
+			where: { id: incomeRow.id },
+		});
+		assert(
+			prunedIncome.attachmentUrl === null,
+			"old income receipt must be pruned after a year",
+		);
 
 		console.log("OK transaction edit/delete: balance, audit log, stale lock");
 	} finally {

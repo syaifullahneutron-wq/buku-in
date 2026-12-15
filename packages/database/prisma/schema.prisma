@@ -413,6 +413,8 @@ model Income {
   description String?
   amount      Int
   method      PaymentMethod
+  // PRD 2.I: optional receipt photo, pruned after a year.
+  attachmentUrl String?
   referenceId String?
   // PRD 2.G: an Admin may only edit its own transactions.
   createdById String?

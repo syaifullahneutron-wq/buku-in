@@ -28,6 +28,9 @@ import { formatDate, formatRupiah, toDateInput } from "@/lib/format";
 
 type Tab = "tambahan" | "rekap";
 
+// 2MB cap keeps the data URL small enough for the text column.
+const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+
 export function PemasukanPage() {
 	const [tab, setTab] = useState<Tab>("tambahan");
 	const [date, setDate] = useState(toDateInput(new Date()));
@@ -35,6 +38,7 @@ export function PemasukanPage() {
 	const [description, setDescription] = useState("");
 	const [amount, setAmount] = useState("");
 	const [method, setMethod] = useState<"CASH" | "TRANSFER">("CASH");
+	const [attachmentUrl, setAttachmentUrl] = useState<string | undefined>();
 
 	const [shift, setShift] = useState<"PAGI" | "MALAM">("PAGI");
 	const [cashIncome, setCashIncome] = useState("");
@@ -48,6 +52,25 @@ export function PemasukanPage() {
 	const createRecap = useCreateShiftRecap();
 
 	const incomes = (movements ?? []).filter((m) => m.type === "INCOME");
+
+	// PRD 2.I: optional receipt photo, same limits as the expense form.
+	function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		if (!file.type.startsWith("image/")) {
+			toast.error("Lampiran hanya menerima format gambar");
+			e.target.value = "";
+			return;
+		}
+		if (file.size > MAX_ATTACHMENT_BYTES) {
+			toast.error("Ukuran gambar maksimal 2MB");
+			e.target.value = "";
+			return;
+		}
+		const reader = new FileReader();
+		reader.onload = () => setAttachmentUrl(reader.result as string);
+		reader.readAsDataURL(file);
+	}
 
 	function submitIncome(e: React.FormEvent) {
 		e.preventDefault();
@@ -68,10 +91,12 @@ export function PemasukanPage() {
 				description: description || undefined,
 				amount: value,
 				method,
+				attachmentUrl,
 			});
 			toast.success("Pemasukan tercatat");
 			setAmount("");
 			setDescription("");
+			setAttachmentUrl(undefined);
 			setConfirmTab(null);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
@@ -215,6 +240,18 @@ export function PemasukanPage() {
 										onChange={(e) => setAmount(e.target.value)}
 									/>
 								</div>
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor="income-attachment">
+										Lampiran (gambar, maks 2MB)
+									</Label>
+									<Input
+										id="income-attachment"
+										type="file"
+										accept="image/*"
+										onChange={onFile}
+										className="file:text-foreground"
+									/>
+								</div>
 								<Button type="submit" disabled={createIncome.isPending}>
 									{createIncome.isPending ? "Menyimpan..." : "Simpan Pemasukan"}
 								</Button>
@@ -305,6 +342,16 @@ export function PemasukanPage() {
 											<span className="font-medium text-emerald-500">
 												+{formatRupiah(m.amountIn)}
 											</span>
+											{m.attachmentUrl && (
+												<a
+													href={m.attachmentUrl}
+													target="_blank"
+													rel="noreferrer"
+													className="text-xs underline"
+												>
+													Bukti
+												</a>
+											)}
 											<TransactionActions row={m} />
 										</div>
 									</li>

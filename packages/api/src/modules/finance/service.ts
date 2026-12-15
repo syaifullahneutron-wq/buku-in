@@ -145,7 +145,13 @@ export async function listMovements(
 		incomeIds.length
 			? db.income.findMany({
 					where: { id: { in: incomeIds } },
-					select: { id: true, updatedAt: true, categoryId: true, createdById: true },
+					select: {
+						id: true,
+						updatedAt: true,
+						attachmentUrl: true,
+						categoryId: true,
+						createdById: true,
+					},
 				})
 			: [],
 		expenseIds.length
@@ -173,7 +179,7 @@ export async function listMovements(
 	for (const row of incomes) {
 		source.set(row.id, {
 			updatedAt: row.updatedAt,
-			attachmentUrl: null,
+			attachmentUrl: row.attachmentUrl,
 			categoryId: row.categoryId,
 			createdById: row.createdById,
 		});
@@ -226,6 +232,7 @@ export async function createIncome(
 				description: data.description,
 				amount: data.amount,
 				method: data.method,
+				attachmentUrl: data.attachmentUrl,
 				createdById: actorId,
 			},
 		});
@@ -606,7 +613,11 @@ export async function pruneOldAttachments(now = new Date()) {
 		where: { attachmentUrl: { not: null }, createdAt: { lt: cutoff } },
 		data: { attachmentUrl: null },
 	});
-	return result.count;
+	const incomes = await db.income.updateMany({
+		where: { attachmentUrl: { not: null }, createdAt: { lt: cutoff } },
+		data: { attachmentUrl: null },
+	});
+	return result.count + incomes.count;
 }
 
 export async function syncRentCharges(targetDate?: Date) {
@@ -1021,6 +1032,7 @@ export async function updateTransaction(
 					description: data.description,
 					amount: amountIn,
 					method,
+					attachmentUrl: data.attachmentUrl,
 				},
 			});
 		}

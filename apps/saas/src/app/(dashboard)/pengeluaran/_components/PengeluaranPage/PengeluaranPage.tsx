@@ -249,6 +249,16 @@ export function PengeluaranPage() {
 											<span className="font-medium text-rose-500">
 												-{formatRupiah(m.amountOut)}
 											</span>
+											{m.attachmentUrl && (
+												<a
+													href={m.attachmentUrl}
+													target="_blank"
+													rel="noreferrer"
+													className="text-xs underline"
+												>
+													Bukti
+												</a>
+											)}
 											<TransactionActions row={m} />
 										</div>
 									</li>

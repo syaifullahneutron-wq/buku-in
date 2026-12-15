@@ -13,6 +13,7 @@ export const incomeSchema = z.object({
 	description: z.string().max(500).optional(),
 	amount: idrAmount,
 	method: z.enum(["CASH", "TRANSFER"]),
+	attachmentUrl: z.string().optional(),
 });
 
 export const expenseSchema = z.object({
