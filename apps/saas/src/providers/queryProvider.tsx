@@ -7,10 +7,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
-			staleTime: 5 * 60 * 1000,
+			// PRD 4.D: a second user's edits must show up without a manual reload.
+			staleTime: 30 * 1000,
 			gcTime: 10 * 60 * 1000,
 			retry: 3,
-			refetchOnWindowFocus: false,
+			refetchOnWindowFocus: true,
 		},
 	},
 });

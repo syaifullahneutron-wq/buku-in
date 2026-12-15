@@ -147,6 +147,19 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 					password,
 				},
 			});
+			// PRD 5.A: account changes are part of the audit trail.
+			await writeAuditTx(tx, ownerId, {
+				action: "CREATE",
+				entity: "user",
+				entityId: userId,
+				newValues: {
+					name: data.name,
+					username: data.username,
+					email: data.email,
+					appRole: $Enums.AppRole.ADMIN,
+				},
+				reason: "Owner mengundang Admin",
+			});
 			return created;
 		});
 		let invited = true;
@@ -193,9 +206,20 @@ export async function setAdminActive(
 	if (user.appRole === $Enums.AppRole.OWNER) {
 		fail(400, "Tidak dapat menonaktifkan Owner");
 	}
-	await db.user.update({
-		where: { id: adminId },
-		data: { isBanned: !isActive },
+	await db.$transaction(async (tx) => {
+		await tx.user.update({
+			where: { id: adminId },
+			data: { isBanned: !isActive },
+		});
+		// PRD 5.A: account changes are part of the audit trail.
+		await writeAuditTx(tx, ownerId, {
+			action: "UPDATE",
+			entity: "user",
+			entityId: adminId,
+			oldValues: { isBanned: user.isBanned },
+			newValues: { isBanned: !isActive },
+			reason: isActive ? "Owner mengaktifkan Admin" : "Owner menonaktifkan Admin",
+		});
 	});
 	return { success: true as const };
 }
