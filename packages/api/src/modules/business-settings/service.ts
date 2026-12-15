@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { auth, hashPassword } from "@repo/auth";
 import { $Enums, Prisma, db } from "@repo/database";
 import { env } from "@repo/env";
@@ -324,12 +326,28 @@ export async function createBackup(
 	kind: $Enums.BackupKind = $Enums.BackupKind.MANUAL,
 ) {
 	const payload = await exportAllData(userId);
-	const size = JSON.stringify(payload).length;
+	const json = JSON.stringify(payload);
 	const backup = await db.backup.create({
-		data: { userId, kind, size, payload: payload as never },
+		data: { userId, kind, size: json.length, payload: payload as never },
 		select: { id: true, kind: true, size: true, createdAt: true },
 	});
-	// PRD 5.E: backups are kept without a time limit; no pruning here.
+	// PRD 5.E: a copy on separate storage, so a broken database does not take
+	// the backups with it. shortcut: a failed disk write is reported, not fatal
+	// (serverless filesystems are read-only), upgrade to object storage when a
+	// durable off-site target is available.
+	let filePath: string | null = null;
+	try {
+		const dir = process.env.BACKUP_DIR ?? ".backups";
+		await mkdir(dir, { recursive: true });
+		filePath = join(
+			dir,
+			`${backup.createdAt.toISOString().replace(/[:.]/g, "-")}-${kind.toLowerCase()}-${userId}.json`,
+		);
+		await writeFile(filePath, json, "utf8");
+	} catch (error) {
+		console.warn("Backup file copy failed:", error);
+		filePath = null;
+	}
 	// PRD 5.A: the backup step itself is audited.
 	await db.auditLog.create({
 		data: {
@@ -337,10 +355,10 @@ export async function createBackup(
 			action: "CREATE",
 			entity: "backup",
 			entityId: backup.id,
-			newValues: { kind, size },
+			newValues: { kind, size: json.length, filePath },
 		},
 	});
-	return backup;
+	return { ...backup, filePath };
 }
 
 export async function listBackups(userId: string) {

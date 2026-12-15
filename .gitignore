@@ -61,3 +61,6 @@ apps/docs/next-env.d.ts
 
 # Sentry Config File
 .env.sentry-build-plugin
+
+# local off-site backup copies (PRD 5.E)
+.backups/

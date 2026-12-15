@@ -5,6 +5,7 @@
  * Covers: restore brings the data back to the snapshot, a safety backup of the
  * pre-restore state is stored first, and the restore is audited with a reason.
  */
+import { existsSync, rmSync } from "node:fs";
 import { db } from "@repo/database";
 import { createBackup, exportAllData, restoreBackup } from "./service";
 
@@ -32,6 +33,14 @@ async function main() {
 			});
 		await income("sebelum backup");
 		const snapshot = await createBackup(user.id);
+
+		// PRD 5.E: the backup is also written outside the database.
+		assert(Boolean(snapshot.filePath), "backup must be copied to disk");
+		assert(
+			existsSync(snapshot.filePath!),
+			`backup file missing: ${snapshot.filePath}`,
+		);
+		rmSync(snapshot.filePath!, { force: true });
 
 		await income("sesudah backup");
 		assert(

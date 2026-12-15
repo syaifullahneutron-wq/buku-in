@@ -137,6 +137,10 @@ Pengguna dapat mengekspor laporan dalam format:
 •	Excel.
 Laporan menampilkan identitas usaha berupa nama toko, alamat, nomor telepon, dan logo.
 Identitas usaha dapat diatur oleh Owner.
+
+Catatan implementasi ekspor
+- Excel dibuat di server (`exportReportXlsx` di `packages/api/src/modules/finance/export.ts`, memakai `exceljs`), memuat identitas usaha dan menghormati batas akses role.
+- PDF laporan dan slip gaji memakai halaman cetak (`window.print()` di `/laporan` dan `/penggajian/slip` dengan CSS `@media print`), lalu pengguna memilih "Save as PDF". Belum ada file PDF yang dibuat di server karena workspace belum memakai dependency PDF; ini deviasi sadar dan perlu dependency baru bila nanti butuh unduhan PDF langsung.
 Acceptance Criteria
 •	Dashboard menampilkan data berdasarkan periode yang dipilih.
 •	Saldo Cash dan Transfer diperbarui setelah transaksi berhasil disimpan.
@@ -617,6 +621,15 @@ Acceptance Criteria
 •	Sistem membuat backup kondisi terbaru sebelum restore.
 •	Aktivitas restore tercatat.
 ________________________________________
+Catatan implementasi Fitur 5
+- Backup: `POST /api/business-settings/backup` (manual) dan cron `/api/cron/rent` (otomatis; dijaga sekali per hari walau cron berjalan tiap jam). Payload JSON disimpan di tabel `backup` **dan** ditulis sebagai file di folder `BACKUP_DIR` (default `.backups/`); kegagalan tulis file dicatat di log tetapi tidak membatalkan backup database.
+- Retensi: tanpa batas waktu, tidak ada pemangkasan otomatis.
+- Restore: `POST /api/business-settings/backups/:id/restore` dan `POST /api/business-settings/restore` (file unggahan). Urutan: safety backup → timpa data → audit. UI meminta konfirmasi lebih dulu.
+- Riwayat login: `GET /api/business-settings/sessions` (100 sesi terakhir: perangkat, waktu aktif terakhir, waktu sesi berakhir) dan `GET /api/business-settings/login-failures`.
+- Audit log hanya punya endpoint baca (`GET /api/business-settings/audit-logs`, Owner saja), jadi Admin tidak dapat mengubahnya.
+- Idle logout 30 menit dengan peringatan pada menit ke-28 (`apps/saas/src/components/layouts/IdleLogout`).
+- Sesi pertama: login memakai username **atau** email; undangan Admin dikirim sebagai email reset password.
+
 4. User Flow Utama
 4.1 Flow Login
 1.	Pengguna membuka halaman login.
