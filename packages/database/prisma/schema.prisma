@@ -793,6 +793,8 @@ model PayrollRule {
   deductHoliday Int     @default(0)
   targetPagi   Int      @default(0)
   targetMalam  Int      @default(0)
+  /// Paid per day a present employee's shift hits its revenue target. 0 = off.
+  bonusDailyTarget Int  @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

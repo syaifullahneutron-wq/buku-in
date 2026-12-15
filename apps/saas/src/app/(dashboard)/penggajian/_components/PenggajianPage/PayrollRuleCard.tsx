@@ -24,6 +24,7 @@ const FIELDS: Array<{ key: keyof PayrollRuleInputData; label: string }> = [
 	{ key: "deductHoliday", label: "Potongan libur toko (per hari, 0 = tetap dibayar)" },
 	{ key: "targetPagi", label: "Target pemasukan Shift Pagi" },
 	{ key: "targetMalam", label: "Target pemasukan Shift Malam" },
+	{ key: "bonusDailyTarget", label: "Bonus per hari target tercapai (0 = nonaktif)" },
 ];
 
 /** PRD 3.F: the Owner sets these once; new periods use them as the starting point. */

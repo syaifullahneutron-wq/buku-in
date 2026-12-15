@@ -150,6 +150,7 @@ export type PayrollRuleRow = {
 	deductHoliday: number;
 	targetPagi: number;
 	targetMalam: number;
+	bonusDailyTarget: number;
 };
 
 export type LoginSessionRow = {

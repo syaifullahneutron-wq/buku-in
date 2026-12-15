@@ -20,6 +20,17 @@ export async function listEmployees(userId: string) {
 	});
 }
 
+/** The attendance file writes shifts as free text ("Pagi", "Shift Malam"). */
+function shiftOf(
+	value: string | null | undefined,
+	fallback: string | null | undefined,
+): "PAGI" | "MALAM" | null {
+	const text = value?.toLowerCase() ?? "";
+	if (text.includes("pagi")) return "PAGI";
+	if (text.includes("malam")) return "MALAM";
+	return fallback === "PAGI" || fallback === "MALAM" ? fallback : null;
+}
+
 const EMPTY_RULE = {
 	bonusOnTime: 0,
 	bonusOnTimeMinDays: 0,
@@ -30,6 +41,7 @@ const EMPTY_RULE = {
 	deductHoliday: 0,
 	targetPagi: 0,
 	targetMalam: 0,
+	bonusDailyTarget: 0,
 };
 
 export async function getPayrollRule(userId: string) {
@@ -294,16 +306,42 @@ export async function createPayrollPeriod(
 		gte: utcDay(data.startDate),
 		lte: utcDay(data.endDate),
 	};
-	const [rule, records] = await Promise.all([
+	const [rule, records, recaps] = await Promise.all([
 		getPayrollRule(userId),
 		db.attendanceRecord.findMany({
 			where: { employeeId: { in: employees.map((e) => e.id) }, date: range },
-			select: { employeeId: true, statusKehadiran: true, statusKetepatan: true },
+			select: {
+				employeeId: true,
+				date: true,
+				shift: true,
+				statusKehadiran: true,
+				statusKetepatan: true,
+			},
+		}),
+		// PRD 3.E: the daily-target bonus needs the per-day shift revenue.
+		db.shiftRecap.findMany({
+			where: { userId, date: range },
+			select: { date: true, shift: true, totalIncome: true },
 		}),
 	]);
+	const empById = new Map(employees.map((e) => [e.id, e]));
+	const recapByDay = new Map<string, number>();
+	for (const recap of recaps) {
+		const key = `${recap.date.toISOString().slice(0, 10)}|${recap.shift}`;
+		recapByDay.set(key, (recapByDay.get(key) ?? 0) + recap.totalIncome);
+	}
 	const stats = new Map<
 		string,
-		{ onTime: number; late: number; absent: number; leave: number; sick: number; holiday: number }
+		{
+			onTime: number;
+			late: number;
+			absent: number;
+			leave: number;
+			sick: number;
+			holiday: number;
+			// Distinct days that earned the daily-target bonus.
+			targetDays: Set<string>;
+		}
 	>();
 	for (const record of records) {
 		if (!record.employeeId) continue;
@@ -314,6 +352,7 @@ export async function createPayrollPeriod(
 			leave: 0,
 			sick: 0,
 			holiday: 0,
+			targetDays: new Set<string>(),
 		};
 		const ketepatan = record.statusKetepatan?.toLowerCase() ?? "";
 		if (ketepatan.startsWith("tepat")) row.onTime += 1;
@@ -324,6 +363,15 @@ export async function createPayrollPeriod(
 		else if (kehadiran.includes("izin")) row.leave += 1;
 		else if (kehadiran.includes("sakit")) row.sick += 1;
 		else if (kehadiran.includes("libur")) row.holiday += 1;
+		else {
+			// Present that day: count it when the period's shift target was hit.
+			const shift = shiftOf(record.shift, empById.get(record.employeeId)?.shift);
+			const day = record.date.toISOString().slice(0, 10);
+			const target = shift === "PAGI" ? rule.targetPagi : rule.targetMalam;
+			if (shift && target > 0 && (recapByDay.get(`${day}|${shift}`) ?? 0) >= target) {
+				row.targetDays.add(day);
+			}
+		}
 		stats.set(record.employeeId, row);
 	}
 	return db.$transaction(async (tx) => {
@@ -343,6 +391,7 @@ export async function createPayrollPeriod(
 			const eligible =
 				(row?.onTime ?? 0) >= rule.bonusOnTimeMinDays && (row?.onTime ?? 0) > 0;
 			const bonusOnTime = eligible ? (row?.onTime ?? 0) * rule.bonusOnTime : 0;
+			const bonusTarget = (row?.targetDays.size ?? 0) * rule.bonusDailyTarget;
 			const deductLate = (row?.late ?? 0) * rule.deductLate;
 			const deductOther =
 				(row?.absent ?? 0) * rule.deductAbsent +
@@ -351,11 +400,11 @@ export async function createPayrollPeriod(
 				(row?.holiday ?? 0) * rule.deductHoliday;
 			const { gross, net } = sumItem(
 				emp.baseSalary,
-				{ onTime: bonusOnTime, target: 0, project: 0, overtime: 0 },
+				{ onTime: bonusOnTime, target: bonusTarget, project: 0, overtime: 0 },
 				{ late: deductLate, other: deductOther },
 			);
 			totalGross += gross;
-			totalBonus += bonusOnTime;
+			totalBonus += bonusOnTime + bonusTarget;
 			totalDeduct += deductLate + deductOther;
 			totalNet += net;
 			await tx.payrollItem.create({
@@ -366,6 +415,7 @@ export async function createPayrollPeriod(
 					attendanceMissing: !row,
 					baseSalary: emp.baseSalary,
 					bonusOnTime,
+					bonusTarget,
 					deductLate,
 					deductOther,
 					grossSalary: gross,

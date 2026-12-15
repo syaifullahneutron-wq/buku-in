@@ -70,6 +70,8 @@ export const payrollRuleSchema = z.object({
 	deductHoliday: idr,
 	targetPagi: idr,
 	targetMalam: idr,
+	// Nominal per hari saat karyawan hadir dan shiftnya mencapai target.
+	bonusDailyTarget: idr,
 });
 
 /** PRD 3.I: cancelling a paid payroll needs a written reason. */
