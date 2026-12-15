@@ -480,13 +480,29 @@ export async function restoreBackup(userId: string, raw: unknown) {
 }
 
 /** Daily snapshot for every shop; called from the rent cron route. */
-export async function createAutoBackups() {
+export async function createAutoBackups(now = new Date()) {
+	const dayStart = new Date(
+		Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+	);
 	const owners = await db.user.findMany({
 		where: { appRole: $Enums.AppRole.OWNER },
 		select: { id: true },
 	});
+	let created = 0;
 	for (const owner of owners) {
+		// PRD 5.E: one automatic backup a day. The cron runs hourly and backups
+		// are kept without a time limit, so without this guard they pile up.
+		const existing = await db.backup.findFirst({
+			where: {
+				userId: owner.id,
+				kind: $Enums.BackupKind.AUTO,
+				createdAt: { gte: dayStart },
+			},
+			select: { id: true },
+		});
+		if (existing) continue;
 		await createBackup(owner.id, $Enums.BackupKind.AUTO);
+		created += 1;
 	}
-	return { shops: owners.length };
+	return { shops: owners.length, created };
 }
