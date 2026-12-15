@@ -203,6 +203,7 @@ export type PayrollItemRow = {
 	bonusOnTime: number;
 	bonusTarget: number;
 	bonusProject: number;
+	projectNote?: string | null;
 	bonusOvertime: number;
 	deductLate: number;
 	deductOther: number;

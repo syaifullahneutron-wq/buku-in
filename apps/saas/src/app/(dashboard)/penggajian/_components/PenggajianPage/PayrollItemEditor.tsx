@@ -54,6 +54,8 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 	}));
 	// PRD 3.A: a manual final salary needs a written reason.
 	const [reason, setReason] = useState("");
+	// PRD 3.E: optional note for the project bonus.
+	const [projectNote, setProjectNote] = useState(item.projectNote ?? "");
 	const update = useUpdatePayrollItem();
 
 	async function submit(e: React.FormEvent) {
@@ -71,6 +73,7 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 					bonusOnTime: Number(values.bonusOnTime) || 0,
 					bonusTarget: Number(values.bonusTarget) || 0,
 					bonusProject: Number(values.bonusProject) || 0,
+					projectNote: projectNote.trim() || undefined,
 					bonusOvertime: Number(values.bonusOvertime) || 0,
 					deductLate: Number(values.deductLate) || 0,
 					deductOther: Number(values.deductOther) || 0,
@@ -118,6 +121,16 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 								/>
 							</div>
 						))}
+					</div>
+
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor={`${item.id}-project-note`}>Keterangan bonus proyek</Label>
+						<Input
+							id={`${item.id}-project-note`}
+							value={projectNote}
+							placeholder="Opsional, mis. nama proyek"
+							onChange={(e) => setProjectNote(e.target.value)}
+						/>
 					</div>
 
 					<div className="flex flex-col gap-1.5">

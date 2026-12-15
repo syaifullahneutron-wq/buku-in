@@ -128,6 +128,14 @@ export function PayrollSlipPage({ periodId }: { periodId: string }) {
 									<td className="py-0.5 text-right">{formatRupiah(row.value)}</td>
 								</tr>
 							))}
+							{item.projectNote && (
+								<tr>
+									<td className="py-0.5 text-muted-foreground">Keterangan proyek</td>
+									<td className="py-0.5 text-right text-muted-foreground">
+										{item.projectNote}
+									</td>
+								</tr>
+							)}
 							{deductions(item).map((row) => (
 								<tr key={row.label}>
 									<td className="py-0.5">{row.label}</td>

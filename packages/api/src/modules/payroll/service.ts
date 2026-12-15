@@ -415,6 +415,7 @@ export async function updatePayrollItem(
 	const bonusOvertime = data.bonusOvertime ?? item.bonusOvertime;
 	const deductLate = data.deductLate ?? item.deductLate;
 	const deductOther = data.deductOther ?? item.deductOther;
+	const projectNote = data.projectNote ?? item.projectNote;
 	const baseSalary = data.baseSalary ?? item.baseSalary;
 	const { gross, net } = sumItem(
 		baseSalary,
@@ -434,6 +435,7 @@ export async function updatePayrollItem(
 				bonusOnTime,
 				bonusTarget,
 				bonusProject,
+				projectNote,
 				bonusOvertime,
 				deductLate,
 				deductOther,

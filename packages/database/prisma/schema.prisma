@@ -731,6 +731,8 @@ model PayrollItem {
   bonusTarget   Int      @default(0)
   bonusProject  Int      @default(0)
   bonusOvertime Int      @default(0)
+  // PRD 3.E: optional note describing the project bonus.
+  projectNote   String?
   deductLate    Int      @default(0)
   deductOther   Int      @default(0)
   grossSalary   Int

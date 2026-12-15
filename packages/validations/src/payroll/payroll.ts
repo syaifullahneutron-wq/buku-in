@@ -47,6 +47,8 @@ export const payrollItemUpdateSchema = z.object({
 	bonusOvertime: idr.optional(),
 	deductLate: idr.optional(),
 	deductOther: idr.optional(),
+	// PRD 3.E: optional note for the project bonus.
+	projectNote: z.string().max(200).optional(),
 	// PRD 3.A: an employee deactivated mid-period gets a manual final salary.
 	baseSalary: idr.optional(),
 	reason: z.string().max(500).optional(),

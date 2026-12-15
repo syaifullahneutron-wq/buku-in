@@ -11,6 +11,18 @@ import {
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
+// Matches ownerOnly items in nav-items.ts.
+const OWNER_ONLY_PATHS = [
+	"/karyawan",
+	"/absensi",
+	"/penggajian",
+	"/kategori",
+	"/audit-log",
+	"/backup",
+	"/pengaturan",
+	"/manajemen-admin",
+];
+
 function withLocaleCookie(response: NextResponse, locale: Locale) {
 	response.cookies.set(localeCookieName, locale, {
 		path: "/",
@@ -60,6 +72,21 @@ export async function proxy(request: NextRequest) {
 	if (isBanned && pathname.startsWith("/dashboard")) {
 		return withLocaleCookie(
 			NextResponse.redirect(new URL("/banned", request.url)),
+			locale,
+		);
+	}
+
+	// PRD 4.C: Admin must not reach Owner-only pages. The API already answers 403;
+	// this stops the page shell from rendering at all.
+	if (
+		session &&
+		session.user.appRole !== "OWNER" &&
+		OWNER_ONLY_PATHS.some(
+			(prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+		)
+	) {
+		return withLocaleCookie(
+			NextResponse.redirect(new URL("/dashboard", request.url)),
 			locale,
 		);
 	}
