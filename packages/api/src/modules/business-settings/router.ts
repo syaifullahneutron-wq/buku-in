@@ -22,6 +22,7 @@ import {
 	listLoginFailures,
 	listLoginSessions,
 	removeAdminAccess,
+	resendAdminInvite,
 	restoreBackup,
 	setAdminActive,
 	upsertBusinessProfile,
@@ -89,6 +90,18 @@ export const businessSettingsRouter = new Hono<AuthEnv>()
 		const session = c.get("session");
 		return c.json(await removeAdminAccess(session.user.id, c.req.param("id")));
 	})
+	.post(
+		"/admins/:id/invite",
+		rateLimit("STRICT"),
+		requireAuth,
+		requireOwner,
+		async (c) => {
+			const session = c.get("session");
+			return c.json(
+				await resendAdminInvite(session.user.id, c.req.param("id")),
+			);
+		},
+	)
 	.get(
 		"/audit-logs",
 		rateLimit("READ"),

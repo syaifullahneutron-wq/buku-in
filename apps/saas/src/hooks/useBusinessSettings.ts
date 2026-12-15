@@ -90,6 +90,19 @@ export function useSetAdminActive() {
 	});
 }
 
+export function useResendAdminInvite() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(
+				api["business-settings"].admins[":id"].invite.$post({
+					param: { id },
+				}),
+			),
+		onSuccess: () => qc.invalidateQueries({ queryKey: adminsQueryKey }),
+	});
+}
+
 export function useRemoveAdminAccess() {
 	const qc = useQueryClient();
 	return useMutation({

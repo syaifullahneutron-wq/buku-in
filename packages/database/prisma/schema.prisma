@@ -32,6 +32,11 @@ model User {
 
   isBanned Boolean @default(false)
 
+  // PRD 4.B: an invited admin stays "pending" until they set a password and sign
+  // in for the first time; the invitation expires 7 days after it was sent.
+  invitedAt        DateTime?
+  inviteAcceptedAt DateTime?
+
   // PRD 4.B: "hapus akses" keeps the row for audit history but hides the account.
   deletedAt DateTime?
 

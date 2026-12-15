@@ -105,6 +105,8 @@ export type AdminRow = {	id: string;
 	appRole: string;
 	isBanned: boolean;
 	createdAt: string;
+	invitedAt?: string | null;
+	inviteAcceptedAt?: string | null;
 };
 
 export type AuditLogRow = {

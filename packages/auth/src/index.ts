@@ -240,6 +240,18 @@ export const auth = betterAuth({
 				},
 			},
 		},
+		session: {
+			create: {
+				// PRD 4.B: signing in for the first time is how an invited admin
+				// confirms the invitation.
+				after: async (session) => {
+					await db.user.updateMany({
+						where: { id: session.userId, inviteAcceptedAt: null },
+						data: { inviteAcceptedAt: new Date() },
+					});
+				},
+			},
+		},
 	},
 	socialProviders,
 	plugins: [

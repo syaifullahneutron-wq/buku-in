@@ -113,6 +113,8 @@ export async function listAdmins(ownerId: string) {
 			appRole: true,
 			isBanned: true,
 			createdAt: true,
+			invitedAt: true,
+			inviteAcceptedAt: true,
 		},
 	});
 	return admins;
@@ -138,6 +140,8 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 					username: data.username,
 					appRole: $Enums.AppRole.ADMIN,
 					ownerId,
+					// PRD 4.B: the invitation is pending until the admin signs in.
+					invitedAt: new Date(),
 				},
 			});
 			await tx.account.create({
@@ -193,11 +197,51 @@ export async function createAdmin(ownerId: string, data: AdminCreateData) {
 	}
 }
 
+/**
+ * PRD 4.B: resend the invitation email for an admin who has not signed in yet.
+ * Sending a fresh password-reset link also renews the 7-day window.
+ */
+export async function resendAdminInvite(ownerId: string, adminId: string) {
+	const user = await db.user.findFirst({
+		where: { id: adminId, ownerId, deletedAt: null },
+	});
+	if (!user) fail(404, "Admin tidak ditemukan");
+	if (user.appRole === $Enums.AppRole.OWNER) {
+		fail(400, "Tidak dapat mengundang Owner");
+	}
+	if (user.inviteAcceptedAt) {
+		fail(400, "Admin sudah mengaktifkan akunnya");
+	}
+	try {
+		await auth.api.requestPasswordReset({
+			body: {
+				email: user.email,
+				redirectTo: `${env.NEXT_PUBLIC_SAAS_URL}/reset-password`,
+			},
+		});
+	} catch {
+		fail(503, "Email undangan gagal dikirim");
+	}
+	const invitedAt = new Date();
+	await db.$transaction(async (tx) => {
+		await tx.user.update({ where: { id: adminId }, data: { invitedAt } });
+		await writeAuditTx(tx, ownerId, {
+			action: "UPDATE",
+			entity: "user",
+			entityId: adminId,
+			newValues: { invitedAt: invitedAt.toISOString() },
+			reason: "Owner mengirim ulang undangan Admin",
+		});
+	});
+	return { success: true as const };
+}
+
 export async function setAdminActive(
 	ownerId: string,
 	adminId: string,
 	isActive: boolean,
-) {	if (ownerId === adminId) {
+) {
+	if (ownerId === adminId) {
 		fail(400, "Tidak dapat menonaktifkan akun sendiri");
 	}
 	const user = await db.user.findUnique({ where: { id: adminId } });

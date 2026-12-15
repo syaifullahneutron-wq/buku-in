@@ -488,6 +488,12 @@ Owner dapat:
 •	Menghapus akses akun Admin.
 Admin menerima undangan melalui email, mengonfirmasi pembuatan akun, lalu menentukan username dan password.
 Owner dapat memiliki banyak Admin dengan hak akses yang sama.
+
+Catatan implementasi undangan Admin
+- `POST /api/business-settings/admins` membuat akun `ADMIN` dengan password acak yang tidak pernah dikirim, lalu mengirim email reset password (inilah undangan) lewat `auth.api.requestPasswordReset`. Di halaman Manajemen Admin, Owner juga mengisi username awal.
+- Status undangan: `User.invitedAt` diisi saat akun dibuat, `User.inviteAcceptedAt` diisi otomatis saat Admin berhasil login pertama kali (hook `session.create.after` di `packages/auth/src/index.ts`). Halaman menampilkan "Menunggu konfirmasi" atau "Undangan kedaluwarsa" (lebih dari 7 hari) dan tombol "Kirim Ulang Undangan".
+- `POST /api/business-settings/admins/:id/invite` mengirim ulang email dan memperbarui `invitedAt`; ditolak 400 bila akun sudah pernah dipakai login. Semua aksi akun (undang, aktif/nonaktif, hapus akses) masuk audit log.
+- Admin belum dapat mengganti username sendiri; username ditetapkan Owner saat mengundang.
 C. Aturan Hak Akses
 Sistem menerapkan Role-Based Access Control (RBAC).
 Owner:

@@ -29,11 +29,29 @@ import {
 	useLoginFailures,
 	useLoginSessions,
 	useRemoveAdminAccess,
+	useResendAdminInvite,
 	useSetAdminActive,
 } from "@/hooks/useBusinessSettings";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useUser } from "@/hooks/useUser";
 import { formatDate } from "@/lib/format";
+
+// PRD 4.B: the invitation link stays valid for 7 days.
+const INVITE_TTL_MS = 7 * 86_400_000;
+
+function inviteStatus(admin: {
+	invitedAt?: string | null;
+	inviteAcceptedAt?: string | null;
+}) {
+	if (admin.inviteAcceptedAt) return { label: "Aktif", expired: false };
+	if (!admin.invitedAt) return null;
+	const expired =
+		Date.now() - new Date(admin.invitedAt).getTime() > INVITE_TTL_MS;
+	return {
+		label: expired ? "Undangan kedaluwarsa" : "Menunggu konfirmasi",
+		expired,
+	};
+}
 
 function describeClient(userAgent: string | null) {
 	if (!userAgent) return "Tidak diketahui";
@@ -69,6 +87,7 @@ export function ManajemenAdminPage() {
 	const { data: failures } = useLoginFailures();
 	const createAdmin = useCreateAdmin();
 	const setActive = useSetAdminActive();
+	const resendInvite = useResendAdminInvite();
 	const removeAccess = useRemoveAdminAccess();
 	const [removing, setRemoving] = useState<{ id: string; name: string } | null>(
 		null,
@@ -204,13 +223,26 @@ export function ManajemenAdminPage() {
 										className="flex items-center justify-between gap-3 py-3"
 									>
 										<div className="min-w-0">
-											<div className="flex items-center gap-2">
+											<div className="flex flex-wrap items-center gap-2">
 												<p className="truncate font-medium">{admin.name}</p>
 												<Badge
 													variant={admin.isBanned ? "secondary" : "default"}
 												>
 													{admin.isBanned ? "Nonaktif" : "Aktif"}
 												</Badge>
+												{(() => {
+													const invite = inviteStatus(admin);
+													if (!invite || admin.isBanned) return null;
+													return (
+														<Badge
+															variant={
+																invite.expired ? "destructive" : "outline"
+															}
+														>
+															{invite.label}
+														</Badge>
+													);
+												})()}
 											</div>
 											<p className="text-xs text-muted-foreground">
 												{admin.username ?? admin.email} ·{" "}
@@ -218,6 +250,16 @@ export function ManajemenAdminPage() {
 											</p>
 										</div>
 										<div className="flex items-center gap-2">
+											{!admin.inviteAcceptedAt && (
+												<Button
+													size="sm"
+													variant="outline"
+													disabled={resendInvite.isPending}
+													onClick={() => resendInvite.mutate(admin.id)}
+												>
+													Kirim Ulang Undangan
+												</Button>
+											)}
 											<Switch
 												checked={!admin.isBanned}
 												disabled={setActive.isPending}
