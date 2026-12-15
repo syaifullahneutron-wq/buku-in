@@ -10,6 +10,7 @@ import {
 	cancelPayrollPayment,
 	createEmployee,
 	createPayrollPeriod,
+	deleteEmployee,
 	listPayrollPeriods,
 	payPayrollPeriod,
 	savePayrollRule,
@@ -113,6 +114,18 @@ async function main() {
 		assert(afterPay.cash === -98_000, `cash after pay: ${afterPay.cash}`);
 		assert(paid.negative, "paying with empty cash must report negative");
 
+		// Two concurrent pay clicks on an already-paid period: no money moves.
+		const again = await Promise.all([
+			payPayrollPeriod(user.id, period.id, "CASH").then(() => 1, () => 0),
+			payPayrollPeriod(user.id, period.id, "CASH").then(() => 1, () => 0),
+		]);
+		assert(again[0] + again[1] === 0, `paid period paid again: ${again}`);
+		assert((await getBalances(user.id)).cash === -98_000, "double pay moved money");
+		const salaryExpense = await db.expense.count({
+			where: { userId: user.id, referenceId: period.id, deletedAt: null },
+		});
+		assert(salaryExpense === 1, `salary expense linked to period: ${salaryExpense}`);
+
 		const cancelled = await cancelPayrollPayment(user.id, period.id, {
 			reason: "Transfer gagal",
 		});
@@ -122,6 +135,11 @@ async function main() {
 			cancelled.period.status === "DRAFT",
 			`status after cancel: ${cancelled.period.status}`,
 		);
+
+		const leftover = await db.expense.count({
+			where: { userId: user.id, referenceId: period.id, deletedAt: null },
+		});
+		assert(leftover === 0, `salary expense must leave reports after cancel: ${leftover}`);
 
 		const payment = await db.payrollPayment.findFirstOrThrow({
 			where: { periodId: period.id },
@@ -173,7 +191,12 @@ async function main() {
 			`MALAM actual: ${today.targets.MALAM.actual}`,
 		);
 
-		console.log("OK payroll pay/cancel: balance, reversal reason, status lock");
+		// PRD 3.A: deleting an employee only deactivates it.
+		await deleteEmployee(user.id, employee.id);
+		const kept = await db.employee.findUniqueOrThrow({ where: { id: employee.id } });
+		assert(kept.status === "INACTIVE", `employee status: ${kept.status}`);
+
+		console.log("OK payroll pay/cancel: balance, reversal, double pay, deactivate");
 	} finally {
 		await db.user.delete({ where: { id: user.id } });
 	}

@@ -162,6 +162,7 @@ export const financeRouter = new Hono<AuthEnv>()
 			const result = await createShiftRecap(
 				shopId(session),
 				c.req.valid("json"),
+				session.user.id,
 			);
 			return c.json(result);
 		},

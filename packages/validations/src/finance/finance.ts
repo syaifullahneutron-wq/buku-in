@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageDataUrl } from "../shared/image";
 
 const idrAmount = z.coerce
 	.number()
@@ -13,7 +14,7 @@ export const incomeSchema = z.object({
 	description: z.string().max(500).optional(),
 	amount: idrAmount,
 	method: z.enum(["CASH", "TRANSFER"]),
-	attachmentUrl: z.string().optional(),
+	attachmentUrl: imageDataUrl.optional(),
 });
 
 export const expenseSchema = z.object({
@@ -23,7 +24,7 @@ export const expenseSchema = z.object({
 	description: z.string().max(500).optional(),
 	amount: idrAmount,
 	method: z.enum(["CASH", "TRANSFER"]),
-	attachmentUrl: z.string().optional(),
+	attachmentUrl: imageDataUrl.optional(),
 });
 
 export const shiftRecapSchema = z.object({
@@ -88,7 +89,7 @@ export const transactionUpdateSchema = z.object({
 	description: z.string().max(500).nullish(),
 	amount: idrAmount.optional(),
 	method: z.enum(["CASH", "TRANSFER"]).optional(),
-	attachmentUrl: z.string().nullish(),
+	attachmentUrl: imageDataUrl.nullish(),
 	reason: z.string().min(3, "Alasan wajib diisi").max(500),
 	expectedUpdatedAt: z.string().min(1, "Muat ulang data terbaru"),
 });

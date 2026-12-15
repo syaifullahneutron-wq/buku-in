@@ -9,6 +9,8 @@ type AuditEntry = {
 	oldValues?: unknown;
 	newValues?: unknown;
 	reason?: string | null;
+	// Defaults to the shop owner; pass the Admin's id when an Admin acts.
+	actorId?: string | null;
 };
 
 // Accepts a tx so the audit row commits with the change it describes.
@@ -20,6 +22,7 @@ export async function writeAuditTx(
 	await tx.auditLog.create({
 		data: {
 			userId,
+			actorId: entry.actorId ?? userId,
 			action: entry.action,
 			entity: entry.entity,
 			entityId: entry.entityId ?? null,

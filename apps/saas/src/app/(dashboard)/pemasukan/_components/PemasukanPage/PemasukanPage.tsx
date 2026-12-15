@@ -247,7 +247,7 @@ export function PemasukanPage() {
 									<Input
 										id="income-attachment"
 										type="file"
-										accept="image/*"
+										accept="image/png,image/jpeg"
 										onChange={onFile}
 										className="file:text-foreground"
 									/>

@@ -443,6 +443,8 @@ model Expense {
   method        PaymentMethod
   attachmentUrl String?
   createdById   String?
+  // Links a payroll expense to its period so cancelling the payment can remove it.
+  referenceId   String?
   // PRD 6.3: deleted rows stay for the audit trail but leave balances/reports.
   deletedAt     DateTime?
   createdAt     DateTime    @default(now())
@@ -543,6 +545,8 @@ model AuditLog {
   action    AuditAction
   entity    String
   entityId  String?
+  // Who performed the action; userId is the shop (Owner) the row belongs to.
+  actorId   String?
   oldValues Json?
   newValues Json?
   reason    String?

@@ -219,8 +219,97 @@ async function main() {
 			"old income receipt must be pruned after a year",
 		);
 
-		console.log("OK transaction edit/delete: balance, audit log, stale lock");
-	} finally {
+		// Ledger chain: editing/deleting an old movement keeps every
+		// balanceBefore/After consistent and ending at the account balance.
+		const first = await createIncome(user.id, { date: utcDay(), amount: 1_000, method: "TRANSFER" });
+		await createIncome(user.id, { date: utcDay(), amount: 2_000, method: "TRANSFER" });
+		const cut = await createExpense(user.id, {
+			date: utcDay(),
+			type: "GENERAL",
+			amount: 500,
+			method: "TRANSFER",
+		});
+		const firstMovement = await db.balanceMovement.findFirstOrThrow({
+			where: { userId: user.id, referenceId: first.id },
+		});
+		await updateTransaction(user.id, "OWNER", user.id, firstMovement.id, {
+			amount: 5_000,
+			reason: "Koreksi nominal lama",
+			expectedUpdatedAt: first.updatedAt.toISOString(),
+		});
+		const cutMovement = await db.balanceMovement.findFirstOrThrow({
+			where: { userId: user.id, referenceId: cut.expense.id },
+		});
+		const chain = async () => {
+			const acct = await db.balanceAccount.findFirstOrThrow({
+				where: { userId: user.id, type: "TRANSFER" },
+			});
+			const rows = await db.balanceMovement.findMany({
+				where: { accountId: acct.id },
+				orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+			});
+			let running = 0;
+			for (const row of rows) {
+				assert(row.balanceBefore === running, "balanceBefore must follow the chain");
+				running += row.amountIn - row.amountOut;
+				assert(row.balanceAfter === running, "balanceAfter must follow the chain");
+			}
+			assert(running === acct.balance, `chain end ${running} vs ${acct.balance}`);
+		};
+		await chain();
+		const cutRow = await db.expense.findUniqueOrThrow({ where: { id: cut.expense.id } });
+		await deleteTransaction(user.id, "OWNER", user.id, cutMovement.id, {
+			reason: "Hapus di ujung rantai",
+			expectedUpdatedAt: cutRow.updatedAt.toISOString(),
+		});
+		await chain();
+
+		// Two edits racing on the same expectedUpdatedAt: exactly one wins.
+		const racer = await createExpense(user.id, {
+			date: utcDay(),
+			type: "GENERAL",
+			amount: 1_000,
+			method: "CASH",
+		});
+		const racerMovement = await db.balanceMovement.findFirstOrThrow({
+			where: { userId: user.id, referenceId: racer.expense.id },
+		});
+		const attempt = (amount: number) =>
+			updateTransaction(user.id, "OWNER", user.id, racerMovement.id, {
+				amount,
+				reason: "Balapan",
+				expectedUpdatedAt: racer.expense.updatedAt.toISOString(),
+			}).then(
+				() => "ok",
+				() => "rejected",
+			);
+		const outcomes = await Promise.all([attempt(2_000), attempt(3_000)]);
+		assert(outcomes.filter((o) => o === "ok").length === 1, `racing edits: ${outcomes.join(",")}`);
+
+		// A category id that is not this shop's active category is refused.
+		const current = await db.expense.findUniqueOrThrow({ where: { id: racer.expense.id } });
+		const badCategory = await updateTransaction(user.id, "OWNER", user.id, racerMovement.id, {
+			categoryId: "bukan-kategori-toko-ini",
+			reason: "Uji kategori",
+			expectedUpdatedAt: current.updatedAt.toISOString(),
+		}).then(
+			() => "accepted",
+			(e: Error) => e.message,
+		);
+		assert(badCategory.includes("Kategori"), `foreign category: ${badCategory}`);
+
+		// Audit rows name the real actor (Admin), not just the shop.
+		const adminOwn = await createExpense(
+			user.id,
+			{ date: utcDay(), type: "GENERAL", amount: 700, method: "CASH" },
+			admin.id,
+		);
+		const actorLog = await db.auditLog.findFirst({
+			where: { entityId: adminOwn.expense.id, action: "CREATE" },
+		});
+		assert(actorLog?.actorId === admin.id, "audit actorId must be the Admin");
+
+		console.log("OK transaction edit/delete: balance, audit log, stale lock, chain, race");	} finally {
 		await db.user.delete({ where: { id: user.id } });
 	}
 }

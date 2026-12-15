@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { imageDataUrl } from "../shared/image";
 
 const idr = z.coerce.number().int().min(0, "Nominal tidak boleh negatif");
 
@@ -10,7 +11,7 @@ export const employeeSchema = z.object({
 	startDate: z.coerce.date().optional(),
 	shift: z.enum(["PAGI", "MALAM"]).optional(),
 	baseSalary: idr.default(0),
-	photoUrl: z.string().optional(),
+	photoUrl: imageDataUrl.optional(),
 	status: z.enum(["ACTIVE", "INACTIVE"]).default("ACTIVE"),
 });
 

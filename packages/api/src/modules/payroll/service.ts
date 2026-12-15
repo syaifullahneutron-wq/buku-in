@@ -112,12 +112,17 @@ export async function deleteEmployee(userId: string, employeeId: string) {
 	});
 	if (!existing) fail(404, "Karyawan tidak ditemukan");
 	await db.$transaction(async (tx) => {
-		await tx.employee.delete({ where: { id: employeeId } });
+		// PRD 3.A: payroll history needs the employee, so deactivate, never delete.
+		await tx.employee.update({
+			where: { id: employeeId },
+			data: { status: "INACTIVE" },
+		});
 		await writeAuditTx(tx, userId, {
-			action: "DELETE",
+			action: "UPDATE",
 			entity: "employee",
 			entityId: employeeId,
-			oldValues: existing,
+			oldValues: { status: existing.status },
+			newValues: { status: "INACTIVE" },
 		});
 	});
 	return { success: true as const };
@@ -515,7 +520,13 @@ export async function payPayrollPeriod(
 	if (period.totalNet <= 0) fail(400, "Total gaji bersih masih nol");
 
 	return db.$transaction(async (tx) => {
-		const account = await ensureAccountTx(tx, userId, method);
+		// Claim the period first: a concurrent double-click loses here, so the
+		// salary can never be paid twice.
+		const claimed = await tx.payrollPeriod.updateMany({
+			where: { id: period.id, status: "PENDING_PAYMENT" },
+			data: { status: "PAID" },
+		});
+		if (claimed.count !== 1) fail(400, "Periode sudah dibayar");
 		const { after } = await applyMovementTx(tx, userId, method, {
 			type: "SALARY",
 			description: `Penggajian ${period.startDate.toISOString().slice(0, 10)} - ${period.endDate.toISOString().slice(0, 10)}`,
@@ -545,6 +556,7 @@ export async function payPayrollPeriod(
 				description: "Penggajian karyawan",
 				amount: period.totalNet,
 				method,
+				referenceId: period.id,
 			},
 		});
 		const paid = await tx.payrollPeriod.update({
@@ -630,6 +642,11 @@ export async function cancelPayrollPayment(
 				data: { status: "draft" },
 			});
 		}
+		// The salary expense leaves reports together with the payment.
+		await tx.expense.updateMany({
+			where: { userId, referenceId: period.id, deletedAt: null },
+			data: { deletedAt: new Date() },
+		});
 		const updated = await tx.payrollPeriod.update({
 			where: { id: period.id },
 			data: { status: "DRAFT", paidAt: null, paymentMethod: null },

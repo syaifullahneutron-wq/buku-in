@@ -52,6 +52,60 @@ export async function ensureAccountTx(
 	});
 }
 
+/**
+ * Atomic balance change: the increment runs inside SQL under the row lock, so
+ * two concurrent writers cannot overwrite each other (read-modify-write could).
+ */
+async function bumpBalanceTx(tx: Tx, accountId: string, delta: number) {
+	const account = await tx.balanceAccount.update({
+		where: { id: accountId },
+		data: { balance: { increment: delta } },
+	});
+	return { before: account.balance - delta, after: account.balance };
+}
+
+/**
+ * Rewrites balanceBefore/After for every movement of an account in recorded
+ * order, so the ledger stays consistent after an edit or a delete.
+ */
+async function rebuildChainTx(tx: Tx, accountId: string) {
+	const [account, rows] = await Promise.all([
+		tx.balanceAccount.findUniqueOrThrow({ where: { id: accountId } }),
+		tx.balanceMovement.findMany({
+			where: { accountId },
+			orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+		}),
+	]);
+	const net = rows.reduce((sum, row) => sum + row.amountIn - row.amountOut, 0);
+	let running = account.balance - net;
+	for (const row of rows) {
+		const after = running + row.amountIn - row.amountOut;
+		if (row.balanceBefore !== running || row.balanceAfter !== after) {
+			await tx.balanceMovement.update({
+				where: { id: row.id },
+				data: { balanceBefore: running, balanceAfter: after },
+			});
+		}
+		running = after;
+	}
+}
+
+/** A category id from the client must be an active category of this shop. */
+async function assertCategoryTx(
+	tx: Tx,
+	userId: string,
+	kind: "income" | "expense",
+	id?: string | null,
+) {
+	if (!id) return;
+	const where = { id, userId, isActive: true };
+	const found =
+		kind === "income"
+			? await tx.incomeCategory.findFirst({ where, select: { id: true } })
+			: await tx.expenseCategory.findFirst({ where, select: { id: true } });
+	if (!found) fail(400, "Kategori tidak valid");
+}
+
 export async function ensureAccounts(userId: string) {
 	await db.$transaction([
 		db.balanceAccount.upsert({
@@ -216,13 +270,9 @@ export async function createIncome(
 	actorId = userId,
 ) {
 	return db.$transaction(async (tx) => {
+		await assertCategoryTx(tx, userId, "income", data.categoryId);
 		const account = await ensureAccountTx(tx, userId, data.method);
-		const before = account.balance;
-		const after = before + data.amount;
-		await tx.balanceAccount.update({
-			where: { id: account.id },
-			data: { balance: after },
-		});
+		const { before, after } = await bumpBalanceTx(tx, account.id, data.amount);
 		const income = await tx.income.create({
 			data: {
 				userId,
@@ -251,6 +301,7 @@ export async function createIncome(
 			},
 		});
 		await writeAuditTx(tx, userId, {
+			actorId,
 			action: "CREATE",
 			entity: "income",
 			entityId: income.id,
@@ -270,13 +321,9 @@ export async function createExpense(
 	actorId = userId,
 ) {
 	const result = await db.$transaction(async (tx) => {
+		await assertCategoryTx(tx, userId, "expense", data.categoryId);
 		const account = await ensureAccountTx(tx, userId, data.method);
-		const before = account.balance;
-		const after = before - data.amount;
-		await tx.balanceAccount.update({
-			where: { id: account.id },
-			data: { balance: after },
-		});
+		const { before, after } = await bumpBalanceTx(tx, account.id, -data.amount);
 		const expense = await tx.expense.create({
 			data: {
 				userId,
@@ -311,6 +358,7 @@ export async function createExpense(
 			},
 		});
 		await writeAuditTx(tx, userId, {
+			actorId,
 			action: "CREATE",
 			entity: "expense",
 			entityId: expense.id,
@@ -336,7 +384,11 @@ export async function createExpense(
 	return result;
 }
 
-export async function createShiftRecap(userId: string, data: ShiftRecapInputData) {
+export async function createShiftRecap(
+	userId: string,
+	data: ShiftRecapInputData,
+	actorId = userId,
+) {
 	const date = utcDay(data.date);
 	const total = data.cashIncome + data.transferIncome;
 	return db.$transaction(async (tx) => {
@@ -374,6 +426,13 @@ export async function createShiftRecap(userId: string, data: ShiftRecapInputData
 				referenceType: "shift_recap",
 			});
 		}
+		await writeAuditTx(tx, userId, {
+			actorId,
+			action: "CREATE",
+			entity: "shift_recap",
+			entityId: recap.id,
+			newValues: { date: date.toISOString(), shift: data.shift, total },
+		});
 		return recap;
 	});
 }
@@ -396,12 +455,11 @@ export async function applyMovementTx(
 	const account = await ensureAccountTx(tx, userId, accountType);
 	const amountIn = delta.amountIn ?? 0;
 	const amountOut = delta.amountOut ?? 0;
-	const before = account.balance;
-	const after = before + amountIn - amountOut;
-	await tx.balanceAccount.update({
-		where: { id: account.id },
-		data: { balance: after },
-	});
+	const { before, after } = await bumpBalanceTx(
+		tx,
+		account.id,
+		amountIn - amountOut,
+	);
 	await tx.balanceMovement.create({
 		data: {
 			userId,
@@ -925,6 +983,11 @@ async function findEditableMovement(userId: string, id: string) {
 	if (movement.type === "SALARY") {
 		fail(400, "Transaksi penggajian tidak dapat diubah atau dihapus");
 	}
+	// The report reads the recap row itself, so editing only the ledger side
+	// would make balances and reports disagree.
+	if (movement.referenceType === "shift_recap") {
+		fail(400, "Rekap shift tidak dapat diubah atau dihapus dari mutasi");
+	}
 	// Income/Expense rows carry updatedAt, so use it as the optimistic lock.
 	const source =
 		movement.referenceType === "income" && movement.referenceId
@@ -937,6 +1000,31 @@ async function findEditableMovement(userId: string, id: string) {
 		source,
 		lastModified: source?.updatedAt ?? movement.createdAt,
 	};
+}
+
+/**
+ * Compare-and-swap on the source row's updatedAt, inside the transaction, so
+ * two concurrent edits cannot both pass the optimistic lock.
+ */
+async function lockSourceTx(
+	tx: Tx,
+	movement: EditableMovement,
+	expectedUpdatedAt?: string,
+) {
+	if (!movement.referenceId) return;
+	const where = {
+		id: movement.referenceId,
+		deletedAt: null,
+		...(expectedUpdatedAt ? { updatedAt: new Date(expectedUpdatedAt) } : {}),
+	};
+	const data = { updatedAt: new Date() };
+	const { count } =
+		movement.referenceType === "income"
+			? await tx.income.updateMany({ where, data })
+			: movement.referenceType === "expense"
+				? await tx.expense.updateMany({ where, data })
+				: { count: 1 };
+	if (count !== 1) fail(409, "Data sudah berubah. Muat ulang data terbaru.");
 }
 
 function assertCanModify(
@@ -988,28 +1076,22 @@ export async function updateTransaction(
 	);
 
 	const result = await db.$transaction(async (tx) => {
+		await lockSourceTx(tx, movement, data.expectedUpdatedAt);
+		if (movement.referenceType === "income" || movement.referenceType === "expense") {
+			await assertCategoryTx(tx, userId, movement.referenceType, data.categoryId);
+		}
 		// Reverse the original movement, then apply the edited one.
 		const originalAccount = await tx.balanceAccount.findUniqueOrThrow({
 			where: { id: movement.accountId },
 		});
-		const reverted =
-			originalAccount.balance - movement.amountIn + movement.amountOut;
-		await tx.balanceAccount.update({
-			where: { id: originalAccount.id },
-			data: { balance: reverted },
-		});
+		await bumpBalanceTx(tx, originalAccount.id, movement.amountOut - movement.amountIn);
 
 		const amountIn = movement.type === "INCOME" ? (data.amount ?? movement.amountIn) : 0;
 		const amountOut =
 			movement.type === "INCOME" ? 0 : (data.amount ?? movement.amountOut);
 		const method = data.method ?? (originalAccount.type as AccountType);
 		const account = await ensureAccountTx(tx, userId, method);
-		const before = account.balance;
-		const after = before + amountIn - amountOut;
-		await tx.balanceAccount.update({
-			where: { id: account.id },
-			data: { balance: after },
-		});
+		const { before, after } = await bumpBalanceTx(tx, account.id, amountIn - amountOut);
 
 		await tx.balanceMovement.update({
 			where: { id: movement.id },
@@ -1059,7 +1141,11 @@ export async function updateTransaction(
 			});
 		}
 
+		await rebuildChainTx(tx, originalAccount.id);
+		if (account.id !== originalAccount.id) await rebuildChainTx(tx, account.id);
+
 		await writeAuditTx(tx, userId, {
+			actorId,
 			action: "UPDATE",
 			entity: movement.referenceType ?? "balance_movement",
 			entityId: movement.referenceId ?? movement.id,
@@ -1106,14 +1192,12 @@ export async function deleteTransaction(
 	);
 
 	const result = await db.$transaction(async (tx) => {
-		const account = await tx.balanceAccount.findUniqueOrThrow({
-			where: { id: movement.accountId },
-		});
-		const after = account.balance - movement.amountIn + movement.amountOut;
-		await tx.balanceAccount.update({
-			where: { id: account.id },
-			data: { balance: after },
-		});
+		await lockSourceTx(tx, movement, data.expectedUpdatedAt);
+		const { after } = await bumpBalanceTx(
+			tx,
+			movement.accountId,
+			movement.amountOut - movement.amountIn,
+		);
 
 		// PRD 6.3: soft delete — the row stays for history, the ledger entry goes
 		// so the amount leaves balances and reports.
@@ -1130,8 +1214,10 @@ export async function deleteTransaction(
 			});
 		}
 		await tx.balanceMovement.delete({ where: { id: movement.id } });
+		await rebuildChainTx(tx, movement.accountId);
 
 		await writeAuditTx(tx, userId, {
+			actorId,
 			action: "DELETE",
 			entity: movement.referenceType ?? "balance_movement",
 			entityId: movement.referenceId ?? movement.id,

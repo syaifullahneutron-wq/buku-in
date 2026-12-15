@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { imageDataUrl } from "../shared/image";
 
 export const businessProfileSchema = z.object({
 	businessName: z.string().min(1, "Nama usaha wajib diisi").max(150),
 	address: z.string().max(500).optional(),
 	phone: z.string().max(30).optional(),
-	logoUrl: z.string().optional(),
+	logoUrl: imageDataUrl.optional(),
 	// PRD 5.6: offset from UTC in minutes, e.g. 420 for WIB (UTC+7).
 	utcOffsetMinutes: z.coerce
 		.number()
