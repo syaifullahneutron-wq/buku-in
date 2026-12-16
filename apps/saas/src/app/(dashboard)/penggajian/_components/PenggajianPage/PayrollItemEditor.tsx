@@ -69,7 +69,6 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 			await update.mutateAsync({
 				id: item.id,
 				data: {
-					baseSalary,
 					bonusOnTime: Number(values.bonusOnTime) || 0,
 					bonusTarget: Number(values.bonusTarget) || 0,
 					bonusProject: Number(values.bonusProject) || 0,
@@ -77,7 +76,11 @@ export function PayrollItemEditor({ item }: { item: PayrollItemRow }) {
 					bonusOvertime: Number(values.bonusOvertime) || 0,
 					deductLate: Number(values.deductLate) || 0,
 					deductOther: Number(values.deductOther) || 0,
-					...(baseSalary !== item.baseSalary ? { reason: reason.trim() } : {}),
+					// Only send the salary when it changed: the API requires a reason
+					// for every baseSalary it receives.
+					...(baseSalary !== item.baseSalary
+						? { baseSalary, reason: reason.trim() }
+						: {}),
 				},
 			});
 			toast.success("Komponen gaji disimpan");
