@@ -1,0 +1,7 @@
+# Caddy: HTTPS otomatis (Let's Encrypt) + reverse proxy ke Next.js.
+# Salin ke /etc/caddy/Caddyfile, ganti domain kalau bukan bukuin.online,
+# lalu: systemctl reload caddy
+bukuin.online {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

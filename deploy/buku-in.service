@@ -1,0 +1,21 @@
+[Unit]
+Description=BUKU-IN SaaS (Next.js)
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/buku-in/apps/saas
+ExecStart=/usr/bin/pnpm start
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+# .env is read by dotenv inside the start script; keep the file at
+# /opt/buku-in/.env and make it readable only by the service user.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
