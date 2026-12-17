@@ -20,6 +20,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP, magicLink, username } from "better-auth/plugins";
+import { createWindowLimiter } from "@repo/shared/ratelimit";
 import { cookies, headers } from "next/headers";
 import { generateAppleClientSecret } from "./social-providers";
 
@@ -49,6 +50,18 @@ const SIGN_IN_PATHS = new Set([
 	"/sign-in/email-otp",
 	"/sign-in/username",
 ]);
+// Endpoints that send a code or link to the address in the body.
+const CODE_SEND_PATHS = new Set([
+	"/sign-in/magic-link",
+	"/email-otp/send-verification-otp",
+	"/email-otp/request-password-reset",
+	"/request-password-reset",
+]);
+// Everyone in the shop shares one connection, so the per-IP bucket is only a
+// loose backstop; the per-account limit below (and the 5-failure lock) is what
+// actually protects an account.
+const IP_BACKSTOP = { window: 60, max: 60 };
+const codeSendLimited = createWindowLimiter(60 * 60 * 1000, 5);
 
 /** The username/password and OTP forms identify the account differently. */
 function loginIdentifier(body: unknown) {
@@ -106,6 +119,14 @@ const lanOrigins =
 export const auth = betterAuth({
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
+			if (CODE_SEND_PATHS.has(ctx.path)) {
+				const identifier = loginIdentifier(ctx.body);
+				if (identifier && codeSendLimited(identifier)) {
+					throw new APIError("TOO_MANY_REQUESTS", {
+						message: "Terlalu banyak permintaan kode. Coba lagi 1 jam lagi.",
+					});
+				}
+			}
 			if (!SIGN_IN_PATHS.has(ctx.path)) return;
 			const identifier = loginIdentifier(ctx.body);
 			if (!identifier) return;
@@ -153,17 +174,14 @@ export const auth = betterAuth({
 	},
 	rateLimit: {
 		enabled: !env.SMTP_HOST,
-		window: 60,
-		max: 200,
+		window: IP_BACKSTOP.window,
+		max: IP_BACKSTOP.max,
+		// Better Auth's built-in sign-in rules are 3 per 10s per IP, which a
+		// shift change on one shop Wi-Fi trips. The per-account rules above
+		// (5 failures / 15 min, 5 code sends / hour) do the real work.
 		customRules: {
-			"/magic-link/*": {
-				window: 3600,
-				max: 3,
-			},
-			"/email-otp/*": {
-				window: 3600,
-				max: 5,
-			},
+			"/sign-in/*": { window: 10, max: 15 },
+			"/email-otp/*": { window: 60, max: 30 },
 		},
 	},
 	secret: env.BETTER_AUTH_SECRET,

@@ -13,6 +13,7 @@
     "./cn": "./src/cn.ts",
     "./date": "./src/date.ts",
     "./url": "./src/url.ts",
+    "./ratelimit": "./src/ratelimit.ts",
     "./features": "./src/features.ts"
   },
   "dependencies": {
