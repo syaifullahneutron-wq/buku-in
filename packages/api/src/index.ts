@@ -22,7 +22,6 @@ const routes = new Hono()
 const allowedOrigins = [
 	env.NEXT_PUBLIC_APP_URL,
 	env.NEXT_PUBLIC_SAAS_URL,
-	env.NEXT_PUBLIC_MARKETING_URL,
 ].filter(Boolean);
 
 const appRouterBase = new Hono()

@@ -4,7 +4,6 @@ import { Button } from "@repo/ui/button";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { clientEnv } from "@repo/env/client";
 
 export function SignOutButton() {
 	const t = useTranslations("banned");
@@ -13,7 +12,7 @@ export function SignOutButton() {
 
 	const handleSignOut = async () => {
 		await mutateAsync();
-		router.push(clientEnv.NEXT_PUBLIC_MARKETING_URL);
+		router.push("/sign-in");
 	};
 
 	return (

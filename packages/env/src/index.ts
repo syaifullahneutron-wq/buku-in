@@ -9,8 +9,6 @@ const optionalNonEmptyString = z
 export const envSchema = z.object({
 	NEXT_PUBLIC_APP_URL: z.url("Must be a valid URL").min(1),
 	NEXT_PUBLIC_SAAS_URL: z.url("Must be a valid URL").min(1),
-	NEXT_PUBLIC_MARKETING_URL: z.url("Must be a valid URL").min(1),
-	NEXT_PUBLIC_DOCS_URL: z.url("Must be a valid URL").min(1),
 	NODE_ENV: z
 		.enum(["development", "production", "test"])
 		.default("development"),

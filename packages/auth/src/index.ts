@@ -208,15 +208,10 @@ export const auth = betterAuth({
 	trustedOrigins: [
 		env.NEXT_PUBLIC_APP_URL,
 		env.NEXT_PUBLIC_SAAS_URL,
-		env.NEXT_PUBLIC_MARKETING_URL,
 		"https://appleid.apple.com",
 		...lanOrigins,
 	],
-	allowedDevOrigins: [
-		env.NEXT_PUBLIC_APP_URL,
-		env.NEXT_PUBLIC_SAAS_URL,
-		env.NEXT_PUBLIC_MARKETING_URL,
-	],
+	allowedDevOrigins: [env.NEXT_PUBLIC_APP_URL, env.NEXT_PUBLIC_SAAS_URL],
 	cookieCache: {
 		enabled: true,
 		maxAge: 5 * 60,

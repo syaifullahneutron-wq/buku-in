@@ -1,6 +1,5 @@
 import { Home } from "lucide-react";
 import Link from "next/link";
-import { clientEnv } from "@repo/env/client";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@repo/ui/button";
@@ -34,7 +33,7 @@ export default async function NotFound() {
 
 				<div className="mt-10">
 					<Button asChild size="lg" className="px-8">
-						<Link href={clientEnv.NEXT_PUBLIC_MARKETING_URL}>
+						<Link href="/dashboard">
 							<Home className="size-4" />
 							{t("backHome")}
 						</Link>

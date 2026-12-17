@@ -30,7 +30,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { captureEvent } from "@repo/analytics/client";
-import { clientEnv } from "@repo/env/client";
 import {
 	INITIAL_EMAIL_OTP_SEND_FORM,
 	INITIAL_EMAIL_OTP_VERIFY_FORM,
@@ -57,7 +56,6 @@ type AuthFormProps = {
 export function AuthForm({ mode, providers, className }: AuthFormProps) {
 	const t = useTranslations("auth");
 	const locale = useLocale();
-	const marketing = clientEnv.NEXT_PUBLIC_MARKETING_URL;
 	const isSignIn = mode === "sign-in";
 
 	return (
@@ -139,21 +137,7 @@ export function AuthForm({ mode, providers, className }: AuthFormProps) {
 			</div>
 
 			<div className="text-center text-xs text-balance text-muted-foreground">
-				{t("agreePrefix")}{" "}
-				<Link
-					href={`${marketing}/${locale}/terms-of-service`}
-					className="underline underline-offset-4 hover:text-foreground"
-				>
-					{t("terms")}
-				</Link>{" "}
-				{t("and")}{" "}
-				<Link
-					href={`${marketing}/${locale}/privacy-policy`}
-					className="underline underline-offset-4 hover:text-foreground"
-				>
-					{t("privacy")}
-				</Link>
-				.
+				{t("agreePrefix")} {t("terms")} {t("and")} {t("privacy")}.
 			</div>
 		</div>
 	);

@@ -12,7 +12,7 @@ Isi di dashboard hosting, jangan commit `.env`:
 | `DIRECT_URL` | Koneksi langsung tanpa pooler, dipakai `prisma migrate` |
 | `POSTGRES_PORT` | Port Postgres, mis. `5432` |
 | `BETTER_AUTH_SECRET` | Minimal 32 karakter acak. `BETTER_AUTH_URL` = origin SaaS yang sama |
-| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SAAS_URL`, `NEXT_PUBLIC_MARKETING_URL`, `NEXT_PUBLIC_DOCS_URL` | URL publik, mis. `https://buku-in.app` |
+| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SAAS_URL` | URL publik SaaS, mis. `https://bukuin.online` (keduanya sama bila satu domain) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tombol "Masuk dengan Google" di halaman sign-in |
 | `RESEND_KEY`, `RESEND_EMAIL_DOMAIN` | Pengirim email OTP/magic link |
 | `CRON_SECRET` | Rahasia endpoint `/api/cron/rent` (tanpa ini endpoint membalas 503) |
