@@ -241,6 +241,18 @@ export const auth = betterAuth({
 	databaseHooks: {
 		user: {
 			create: {
+				// Closing sign-up in the plugin config also blocks the FIRST
+				// account, which left fresh installs with no way in (the
+				// sign-up page has no password form). Gate on the database
+				// instead: only an empty install may create a user.
+				before: async () => {
+					if (signupDisabled && (await db.user.count()) > 0) {
+						throw new APIError("FORBIDDEN", {
+							message:
+								"Pendaftaran ditutup. Minta Owner membuatkan akun.",
+						});
+					}
+				},
 				// The first account of a fresh install is the shop owner.
 				after: async (user) => {
 					const count = await db.user.count();
@@ -270,7 +282,6 @@ export const auth = betterAuth({
 	plugins: [
 		username(),
 		magicLink({
-			disableSignUp: signupDisabled,
 			sendMagicLink: async ({ email, url }) => {
 				const locale = await resolveMailLocale();
 				const messages = await getMailMessages(locale);
@@ -287,7 +298,6 @@ export const auth = betterAuth({
 			},
 		}),
 		emailOTP({
-			disableSignUp: signupDisabled,
 			otpLength: 6,
 			expiresIn: 300,
 			allowedAttempts: 5,

@@ -38,12 +38,17 @@ async function sendViaSmtp(options: SendEmailOptions, html: string) {
 }
 
 async function sendViaResend(options: SendEmailOptions, html: string) {
-	await resend.emails.send({
+	const { error } = await resend.emails.send({
 		from: options.from ?? env.RESEND_EMAIL_DOMAIN,
 		to: options.email,
 		subject: options.subject,
 		html,
 	});
+	// Resend reports failures in the result instead of throwing, so without
+	// this check a rejected send looks exactly like a successful one.
+	if (error) {
+		throw new Error(`Resend: ${error.message}`);
+	}
 }
 
 export async function sendEmail(options: SendEmailOptions) {
