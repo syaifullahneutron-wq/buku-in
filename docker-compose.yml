@@ -8,7 +8,9 @@ services:
             POSTGRES_USER: admin
             POSTGRES_DB: turbojet
         ports:
-            - "${POSTGRES_PORT:-5432}:5432"
+            # Bound to localhost on purpose: Docker publishes ports past ufw,
+            # so an unbounded mapping would expose Postgres to the internet.
+            - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
         volumes:
             - postgres_data:/var/lib/postgresql/data
         restart: unless-stopped
