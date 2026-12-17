@@ -59,8 +59,14 @@ export async function proxy(request: NextRequest) {
 	const marketingUrl = env.NEXT_PUBLIC_MARKETING_URL;
 
 	if (pathname === "/") {
+		// Only bounce to marketing when it is a different origin; pointing it at
+		// the SaaS itself makes "/" redirect to "/" forever.
+		const marketing = new URL(marketingUrl);
+		if (marketing.origin !== request.nextUrl.origin) {
+			return withLocaleCookie(NextResponse.redirect(marketing), locale);
+		}
 		return withLocaleCookie(
-			NextResponse.redirect(new URL(marketingUrl)),
+			NextResponse.redirect(new URL("/dashboard", request.url)),
 			locale,
 		);
 	}
@@ -102,8 +108,13 @@ export async function proxy(request: NextRequest) {
 		!session &&
 		(pathname.startsWith("/dashboard") || pathname.startsWith("/profile"))
 	) {
+		// Same reason as "/": a marketing URL on this origin would loop.
+		const marketing = new URL(marketingUrl);
+		if (marketing.origin !== request.nextUrl.origin) {
+			return withLocaleCookie(NextResponse.redirect(marketing), locale);
+		}
 		return withLocaleCookie(
-			NextResponse.redirect(new URL(marketingUrl)),
+			NextResponse.redirect(new URL("/sign-in", request.url)),
 			locale,
 		);
 	}
