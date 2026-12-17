@@ -3,10 +3,9 @@ services:
         image: postgres:15
         env_file:
             - .env
-        environment:
-            POSTGRES_PASSWORD: root
-            POSTGRES_USER: admin
-            POSTGRES_DB: turbojet
+        # POSTGRES_PASSWORD/USER/DB come from .env. Do not hardcode them here:
+        # `environment:` overrides env_file, so local dev's `root` would
+        # silently win in production.
         ports:
             # Bound to localhost on purpose: Docker publishes ports past ufw,
             # so an unbounded mapping would expose Postgres to the internet.
