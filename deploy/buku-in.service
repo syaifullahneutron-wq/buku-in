@@ -12,6 +12,11 @@ ExecStart=/usr/bin/pnpm start
 Restart=always
 RestartSec=5
 Environment=NODE_ENV=production
+# pnpm here is a corepack shim; it needs a writable cache of its own. Without
+# this it tries $HOME/.cache (www-data's home) and dies with EACCES.
+Environment=HOME=/var/lib/buku-in
+Environment=COREPACK_HOME=/var/lib/buku-in/corepack
+Environment=PNPM_HOME=/var/lib/buku-in/pnpm
 # .env is read by dotenv inside the start script; keep the file at
 # /opt/buku-in/.env and make it readable only by the service user.
 NoNewPrivileges=true
