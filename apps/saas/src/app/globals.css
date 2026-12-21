@@ -38,51 +38,47 @@
 	--color-popover: var(--popover);
 	--color-card-foreground: var(--card-foreground);
 	--color-card: var(--card);
-	--radius-sm: 8px;
-	--radius-md: 10px;
-	--radius-lg: 12px;
-	--radius-xl: 20px;
+	--radius-sm: 6px;
+	--radius-md: 8px;
+	--radius-lg: 10px;
+	--radius-xl: 12px;
 }
 
+/* Palette mirrors the BUKU-IN guide mockups: slate canvas, white cards,
+   emerald accent, dark sidebar. */
 :root {
-	/* Apple Light Theme Colors */
-	--background: #ffffff;
-	--foreground: #000000;
+	--background: #f8fafc;
+	--foreground: #0f172a;
 	--card: #ffffff;
-	--card-foreground: #000000;
+	--card-foreground: #0f172a;
 	--popover: #ffffff;
-	--popover-foreground: #000000;
-	--primary: #0071e3; /* Apple Blue */
+	--popover-foreground: #0f172a;
+	--primary: #059669;
 	--primary-foreground: #ffffff;
-	--secondary: #f5f5f7; /* Apple Light Gray */
-	--secondary-foreground: #1d1d1f;
-	--muted: #f5f5f7;
-	--muted-foreground: #86868b;
-	--accent: #0071e3; /* Apple Blue */
-	--accent-foreground: #ffffff;
-	--destructive: #ff3b30; /* Apple Red */
+	--secondary: #f1f5f9;
+	--secondary-foreground: #0f172a;
+	--muted: #f1f5f9;
+	--muted-foreground: #64748b;
+	--accent: #f1f5f9;
+	--accent-foreground: #0f172a;
+	--destructive: #e11d48;
 	--destructive-foreground: #ffffff;
-	--border: #e2e2e7; /* Lighter, more subtle border */
-	--input: #f5f5f7;
-	--ring: #0071e3;
-	--chart-1: #0071e3; /* Apple Blue */
-	--chart-2: #34c759; /* Apple Green */
-	--chart-3: #ff9500; /* Apple Orange */
-	--chart-4: #ffcc00; /* Apple Yellow */
-	--chart-5: #af52de; /* Apple Purple */
-	--sidebar: #f5f5f7;
-	--sidebar-foreground: #1d1d1f;
-	--sidebar-primary: #0071e3;
+	--border: #e2e8f0;
+	--input: #cbd5e1;
+	--ring: #10b981;
+	--chart-1: #059669;
+	--chart-2: #e11d48;
+	--chart-3: #b45309;
+	--chart-4: #4f46e5;
+	--chart-5: #0284c7;
+	--sidebar: #0b1220;
+	--sidebar-foreground: #e2e8f0;
+	--sidebar-primary: #10b981;
 	--sidebar-primary-foreground: #ffffff;
-	--sidebar-accent: #e8e8ed;
-	--sidebar-accent-foreground: #1d1d1f;
-	--sidebar-border: #e2e2e7; /* Lighter border */
-	--sidebar-ring: #0071e3;
-	/* Apple Fonts. SF Pro is Apple-licensed and cannot be bundled, so we ask for
-	   it by name and fall back to the closest system grotesque: SF Pro on Apple
-	   devices (and any machine with the font installed), Segoe UI Variable on
-	   Windows, Roboto on Android. Poppins is self-hosted by next/font and takes
-	   precedence through --font-poppins. */
+	--sidebar-accent: rgba(148, 163, 184, 0.14);
+	--sidebar-accent-foreground: #f8fafc;
+	--sidebar-border: rgba(255, 255, 255, 0.08);
+	--sidebar-ring: #34d399;
 	--font-apple-system:
 		"SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont,
 		"San Francisco", "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue",
@@ -91,17 +87,63 @@
 	--font-sans: var(--font-poppins);
 	--font-serif: "New York", Georgia, serif;
 	--font-mono: var(--font-sf-mono);
-	/* Apple uses more rounded corners */
-	--radius: 10px;
-	/* Apple-style shadows */
-	--shadow-2xs: 0px 1px 2px rgba(0, 0, 0, 0.05);
-	--shadow-xs: 0px 1px 3px rgba(0, 0, 0, 0.1);
-	--shadow-sm: 0px 2px 4px rgba(0, 0, 0, 0.1);
-	--shadow: 0px 2px 6px rgba(0, 0, 0, 0.1);
-	--shadow-md: 0px 4px 8px rgba(0, 0, 0, 0.1);
-	--shadow-lg: 0px 8px 16px rgba(0, 0, 0, 0.1);
-	--shadow-xl: 0px 12px 24px rgba(0, 0, 0, 0.1);
-	--shadow-2xl: 0px 16px 32px rgba(0, 0, 0, 0.1);
+	--radius: 12px;
+	--shadow-2xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+	--shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.06);
+	--shadow-sm:
+		0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+	--shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
+	--shadow-md: 0 4px 10px rgba(15, 23, 42, 0.08);
+	--shadow-lg: 0 8px 20px rgba(15, 23, 42, 0.1);
+	--shadow-xl: 0 12px 28px rgba(15, 23, 42, 0.12);
+	--shadow-2xl: 0 16px 36px rgba(15, 23, 42, 0.14);
+}
+
+.dark {
+	--background: #0b1220;
+	--foreground: #f1f5f9;
+	--card: #111a2b;
+	--card-foreground: #f1f5f9;
+	--popover: #111a2b;
+	--popover-foreground: #f1f5f9;
+	--primary: #10b981;
+	--primary-foreground: #ffffff;
+	--secondary: #1e293b;
+	--secondary-foreground: #f1f5f9;
+	--muted: #1e293b;
+	--muted-foreground: #94a3b8;
+	--accent: #1e293b;
+	--accent-foreground: #f1f5f9;
+	--destructive: #e11d48;
+	--destructive-foreground: #ffffff;
+	--border: #1e293b;
+	--input: #1e293b;
+	--ring: #34d399;
+	--chart-1: #34d399;
+	--chart-2: #fb7185;
+	--chart-3: #fbbf24;
+	--chart-4: #818cf8;
+	--chart-5: #38bdf8;
+	--sidebar: #080f1c;
+	--sidebar-foreground: #e2e8f0;
+	--sidebar-primary: #10b981;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: rgba(148, 163, 184, 0.14);
+	--sidebar-accent-foreground: #f8fafc;
+	--sidebar-border: rgba(255, 255, 255, 0.08);
+	--sidebar-ring: #34d399;
+	--shadow-2xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+	--shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.4);
+	--shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.4);
+	--shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+	--shadow-md: 0 4px 8px rgba(0, 0, 0, 0.4);
+	--shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.4);
+	--shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.4);
+	--shadow-2xl: 0 16px 32px rgba(0, 0, 0, 0.4);
+}
+
+html {
+	scroll-behavior: smooth;
 }
 
 @layer base {
@@ -132,245 +174,59 @@
 	}
 }
 
-.dark {
-	/* Apple Dark Theme Colors */
-	--background: #000000;
-	--foreground: #f5f5f7;
-	--card: #1d1d1f;
-	--card-foreground: #f5f5f7;
-	--popover: #1d1d1f;
-	--popover-foreground: #f5f5f7;
-	--primary: #2997ff; /* Apple Blue (dark mode) */
-	--primary-foreground: #ffffff;
-	--secondary: #1d1d1f;
-	--secondary-foreground: #f5f5f7;
-	--muted: #1d1d1f;
-	--muted-foreground: #a1a1a6;
-	--accent: #2997ff;
-	--accent-foreground: #ffffff;
-	--destructive: #ff453a;
-	--destructive-foreground: #ffffff;
-	--border: #38383a;
-	--input: #1d1d1f;
-	--ring: #2997ff;
-	--chart-1: #2997ff;
-	--chart-2: #30d158;
-	--chart-3: #ff9f0a;
-	--chart-4: #ffd60a;
-	--chart-5: #bf5af2;
-	--shadow-2xs: 0px 1px 2px rgba(0, 0, 0, 0.3);
-	--shadow-xs: 0px 1px 3px rgba(0, 0, 0, 0.4);
-	--shadow-sm: 0px 2px 4px rgba(0, 0, 0, 0.4);
-	--shadow: 0px 2px 6px rgba(0, 0, 0, 0.4);
-	--shadow-md: 0px 4px 8px rgba(0, 0, 0, 0.4);
-	--shadow-lg: 0px 8px 16px rgba(0, 0, 0, 0.4);
-	--shadow-xl: 0px 12px 24px rgba(0, 0, 0, 0.4);
-	--shadow-2xl: 0px 16px 32px rgba(0, 0, 0, 0.4);
-	--sidebar: hsl(240 5.9% 10%);
-	--sidebar-foreground: hsl(240 4.8% 95.9%);
-	--sidebar-primary: hsl(224.3 76.3% 48%);
-	--sidebar-primary-foreground: hsl(0 0% 100%);
-	--sidebar-accent: hsl(240 3.7% 15.9%);
-	--sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-	--sidebar-border: hsl(240 3.7% 15.9%);
-	--sidebar-ring: hsl(217.2 91.2% 59.8%);
-}
-
-html {
-	scroll-behavior: smooth;
-}
-
-/* ---------------------------------------------------------------------------
-   Bento / matte glass surface. Kept unlayered so these win over Tailwind
-   utilities like bg-card. The blur sits on the background only, so type stays
-   crisp; the panel keeps enough opacity for comfortable contrast.
---------------------------------------------------------------------------- */
-/* Fine film grain, reused by the matte glass and the page background. */
-:root {
-	--noise-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-	/* Same grain, faint enough to texture a card without greying it. */
-	--noise-panel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-}
-
-.glass-panel {
-	/* Matte frosted glass: lower opacity + low saturation reads as a soft matte
-	   pane, while the blur stays on the background only so text stays crisp. */
-	background-color: color-mix(in oklab, var(--card) 64%, transparent);
-	background-image: var(--noise-panel);
-	background-repeat: repeat;
-	background-size: 120px 120px;
-	-webkit-backdrop-filter: blur(22px) saturate(115%);
-	backdrop-filter: blur(22px) saturate(115%);
-	border-color: color-mix(in oklab, var(--foreground) 8%, transparent);
-	box-shadow:
-		inset 0 0 0 1px color-mix(in oklab, #ffffff 22%, transparent),
-		0 26px 54px -40px color-mix(in oklab, #000000 42%, transparent);
-}
-
-.dark .glass-panel {
-	background-color: color-mix(in oklab, var(--card) 58%, transparent);
-	border-color: color-mix(in oklab, #ffffff 10%, transparent);
-	box-shadow:
-		inset 0 0 0 1px color-mix(in oklab, #ffffff 6%, transparent),
-		0 28px 60px -44px #000000;
-}
-
-/* ---------------------------------------------------------------------------
-   Liquid glass buttons. Every <Button> becomes a translucent pane with a
-   specular top edge; ghost/link stay flat so header icons and text links keep
-   their quiet look. Unlayered, so it wins over the Tailwind fill utilities.
---------------------------------------------------------------------------- */
-[data-slot="button"] {
-	position: relative;
-	background-color: color-mix(in oklab, var(--card) 34%, transparent);
-	background-image:
-		radial-gradient(
-			120% 140% at 50% 120%,
-			color-mix(in oklab, var(--primary) 12%, transparent),
-			transparent 70%
-		),
-		linear-gradient(
-			180deg,
-			color-mix(in oklab, #ffffff 55%, transparent),
-			color-mix(in oklab, #ffffff 10%, transparent) 42%,
-			transparent 72%
-		);
-	-webkit-backdrop-filter: blur(16px) saturate(180%);
-	backdrop-filter: blur(16px) saturate(180%);
-	border: 1px solid color-mix(in oklab, var(--foreground) 13%, transparent);
-	border-radius: 999px;
-	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 70%, transparent),
-		inset 0 -1px 0 color-mix(in oklab, #000000 6%, transparent),
-		0 10px 22px -14px color-mix(in oklab, #000000 38%, transparent);
-}
-
-.dark [data-slot="button"] {
-	background-color: color-mix(in oklab, var(--card) 40%, transparent);
-	background-image:
-		radial-gradient(
-			120% 140% at 50% 120%,
-			color-mix(in oklab, var(--primary) 18%, transparent),
-			transparent 70%
-		),
-		linear-gradient(
-			180deg,
-			color-mix(in oklab, #ffffff 16%, transparent),
-			transparent 60%
-		);
-	border-color: color-mix(in oklab, #ffffff 15%, transparent);
-	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 18%, transparent),
-		inset 0 -1px 0 color-mix(in oklab, #000000 30%, transparent),
-		0 12px 26px -16px #000000;
-}
-
-[data-slot="button"][data-variant="default"] {
-	background-color: color-mix(in oklab, var(--primary) 86%, transparent);
-	border-color: color-mix(in oklab, var(--primary) 55%, transparent);
-	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 45%, transparent),
-		0 12px 26px -16px color-mix(in oklab, var(--primary) 65%, transparent);
-}
-
-[data-slot="button"][data-variant="destructive"] {
-	background-color: color-mix(in oklab, var(--destructive) 82%, transparent);
-	border-color: color-mix(in oklab, var(--destructive) 55%, transparent);
-	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 38%, transparent),
-		0 12px 26px -16px color-mix(in oklab, var(--destructive) 60%, transparent);
-}
-
-[data-slot="button"][data-variant="ghost"],
-[data-slot="button"][data-variant="link"] {
-	background-color: transparent;
-	background-image: none;
-	border-color: transparent;
-	box-shadow: none;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-}
-
-[data-slot="button"][data-variant="ghost"]:hover {
-	background-color: color-mix(in oklab, var(--foreground) 7%, transparent);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	[data-slot="button"] {
-		transition:
-			background-color 200ms ease,
-			border-color 200ms ease,
-			box-shadow 220ms ease,
-			transform 160ms ease;
-	}
-
-	@media (hover: hover) {
-		[data-slot="button"]:not(:disabled):not([data-variant="ghost"]):hover {
-			border-color: color-mix(in oklab, var(--foreground) 20%, transparent);
-			box-shadow:
-				inset 0 1px 0 color-mix(in oklab, #ffffff 70%, transparent),
-				0 16px 32px -18px color-mix(in oklab, #000000 50%, transparent);
-		}
-	}
-}
-
-/* The inset shell paints bg-sidebar over the viewport, which would hide the
-   ambient glow; the body already supplies the base colour. */
-[data-slot="sidebar-wrapper"] {
-	background-color: transparent;
-}
-
+/* The sidebar stays dark in both themes, like the guide mockups. Unlayered so
+   these colours win over the sidebar component's Tailwind utilities. */
 [data-slot="sidebar-inner"] {
-	background: linear-gradient(
-		165deg,
-		color-mix(in oklab, var(--sidebar) 88%, transparent),
-		color-mix(in oklab, var(--card) 72%, transparent)
-	);
-	-webkit-backdrop-filter: blur(22px) saturate(160%);
-	backdrop-filter: blur(22px) saturate(160%);
-	border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+	background: #0b1220;
+	border: 1px solid rgba(255, 255, 255, 0.08);
 	border-radius: 1.25rem;
 	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 38%, transparent),
-		0 28px 60px -40px color-mix(in oklab, #000000 45%, transparent);
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
+		0 28px 60px -40px rgba(2, 6, 23, 0.55);
 }
 
 .dark [data-slot="sidebar-inner"] {
+	background: #080f1c;
 	box-shadow:
-		inset 0 1px 0 color-mix(in oklab, #ffffff 8%, transparent),
+		inset 0 1px 0 rgba(255, 255, 255, 0.05),
 		0 30px 70px -45px #000000;
+}
+
+[data-slot="sidebar-inner"] [data-slot="sidebar-group-label"] {
+	color: #64748b;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+[data-slot="sidebar-inner"] [data-slot="sidebar-menu-button"] {
+	color: #94a3b8;
+}
+
+[data-slot="sidebar-inner"] [data-slot="sidebar-menu-button"]:hover {
+	color: #e2e8f0;
 }
 
 [data-slot="sidebar-inner"]
 	[data-slot="sidebar-menu-button"][data-active="true"] {
-	background: color-mix(in oklab, var(--primary) 16%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 32%, transparent);
+	background: rgba(16, 185, 129, 0.16);
+	color: #ecfdf5;
+	box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.32);
 }
 
-/* Micro-interactions: hover lift on glass, press feedback, nav nudge. All of it
-   is behind prefers-reduced-motion so motion-sensitive users get a static UI. */
+[data-slot="sidebar-inner"]
+	[data-slot="sidebar-menu-button"][data-active="true"]
+	svg {
+	color: #34d399;
+}
+
+[data-slot="sidebar-inner"] [data-slot="avatar-fallback"] {
+	background: #134e4a;
+	color: #34d399;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-	.glass-panel {
-		transition:
-			transform 250ms ease,
-			box-shadow 300ms ease,
-			border-color 300ms ease;
-	}
-
-	@media (hover: hover) {
-		.glass-panel:hover {
-			transform: translateY(-2px);
-			border-color: color-mix(in oklab, var(--primary) 30%, transparent);
-			box-shadow:
-				inset 0 0 0 1px color-mix(in oklab, #ffffff 32%, transparent),
-				0 30px 60px -34px color-mix(in oklab, #000000 40%, transparent);
-		}
-	}
-
-	button:not(:disabled):active {
-		transform: scale(0.97);
-	}
-
 	[data-slot="sidebar-menu-button"] {
 		transition:
 			transform 200ms ease,
@@ -378,143 +234,15 @@ html {
 			color 200ms ease;
 	}
 
-	[data-slot="sidebar-menu-button"] svg {
-		transition: transform 200ms ease;
-	}
-
 	[data-slot="sidebar-menu-button"]:hover {
 		transform: translateX(2px);
 	}
-
-	[data-slot="sidebar-menu-button"]:hover svg {
-		transform: scale(1.1);
-	}
-}
-
-/* Ambient colour fields behind the glass, plus a fixed film grain. Both sit
-   behind the app content (z-index: -1) so nothing blurs the text. */
-.app-aurora,
-.app-grain {
-	position: fixed;
-	inset: 0;
-	z-index: -1;
-	pointer-events: none;
-}
-
-.app-aurora {
-	overflow: hidden;
-}
-
-/* Two soft colour fields drifting in opposite directions. Transform-only
-   animation, so it stays on the compositor and never re-blurs the cards. */
-.app-aurora::before,
-.app-aurora::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-}
-
-.app-aurora::before {
-	background:
-		radial-gradient(
-			40rem 32rem at 30% 8%,
-			color-mix(in oklab, var(--primary) 26%, transparent),
-			transparent 62%
-		),
-		radial-gradient(
-			34rem 28rem at 86% 24%,
-			color-mix(in oklab, #10b981 18%, transparent),
-			transparent 60%
-		);
-	animation: aurora-a 36s ease-in-out infinite alternate;
-}
-
-.app-aurora::after {
-	background:
-		radial-gradient(
-			36rem 30rem at 70% 92%,
-			color-mix(in oklab, #f59e0b 18%, transparent),
-			transparent 62%
-		),
-		radial-gradient(
-			32rem 26rem at 14% 82%,
-			color-mix(in oklab, #af52de 16%, transparent),
-			transparent 60%
-		);
-	animation: aurora-b 44s ease-in-out infinite alternate;
-}
-
-/* The glow has to work harder on near-black, otherwise the motion is invisible. */
-.dark .app-aurora::before {
-	background:
-		radial-gradient(
-			40rem 32rem at 30% 8%,
-			color-mix(in oklab, var(--primary) 34%, transparent),
-			transparent 62%
-		),
-		radial-gradient(
-			34rem 28rem at 86% 24%,
-			color-mix(in oklab, #10b981 20%, transparent),
-			transparent 60%
-		);
-}
-
-.dark .app-aurora::after {
-	background:
-		radial-gradient(
-			36rem 30rem at 70% 92%,
-			color-mix(in oklab, #f59e0b 16%, transparent),
-			transparent 62%
-		),
-		radial-gradient(
-			32rem 26rem at 14% 82%,
-			color-mix(in oklab, #af52de 26%, transparent),
-			transparent 60%
-		);
-}
-
-@keyframes aurora-a {
-	from {
-		transform: translate3d(-4%, -3%, 0) scale(1);
-	}
-	to {
-		transform: translate3d(7%, 6%, 0) scale(1.16);
-	}
-}
-
-@keyframes aurora-b {
-	from {
-		transform: translate3d(5%, 4%, 0) scale(1.1);
-	}
-	to {
-		transform: translate3d(-6%, -5%, 0) scale(0.94);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.app-aurora::before,
-	.app-aurora::after {
-		animation: none;
-	}
-}
-
-.app-grain {
-	opacity: 0.05;
-	background-image: var(--noise-image);
-	background-size: 140px 140px;
-}
-
-.dark .app-grain {
-	opacity: 0.09;
 }
 
 /* Print / Save as PDF: only the page content, no chrome or buttons. */
 @media print {
 	header,
 	[data-slot="sidebar"],
-	.app-aurora,
-	.app-grain,
 	[data-print="hide"] {
 		display: none !important;
 	}

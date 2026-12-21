@@ -48,12 +48,12 @@ export function DashboardSideNav() {
 					<SidebarMenuItem>
 						<SidebarMenuButton asChild size="lg">
 							<Link href="/dashboard">
-								<div className="flex aspect-square size-8 items-center justify-center">
-									<BukuInLogo className="h-7 w-auto text-foreground" />
+								<div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600">
+									<BukuInLogo className="h-5 w-auto text-white" />
 								</div>
 								<div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-									<span className="truncate font-semibold">BUKU-IN</span>
-									<span className="truncate text-xs">
+									<span className="truncate font-semibold text-white">BUKU-IN</span>
+									<span className="truncate text-xs text-slate-400">
 										Keuangan Toko
 									</span>
 								</div>

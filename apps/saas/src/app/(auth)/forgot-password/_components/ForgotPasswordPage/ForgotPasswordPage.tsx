@@ -11,6 +11,7 @@ import {
 	CardTitle,
 } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
+import { BukuInLogo } from "@repo/ui/logo";
 import { Label } from "@repo/ui/label";
 import { authClient } from "@repo/auth/client";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ export function ForgotPasswordPage() {
 		<div className="flex min-h-svh items-center justify-center bg-linear-to-br from-background to-muted/50 p-6">
 			<Card className="w-full max-w-md">
 				<CardHeader>
+					<BukuInLogo className="mb-2 h-8 w-auto text-emerald-600" />
 					<CardTitle>Lupa Kata Sandi</CardTitle>
 					<CardDescription>
 						Masukkan email akun. Kami kirim tautan untuk mengatur kata sandi

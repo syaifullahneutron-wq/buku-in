@@ -37,7 +37,9 @@ export function DashboardMobileNav() {
 		<div className="flex h-full min-h-0 flex-col overflow-hidden">
 			<div className="shrink-0 border-b px-6 py-4">
 				<Link className="mb-4 flex items-center gap-2" href="/dashboard">
-					<BukuInLogo className="h-7 w-auto text-foreground" />
+					<span className="flex size-8 items-center justify-center rounded-lg bg-emerald-600">
+						<BukuInLogo className="h-5 w-auto text-white" />
+					</span>
 					<span className="font-semibold">BUKU-IN</span>
 				</Link>
 				<div className="flex items-center gap-4">

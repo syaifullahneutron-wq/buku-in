@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { SocialProviderId } from "@repo/auth/providers";
 import { Button } from "@repo/ui/button";
-import { cn } from "@repo/ui/cn";
 import {
 	Form,
 	FormControl,
@@ -26,7 +25,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { SubmitHandler, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { captureEvent } from "@repo/analytics/client";
@@ -53,18 +52,12 @@ type AuthFormProps = {
 	className?: string;
 };
 
-export function AuthForm({ mode, providers, className }: AuthFormProps) {
+export function AuthForm({ mode, providers }: AuthFormProps) {
 	const t = useTranslations("auth");
-	const locale = useLocale();
 	const isSignIn = mode === "sign-in";
 
 	return (
-		<div
-			className={cn(
-				"mt-8 mb-auto flex w-full max-w-md flex-col gap-6 pb-16",
-				className,
-			)}
-		>
+		<div className="mt-8 mb-auto flex w-full max-w-md flex-col gap-6 pb-8">
 			<div>
 				<h1 className="text-3xl font-bold tracking-tighter">
 					{isSignIn ? t("welcomeBack") : t("signUpTitle")}
@@ -80,7 +73,7 @@ export function AuthForm({ mode, providers, className }: AuthFormProps) {
 
 			<div className="relative h-5 text-sm">
 				<Separator className="absolute inset-0 top-1/2" />
-				<span className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground">
+				<span className="relative mx-auto block w-fit bg-card px-2 text-muted-foreground">
 					{t("orContinueWith")}
 				</span>
 			</div>

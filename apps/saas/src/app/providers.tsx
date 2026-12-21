@@ -21,7 +21,7 @@ export function Providers({ children, initialSession }: ProvidersProps) {
 						disableTransitionOnChange
 						enableSystem={false}
 						attribute="class"
-						defaultTheme="dark"
+						defaultTheme="light"
 					>
 						{children}
 					</ThemeProvider>

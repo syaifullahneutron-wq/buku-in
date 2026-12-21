@@ -13,8 +13,6 @@ type DashboardLayoutProps = {
 export function DashboardLayout({ children }: DashboardLayoutProps) {
 	return (
 		<SidebarProvider>
-			<div aria-hidden className="app-aurora" />
-			<div aria-hidden className="app-grain" />
 			<IdleLogout />
 			{/* Hide sidebar on mobile */}
 			<div className="hidden md:block">

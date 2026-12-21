@@ -55,7 +55,7 @@ export function ResetPasswordPage({ token }: { token: string }) {
 		<div className="flex min-h-svh items-center justify-center bg-linear-to-br from-background to-muted/50 p-6">
 			<Card className="w-full max-w-md">
 				<CardHeader>
-					<BukuInLogo className="mb-2 h-9 w-auto text-foreground" />
+					<BukuInLogo className="mb-2 h-9 w-auto text-emerald-600" />
 					<CardTitle>Atur Kata Sandi</CardTitle>
 					<CardDescription>
 						Buat kata sandi baru untuk akun BUKU-IN Anda.
