@@ -3,7 +3,15 @@ import { handle, serverApi } from "@/lib/api.server";
 import type { SafeSession } from "@repo/validations/user";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { Poppins } from "next/font/google";
 import "@/app/globals.css";
+
+const poppins = Poppins({
+	subsets: ["latin"],
+	weight: ["400", "500", "600", "700"],
+	variable: "--font-poppins",
+	display: "swap",
+});
 
 export async function RootLayout({
 	children,
@@ -16,8 +24,8 @@ export async function RootLayout({
 	const messages = await getMessages();
 
 	return (
-		<html suppressHydrationWarning lang={locale}>
-			<body className={"font-sf-mono"}>
+		<html suppressHydrationWarning lang={locale} className={poppins.variable}>
+			<body className="font-sans">
 				<NextIntlClientProvider locale={locale} messages={messages}>
 					<Providers initialSession={initialSession}>
 						{children}
