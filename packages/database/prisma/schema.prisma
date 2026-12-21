@@ -12,23 +12,23 @@ datasource db {
 
 // Better Auth Tables
 model User {
-  id            String   @id
-  name          String
-  email         String   @unique
-  emailVerified Boolean  @default(false)
-  image         String?
-  mobile        String?
-  username      String?  @unique
+  id              String   @id
+  name            String
+  email           String   @unique
+  emailVerified   Boolean  @default(false)
+  image           String?
+  mobile          String?
+  username        String?  @unique
   displayUsername String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   // Relations
   sessions      Session[]
   accounts      Account[]
   subscriptions Subscription[]
-  role          Role      @default(USER)
-  appRole       AppRole   @default(ADMIN)
+  role          Role           @default(USER)
+  appRole       AppRole        @default(ADMIN)
 
   isBanned Boolean @default(false)
 
@@ -41,32 +41,34 @@ model User {
   deletedAt DateTime?
 
   bans            Ban[]
-  performedBans   Ban[] @relation("performedBans")
-  performedUnbans Ban[] @relation("performedUnbans")
+  performedBans   Ban[]      @relation("performedBans")
+  performedUnbans Ban[]      @relation("performedUnbans")
   feedbacks       Feedback[]
   files           File[]
 
   // Finance
-  balanceAccounts    BalanceAccount[]
-  balanceMovements   BalanceMovement[]
-  shiftRecaps        ShiftRecap[]
-  incomes            Income[]
-  expenses           Expense[]
-  incomeCategories   IncomeCategory[]
-  expenseCategories  ExpenseCategory[]
-  balanceAdjustments BalanceAdjustment[]
-  rentSettings       RentSetting[]
-  rentCharges        RentCharge[]
-  auditLogs          AuditLog[]
-  notifications      Notification[]
+  balanceAccounts        BalanceAccount[]
+  balanceMovements       BalanceMovement[]
+  shiftRecaps            ShiftRecap[]
+  incomes                Income[]
+  expenses               Expense[]
+  incomeCategories       IncomeCategory[]
+  expenseCategories      ExpenseCategory[]
+  balanceAdjustments     BalanceAdjustment[]
+  rentSettings           RentSetting[]
+  rentCharges            RentCharge[]
+  orders                 Order[]
+  losses                 Loss[]
+  auditLogs              AuditLog[]
+  notifications          Notification[]
   notificationPreference NotificationPreference?
-  backups            Backup[]
+  backups                Backup[]
 
   // Shop membership: an ADMIN works on the data of the OWNER it belongs to.
   // Data tables are keyed by the owner id, which acts as the shop id.
   ownerId String?
-  owner   User?  @relation("ShopOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  admins  User[] @relation("ShopOwner")
+  owner   User?   @relation("ShopOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  admins  User[]  @relation("ShopOwner")
 
   // Business
   businessProfiles BusinessProfile[]
@@ -192,7 +194,7 @@ model Subscription {
 }
 
 model Ban {
-  id               String    @id @default(cuid())
+  id               String  @id @default(cuid())
   userId           String
   bannedByUserId   String?
   unbannedByUserId String?
@@ -354,7 +356,7 @@ model BalanceAccount {
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   movements   BalanceMovement[]
   adjustments BalanceAdjustment[]
 
@@ -404,24 +406,24 @@ model ShiftRecap {
 }
 
 model Income {
-  id          String      @id @default(cuid())
-  userId      String
-  type        IncomeType
-  date        DateTime
-  shift       ShiftType?
-  categoryId  String?
-  description String?
-  amount      Int
-  method      PaymentMethod
+  id            String        @id @default(cuid())
+  userId        String
+  type          IncomeType
+  date          DateTime
+  shift         ShiftType?
+  categoryId    String?
+  description   String?
+  amount        Int
+  method        PaymentMethod
   // PRD 2.I: optional receipt photo, pruned after a year.
   attachmentUrl String?
-  referenceId String?
+  referenceId   String?
   // PRD 2.G: an Admin may only edit its own transactions.
-  createdById String?
+  createdById   String?
   // PRD 6.3: deleting hides the row from reports and balances, but the row stays.
-  deletedAt   DateTime?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   category IncomeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -432,7 +434,7 @@ model Income {
 }
 
 model Expense {
-  id            String      @id @default(cuid())
+  id            String        @id @default(cuid())
   userId        String
   type          ExpenseType
   date          DateTime
@@ -447,8 +449,8 @@ model Expense {
   referenceId   String?
   // PRD 6.3: deleted rows stay for the audit trail but leave balances/reports.
   deletedAt     DateTime?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   category ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -491,12 +493,12 @@ model ExpenseCategory {
 }
 
 model BalanceAdjustment {
-  id        String          @id @default(cuid())
+  id        String   @id @default(cuid())
   userId    String
   accountId String
   amount    Int
   reason    String
-  createdAt DateTime        @default(now())
+  createdAt DateTime @default(now())
 
   user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   account BalanceAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -537,6 +539,61 @@ model RentCharge {
   @@unique([userId, date])
   @@index([userId, date])
   @@map("rent_charge")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum LossSource {
+  ORDER
+  MANUAL
+}
+
+/// Customer order worked by a shift but not paid yet. Paying it becomes an
+/// Income on the order's date + shift; cancelling it creates a Loss.
+model Order {
+  id          String         @id @default(cuid())
+  userId      String
+  date        DateTime
+  shift       ShiftType
+  description String
+  amount      Int
+  status      OrderStatus    @default(PENDING)
+  method      PaymentMethod?
+  paidAt      DateTime?
+  createdById String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  loss Loss?
+
+  @@index([userId, status])
+  @@index([userId, date])
+  @@map("customer_order")
+}
+
+/// Loss never touches Cash/Transfer balances; it is reported separately.
+model Loss {
+  id          String     @id @default(cuid())
+  userId      String
+  date        DateTime
+  description String
+  amount      Int
+  source      LossSource @default(MANUAL)
+  orderId     String?    @unique
+  createdById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@map("loss")
 }
 
 model AuditLog {
@@ -593,18 +650,18 @@ model NotificationPreference {
 }
 
 model BusinessProfile {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  businessName String
-  address      String?
-  phone        String?
-  logoUrl      String?
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  businessName      String
+  address           String?
+  phone             String?
+  logoUrl           String?
   // PRD 5.6: the Owner's timezone drives business dates and reminders.
-  utcOffsetMinutes Int  @default(0)
+  utcOffsetMinutes  Int      @default(0)
   // PRD 4.E: local hour (0-23) when the missing-recap reminder is sent.
-  shiftReminderHour Int @default(17)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  shiftReminderHour Int      @default(17)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -641,7 +698,7 @@ model Employee {
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt
 
-  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   payrollItems      PayrollItem[]
   payrollPayments   PayrollPayment[]
   attendanceRecords AttendanceRecord[]
@@ -668,16 +725,16 @@ model AttendanceNameMapping {
 }
 
 model AttendanceImport {
-  id          String   @id @default(cuid())
-  userId      String
-  fileName    String
-  fileUrl     String
+  id           String   @id @default(cuid())
+  userId       String
+  fileName     String
+  fileUrl      String
   // PRD 3.D: the uploaded file is kept as the archive copy.
-  fileData    Bytes?
+  fileData     Bytes?
   uploadedById String?
-  periodStart DateTime
-  periodEnd   DateTime
-  uploadedAt  DateTime @default(now())
+  periodStart  DateTime
+  periodEnd    DateTime
+  uploadedAt   DateTime @default(now())
 
   user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   records AttendanceRecord[]
@@ -710,19 +767,19 @@ model AttendanceRecord {
 }
 
 model PayrollPeriod {
-  id            String        @id @default(cuid())
+  id            String         @id @default(cuid())
   userId        String
   startDate     DateTime
   endDate       DateTime
-  status        PayrollStatus @default(DRAFT)
-  totalGross    Int           @default(0)
-  totalBonus    Int           @default(0)
-  totalDeduct   Int           @default(0)
-  totalNet      Int           @default(0)
+  status        PayrollStatus  @default(DRAFT)
+  totalGross    Int            @default(0)
+  totalBonus    Int            @default(0)
+  totalDeduct   Int            @default(0)
+  totalNet      Int            @default(0)
   paidAt        DateTime?
   paymentMethod PaymentMethod?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   items    PayrollItem[]
@@ -734,25 +791,25 @@ model PayrollPeriod {
 }
 
 model PayrollItem {
-  id            String   @id @default(cuid())
-  periodId      String
-  employeeId    String
-  baseSalary    Int
-  bonusOnTime   Int      @default(0)
-  bonusTarget   Int      @default(0)
-  bonusProject  Int      @default(0)
-  bonusOvertime Int      @default(0)
+  id                String   @id @default(cuid())
+  periodId          String
+  employeeId        String
+  baseSalary        Int
+  bonusOnTime       Int      @default(0)
+  bonusTarget       Int      @default(0)
+  bonusProject      Int      @default(0)
+  bonusOvertime     Int      @default(0)
   // PRD 3.E: optional note describing the project bonus.
-  projectNote   String?
-  deductLate    Int      @default(0)
-  deductOther   Int      @default(0)
-  grossSalary   Int
-  netSalary     Int
-  status        String   @default("draft")
+  projectNote       String?
+  deductLate        Int      @default(0)
+  deductOther       Int      @default(0)
+  grossSalary       Int
+  netSalary         Int
+  status            String   @default("draft")
   // PRD 3.C: the employee had no row in the attendance file. Not the same as Alpa.
-  attendanceMissing Boolean @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  attendanceMissing Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   period   PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
   employee Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -762,14 +819,14 @@ model PayrollItem {
 }
 
 model PayrollPayment {
-  id             String   @id @default(cuid())
+  id             String        @id @default(cuid())
   periodId       String
   employeeId     String?
   amount         Int
   method         PaymentMethod
-  paidAt         DateTime @default(now())
+  paidAt         DateTime      @default(now())
   reversalReason String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime      @default(now())
 
   period   PayrollPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
   employee Employee?     @relation(fields: [employeeId], references: [id], onDelete: SetNull)
@@ -781,22 +838,22 @@ model PayrollPayment {
 /// PRD 3.E: Owner-configured amounts used when a payroll period is created.
 /// shortcut: one flat deduction for Alpa; per-status rates arrive when needed.
 model PayrollRule {
-  userId       String   @id
-  bonusOnTime  Int      @default(0)
+  userId             String   @id
+  bonusOnTime        Int      @default(0)
   // Bonus on-time is only paid when the period has at least this many on-time days.
-  bonusOnTimeMinDays Int @default(0)
-  deductLate   Int      @default(0)
-  deductAbsent Int      @default(0)
-  deductLeave  Int      @default(0)
-  deductSick   Int      @default(0)
+  bonusOnTimeMinDays Int      @default(0)
+  deductLate         Int      @default(0)
+  deductAbsent       Int      @default(0)
+  deductLeave        Int      @default(0)
+  deductSick         Int      @default(0)
   // 0 = paid holiday; a positive value is deducted per Libur Toko day.
-  deductHoliday Int     @default(0)
-  targetPagi   Int      @default(0)
-  targetMalam  Int      @default(0)
+  deductHoliday      Int      @default(0)
+  targetPagi         Int      @default(0)
+  targetMalam        Int      @default(0)
   /// Paid per day a present employee's shift hits its revenue target. 0 = off.
-  bonusDailyTarget Int  @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  bonusDailyTarget   Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

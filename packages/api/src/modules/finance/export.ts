@@ -52,6 +52,9 @@ export async function exportReportXlsx(userId: string, query: ReportQueryData) {
 		{ label: "Transfer Keluar", value: report.method.transferOut },
 		{ label: "Biaya Sewa", value: report.rent },
 		{ label: "Biaya Gaji", value: report.payroll },
+		{ label: "Pesanan Belum Dibayar", value: report.orders.pendingAmount },
+		{ label: "Pesanan Hangus", value: report.orders.cancelledAmount },
+		{ label: "Total Rugi", value: report.loss.total },
 	]);
 	summary.getColumn("value").numFmt = rupiah;
 	summary.getRow(1).font = { bold: true };
@@ -75,6 +78,22 @@ export async function exportReportXlsx(userId: string, query: ReportQueryData) {
 	categories.addRows(report.categories);
 	categories.getColumn("amount").numFmt = rupiah;
 	categories.getRow(1).font = { bold: true };
+
+	const losses = workbook.addWorksheet("Rugi");
+	losses.columns = [
+		{ header: "Tanggal", key: "date", width: 14 },
+		{ header: "Keterangan", key: "description", width: 40 },
+		{ header: "Sumber", key: "source", width: 12 },
+		{ header: "Nominal", key: "amount", width: 16 },
+	];
+	losses.addRows(
+		report.loss.rows.map((row) => ({
+			...row,
+			source: row.source === "ORDER" ? "Pesanan hangus" : "Manual",
+		})),
+	);
+	losses.getColumn("amount").numFmt = rupiah;
+	losses.getRow(1).font = { bold: true };
 
 	const buffer = await workbook.xlsx.writeBuffer();
 	return Buffer.from(buffer);

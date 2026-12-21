@@ -9,12 +9,16 @@ import { financeRouter } from "./modules/finance/router";
 import { notificationsRouter } from "./modules/notifications/router";
 import { businessSettingsRouter } from "./modules/business-settings/router";
 import { payrollRouter } from "./modules/payroll/router";
+import { ordersRouter } from "./modules/orders/router";
+import { lossesRouter } from "./modules/losses/router";
 import { openApiRouter } from "./openapi";
 
 const routes = new Hono()
 	.route("/me", meRouter)
 	.route("/feedback", feedbackRouter)
 	.route("/finance", financeRouter)
+	.route("/orders", ordersRouter)
+	.route("/losses", lossesRouter)
 	.route("/notifications", notificationsRouter)
 	.route("/business-settings", businessSettingsRouter)
 	.route("/payroll", payrollRouter);

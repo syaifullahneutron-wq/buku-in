@@ -8,6 +8,32 @@ const idrAmount = z.coerce
 
 const dateInput = z.coerce.date();
 
+const positiveIdrAmount = z.coerce
+	.number()
+	.int("Nominal harus bilangan bulat rupiah")
+	.min(1, "Nominal harus lebih dari 0");
+
+export const orderItemSchema = z.object({
+	description: z.string().trim().min(1, "Keterangan wajib diisi").max(500),
+	amount: positiveIdrAmount,
+});
+
+export const orderPaySchema = z.object({
+	method: z.enum(["CASH", "TRANSFER"]),
+});
+
+export const lossSchema = z.object({
+	date: dateInput,
+	description: z.string().trim().min(1, "Keterangan wajib diisi").max(500),
+	amount: positiveIdrAmount,
+});
+
+export const lossUpdateSchema = z.object({
+	date: dateInput.optional(),
+	description: z.string().trim().min(1, "Keterangan wajib diisi").max(500).optional(),
+	amount: positiveIdrAmount.optional(),
+});
+
 export const incomeSchema = z.object({
 	date: dateInput,
 	categoryId: z.string().min(1).optional(),
@@ -32,6 +58,7 @@ export const shiftRecapSchema = z.object({
 	shift: z.enum(["PAGI", "MALAM"]),
 	cashIncome: idrAmount,
 	transferIncome: idrAmount,
+	orders: z.array(orderItemSchema).max(50).optional(),
 });
 
 export const adjustmentSchema = z.object({
@@ -110,3 +137,7 @@ export type MovementQueryData = z.infer<typeof movementQuerySchema>;
 export type ReportQueryData = z.infer<typeof reportQuerySchema>;
 export type TransactionUpdateData = z.infer<typeof transactionUpdateSchema>;
 export type TransactionDeleteData = z.infer<typeof transactionDeleteSchema>;
+export type OrderItemData = z.infer<typeof orderItemSchema>;
+export type OrderPayData = z.infer<typeof orderPaySchema>;
+export type LossInputData = z.infer<typeof lossSchema>;
+export type LossUpdateData = z.infer<typeof lossUpdateSchema>;

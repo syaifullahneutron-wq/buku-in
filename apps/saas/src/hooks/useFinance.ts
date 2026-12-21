@@ -5,7 +5,9 @@ import { api, handle } from "@/lib/api";
 import type {
 	BalanceSummary,
 	CategoryGroups,
+	LossRow,
 	MovementRow,
+	OrderRow,
 	ReportSummary,
 	RentSettingRow,
 	RentSyncResult,
@@ -17,6 +19,8 @@ import type {
 	CategoryUpdateData,
 	ExpenseInputData,
 	IncomeInputData,
+	LossInputData,
+	LossUpdateData,
 	RentSettingInputData,
 	ShiftRecapInputData,
 } from "@repo/validations/finance";
@@ -26,6 +30,8 @@ export const movementsQueryKey = ["finance", "movements"] as const;
 export const categoriesQueryKey = ["finance", "categories"] as const;
 export const rentQueryKey = ["finance", "rent"] as const;
 export const reportQueryKey = ["finance", "report"] as const;
+export const ordersQueryKey = ["finance", "orders"] as const;
+export const lossesQueryKey = ["finance", "losses"] as const;
 
 export function useBalances() {
 	return useQuery({
@@ -151,10 +157,101 @@ export function useCreateShiftRecap() {
 	const qc = useQueryClient();
 	return useMutation({
 		mutationFn: (data: ShiftRecapInputData) =>
-			handle(api.finance["shift-recap"].$post({ json: data as never })),
+			handle<{ recapCreated: boolean; ordersCreated: number }>(
+				api.finance["shift-recap"].$post({ json: data as never }),
+			),
 		onSuccess: () => {
 			qc.invalidateQueries({ queryKey: balancesQueryKey });
 			qc.invalidateQueries({ queryKey: movementsQueryKey });
+			qc.invalidateQueries({ queryKey: ordersQueryKey });
+		},
+	});
+}
+
+export function useOrders(status: "PENDING" | "PAID" | "CANCELLED" = "PENDING") {
+	return useQuery({
+		queryKey: [...ordersQueryKey, status],
+		queryFn: () =>
+			handle<OrderRow[]>(api.orders.$get({ query: { status } })),
+	});
+}
+
+export function usePayOrder() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; method: "CASH" | "TRANSFER" }) =>
+			handle(
+				api.orders[":id"].pay.$post({
+					param: { id: input.id },
+					json: { method: input.method },
+				}),
+			),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: ordersQueryKey });
+			qc.invalidateQueries({ queryKey: balancesQueryKey });
+			qc.invalidateQueries({ queryKey: movementsQueryKey });
+			qc.invalidateQueries({ queryKey: reportQueryKey });
+		},
+	});
+}
+
+export function useCancelOrder() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(api.orders[":id"].cancel.$post({ param: { id } })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: ordersQueryKey });
+			qc.invalidateQueries({ queryKey: lossesQueryKey });
+			qc.invalidateQueries({ queryKey: reportQueryKey });
+		},
+	});
+}
+
+export function useLosses() {
+	return useQuery({
+		queryKey: lossesQueryKey,
+		queryFn: () => handle<LossRow[]>(api.losses.$get()),
+	});
+}
+
+export function useCreateLoss() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (data: LossInputData) =>
+			handle(api.losses.$post({ json: data })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: lossesQueryKey });
+			qc.invalidateQueries({ queryKey: reportQueryKey });
+		},
+	});
+}
+
+export function useUpdateLoss() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { id: string; data: LossUpdateData }) =>
+			handle(
+				api.losses[":id"].$patch({
+					param: { id: input.id },
+					json: input.data,
+				}),
+			),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: lossesQueryKey });
+			qc.invalidateQueries({ queryKey: reportQueryKey });
+		},
+	});
+}
+
+export function useDeleteLoss() {
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) =>
+			handle(api.losses[":id"].$delete({ param: { id } })),
+		onSuccess: () => {
+			qc.invalidateQueries({ queryKey: lossesQueryKey });
+			qc.invalidateQueries({ queryKey: reportQueryKey });
 		},
 	});
 }

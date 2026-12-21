@@ -219,6 +219,17 @@ export function LaporanPage() {
 					value={report?.payroll ?? 0}
 					tone="expense"
 				/>
+				<Summary
+					label="Pesanan Belum Dibayar"
+					value={report?.orders.pendingAmount ?? 0}
+					tone="net"
+				/>
+				<Summary
+					label="Pesanan Hangus"
+					value={report?.orders.cancelledAmount ?? 0}
+					tone="expense"
+				/>
+				<Summary label="Total Rugi" value={report?.loss.total ?? 0} tone="expense" />
 			</div>
 
 			<div className="grid gap-4 lg:grid-cols-2">
@@ -259,7 +270,63 @@ export function LaporanPage() {
 						</table>
 					</CardContent>
 				</Card>
+				<Card>
+					<CardHeader>
+						<CardTitle>Pesanan</CardTitle>
+						<CardDescription>
+							Pesanan pelanggan pada periode ini.
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<table className="w-full text-sm">
+							<tbody>
+								<Row
+									label={`Belum dibayar (${report?.orders.pendingCount ?? 0})`}
+									value={report?.orders.pendingAmount ?? 0}
+								/>
+								<Row
+									label={`Hangus (${report?.orders.cancelledCount ?? 0})`}
+									value={report?.orders.cancelledAmount ?? 0}
+								/>
+							</tbody>
+						</table>
+					</CardContent>
+				</Card>
 			</div>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>Rugi</CardTitle>
+					<CardDescription>
+						Otomatis {formatRupiah(report?.loss.auto ?? 0)} · Manual{" "}
+						{formatRupiah(report?.loss.manual ?? 0)}. Tidak mengurangi saldo.
+					</CardDescription>
+				</CardHeader>
+				<CardContent>
+					{report && report.loss.rows.length > 0 ? (
+						<table className="w-full text-sm">
+							<tbody>
+								{report.loss.rows.map((row) => (
+									<tr key={row.id} className="border-b last:border-0">
+										<td className="py-2">{formatDate(row.date)}</td>
+										<td className="py-2">{row.description}</td>
+										<td className="py-2 text-xs text-muted-foreground">
+											{row.source === "ORDER" ? "Otomatis" : "Manual"}
+										</td>
+										<td className="py-2 text-right font-medium text-rose-500">
+											{formatRupiah(row.amount)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					) : (
+						<p className="py-4 text-center text-sm text-muted-foreground">
+							Belum ada rugi pada periode ini.
+						</p>
+					)}
+				</CardContent>
+			</Card>
 
 			<Card>
 				<CardHeader>

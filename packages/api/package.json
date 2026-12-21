@@ -39,6 +39,7 @@
 		"check:rent": "dotenv -e ../../.env -- tsx src/modules/finance/rent-sync.check.ts",
 		"check:payroll": "dotenv -e ../../.env -- tsx src/modules/payroll/payroll.check.ts",
 		"check:tx": "dotenv -e ../../.env -- tsx src/modules/finance/transaction.check.ts",
+		"check:orders": "dotenv -e ../../.env -- tsx src/modules/orders/orders.check.ts",
 		"check:backup": "dotenv -e ../../.env -- tsx src/modules/business-settings/backup.check.ts",
 		"check:auth": "dotenv -e ../../.env -- tsx src/lib/login-lock.check.ts"
 	}

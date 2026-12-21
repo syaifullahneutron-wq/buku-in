@@ -241,6 +241,28 @@ export type RentSyncResult = {
 	results: Array<{ userId: string; created: number }>;
 };
 
+export type OrderRow = {
+	id: string;
+	date: string;
+	shift: "PAGI" | "MALAM";
+	description: string;
+	amount: number;
+	status: "PENDING" | "PAID" | "CANCELLED";
+	method: "CASH" | "TRANSFER" | null;
+	paidAt: string | null;
+	createdAt: string;
+};
+
+export type LossRow = {
+	id: string;
+	date: string;
+	description: string;
+	amount: number;
+	source: "ORDER" | "MANUAL";
+	orderId: string | null;
+	createdAt: string;
+};
+
 export type ReportSummary = {
 	from: string;
 	to: string;
@@ -251,6 +273,24 @@ export type ReportSummary = {
 	method: { cashIn: number; cashOut: number; transferIn: number; transferOut: number };
 	rent: number;
 	payroll: number;
+	orders: {
+		pendingCount: number;
+		pendingAmount: number;
+		cancelledCount: number;
+		cancelledAmount: number;
+	};
+	loss: {
+		total: number;
+		auto: number;
+		manual: number;
+		rows: Array<{
+			id: string;
+			date: string;
+			description: string;
+			amount: number;
+			source: "ORDER" | "MANUAL";
+		}>;
+	};
 	categories: Array<{ name: string; amount: number }>;
 	daily: Array<{ date: string; income: number; expense: number; net: number }>;
 };

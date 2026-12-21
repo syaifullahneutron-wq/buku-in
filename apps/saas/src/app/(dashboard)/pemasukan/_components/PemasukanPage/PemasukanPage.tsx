@@ -21,6 +21,7 @@ import {
 	useCreateIncome,
 	useCreateShiftRecap,
 	useMovements,
+	useOrders,
 } from "@/hooks/useFinance";
 import { TransactionActions } from "@/components/finance/TransactionActions/TransactionActions";
 import { TransactionConfirmDialog } from "@/components/finance/TransactionConfirmDialog/TransactionConfirmDialog";
@@ -43,15 +44,46 @@ export function PemasukanPage() {
 	const [shift, setShift] = useState<"PAGI" | "MALAM">("PAGI");
 	const [cashIncome, setCashIncome] = useState("");
 	const [transferIncome, setTransferIncome] = useState("");
+	const [orderRows, setOrderRows] = useState<
+		Array<{ description: string; amount: string }>
+	>([]);
 	// PRD 2.H: submit opens a confirmation pop-up, saving only after approval.
 	const [confirmTab, setConfirmTab] = useState<Tab | null>(null);
 
 	const { data: categories } = useCategories();
 	const { data: movements } = useMovements();
+	const { data: pendingOrders } = useOrders("PENDING");
 	const createIncome = useCreateIncome();
 	const createRecap = useCreateShiftRecap();
 
 	const incomes = (movements ?? []).filter((m) => m.type === "INCOME");
+	const existingOrders = (pendingOrders ?? []).filter(
+		(order) => order.date.slice(0, 10) === date && order.shift === shift,
+	);
+	const recapOrders = orderRows
+		.filter((row) => row.description.trim() && Number(row.amount) > 0)
+		.map((row) => ({
+			description: row.description.trim(),
+			amount: Number(row.amount),
+		}));
+	const recapOrdersTotal = recapOrders.reduce((sum, row) => sum + row.amount, 0);
+
+	function addOrderRow() {
+		setOrderRows((rows) => [...rows, { description: "", amount: "" }]);
+	}
+
+	function updateOrderRow(
+		index: number,
+		patch: Partial<{ description: string; amount: string }>,
+	) {
+		setOrderRows((rows) =>
+			rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+		);
+	}
+
+	function removeOrderRow(index: number) {
+		setOrderRows((rows) => rows.filter((_, i) => i !== index));
+	}
 
 	// PRD 2.I: optional receipt photo, same limits as the expense form.
 	function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -105,20 +137,37 @@ export function PemasukanPage() {
 
 	function submitRecap(e: React.FormEvent) {
 		e.preventDefault();
+		for (const row of orderRows) {
+			if (!row.description.trim() && !row.amount.trim()) continue;
+			if (!row.description.trim()) {
+				toast.error("Keterangan pesanan wajib diisi");
+				return;
+			}
+			if (!Number(row.amount) || Number(row.amount) <= 0) {
+				toast.error("Nominal pesanan harus lebih dari 0");
+				return;
+			}
+		}
 		setConfirmTab("rekap");
 	}
 
 	async function saveRecap() {
 		try {
-			await createRecap.mutateAsync({
+			const result = await createRecap.mutateAsync({
 				date: new Date(date),
 				shift,
 				cashIncome: Number(cashIncome) || 0,
 				transferIncome: Number(transferIncome) || 0,
+				...(recapOrders.length > 0 ? { orders: recapOrders } : {}),
 			});
-			toast.success("Rekap shift disimpan");
+			toast.success(
+				result.recapCreated
+					? "Rekap shift disimpan"
+					: "Pesanan disimpan; rekap shift sudah ada",
+			);
 			setCashIncome("");
 			setTransferIncome("");
+			setOrderRows([]);
 			setConfirmTab(null);
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "Gagal menyimpan");
@@ -309,6 +358,78 @@ export function PemasukanPage() {
 										onChange={(e) => setTransferIncome(e.target.value)}
 									/>
 								</div>
+								<div className="flex flex-col gap-2 rounded-md border p-3">
+									<div className="flex items-start justify-between gap-2">
+										<div>
+											<Label>Pesanan Belum Dibayar</Label>
+											<p className="text-xs text-muted-foreground">
+												Tidak dihitung ke omzet. ACC di menu Pesanan.
+											</p>
+										</div>
+										<Button
+											type="button"
+											size="sm"
+											variant="outline"
+											onClick={addOrderRow}
+										>
+											+ Tambah pesanan
+										</Button>
+									</div>
+									{orderRows.map((row, index) => (
+										<div
+											key={index}
+											className="grid gap-2 sm:grid-cols-[1fr_140px_auto]"
+										>
+											<Input
+												placeholder="Keterangan pesanan"
+												value={row.description}
+												onChange={(e) =>
+													updateOrderRow(index, {
+														description: e.target.value,
+													})
+												}
+											/>
+											<Input
+												type="number"
+												min={1}
+												inputMode="numeric"
+												placeholder="Nominal"
+												value={row.amount}
+												onChange={(e) =>
+													updateOrderRow(index, { amount: e.target.value })
+												}
+											/>
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												onClick={() => removeOrderRow(index)}
+											>
+												Hapus
+											</Button>
+										</div>
+									))}
+									{existingOrders.length > 0 && (
+										<div className="border-t pt-2 text-xs">
+											<p className="font-medium">
+												Sudah tercatat menunggu ACC ({existingOrders.length}):
+											</p>
+											<ul className="mt-1 flex flex-col gap-1">
+												{existingOrders.map((order) => (
+													<li
+														key={order.id}
+														className="flex justify-between gap-2 text-muted-foreground"
+													>
+														<span className="truncate">
+															{order.description}
+														</span>
+														<span>{formatRupiah(order.amount)}</span>
+													</li>
+												))}
+											</ul>
+										</div>
+									)}
+								</div>
 								<Button type="submit" disabled={createRecap.isPending}>
 									{createRecap.isPending ? "Menyimpan..." : "Simpan Rekap"}
 								</Button>
@@ -403,6 +524,14 @@ export function PemasukanPage() {
 						label: "Omzet Transfer",
 						value: formatRupiah(Number(transferIncome) || 0),
 					},
+					...(recapOrders.length > 0
+						? [
+								{
+									label: "Pesanan belum dibayar",
+									value: `${recapOrders.length} pesanan · ${formatRupiah(recapOrdersTotal)}`,
+								},
+							]
+						: []),
 				]}
 			/>
 		</section>

@@ -391,49 +391,82 @@ export async function createShiftRecap(
 ) {
 	const date = utcDay(data.date);
 	const total = data.cashIncome + data.transferIncome;
+	const orders = data.orders ?? [];
 	return db.$transaction(async (tx) => {
 		const existing = await tx.shiftRecap.findUnique({
 			where: { userId_date_shift: { userId, date, shift: data.shift } },
 		});
-		if (existing) {
+		// Orders can still be added to a shift that was already recapped; only a
+		// duplicate recap with nothing new to save is rejected.
+		if (existing && orders.length === 0) {
 			fail(400, "Rekap shift untuk tanggal dan shift ini sudah ada");
 		}
-		const recap = await tx.shiftRecap.create({
-			data: {
-				userId,
-				date,
-				shift: data.shift,
-				cashIncome: data.cashIncome,
-				transferIncome: data.transferIncome,
-				totalIncome: total,
-			},
-		});
-		if (data.cashIncome > 0) {
-			await applyMovementTx(tx, userId, "CASH", {
-				type: "INCOME",
-				description: `Rekap shift ${data.shift}`,
-				amountIn: data.cashIncome,
-				referenceId: recap.id,
-				referenceType: "shift_recap",
+		let recap = existing;
+		if (!existing) {
+			recap = await tx.shiftRecap.create({
+				data: {
+					userId,
+					date,
+					shift: data.shift,
+					cashIncome: data.cashIncome,
+					transferIncome: data.transferIncome,
+					totalIncome: total,
+				},
+			});
+			if (data.cashIncome > 0) {
+				await applyMovementTx(tx, userId, "CASH", {
+					type: "INCOME",
+					description: `Rekap shift ${data.shift}`,
+					amountIn: data.cashIncome,
+					referenceId: recap.id,
+					referenceType: "shift_recap",
+				});
+			}
+			if (data.transferIncome > 0) {
+				await applyMovementTx(tx, userId, "TRANSFER", {
+					type: "INCOME",
+					description: `Rekap shift ${data.shift}`,
+					amountIn: data.transferIncome,
+					referenceId: recap.id,
+					referenceType: "shift_recap",
+				});
+			}
+			await writeAuditTx(tx, userId, {
+				actorId,
+				action: "CREATE",
+				entity: "shift_recap",
+				entityId: recap.id,
+				newValues: { date: date.toISOString(), shift: data.shift, total },
 			});
 		}
-		if (data.transferIncome > 0) {
-			await applyMovementTx(tx, userId, "TRANSFER", {
-				type: "INCOME",
-				description: `Rekap shift ${data.shift}`,
-				amountIn: data.transferIncome,
-				referenceId: recap.id,
-				referenceType: "shift_recap",
+		if (orders.length > 0) {
+			await tx.order.createMany({
+				data: orders.map((order) => ({
+					userId,
+					date,
+					shift: data.shift,
+					description: order.description,
+					amount: order.amount,
+					createdById: actorId,
+				})),
+			});
+			await writeAuditTx(tx, userId, {
+				actorId,
+				action: "CREATE",
+				entity: "order",
+				newValues: {
+					date: date.toISOString(),
+					shift: data.shift,
+					count: orders.length,
+					total: orders.reduce((sum, order) => sum + order.amount, 0),
+				},
 			});
 		}
-		await writeAuditTx(tx, userId, {
-			actorId,
-			action: "CREATE",
-			entity: "shift_recap",
-			entityId: recap.id,
-			newValues: { date: date.toISOString(), shift: data.shift, total },
-		});
-		return recap;
+		return {
+			...recap!,
+			recapCreated: !existing,
+			ordersCreated: orders.length,
+		};
 	});
 }
 
@@ -863,33 +896,50 @@ export async function getReport(userId: string, range: ReportQueryData) {
 	if (from > to) fail(400, "Tanggal awal harus sebelum tanggal akhir");
 	const span = { gte: from, lte: to };
 
-	const [recaps, incomes, expenses, rentCharges, payrolls, categories] =
-		await Promise.all([
-			db.shiftRecap.findMany({
-				where: { userId, date: span },
-				select: { date: true, shift: true, cashIncome: true, transferIncome: true },
-			}),
-			db.income.findMany({
-				where: { userId, date: span, deletedAt: null },
-				select: { date: true, amount: true, method: true },
-			}),
-			db.expense.findMany({
-				where: { userId, date: span, deletedAt: null },
-				select: { date: true, amount: true, method: true, categoryId: true },
-			}),
-			db.rentCharge.findMany({
-				where: { userId, date: span },
-				select: { amount: true },
-			}),
-			db.payrollPeriod.findMany({
-				where: { userId, status: "PAID", paidAt: span },
-				select: { totalNet: true },
-			}),
-			db.expenseCategory.findMany({
-				where: { userId },
-				select: { id: true, name: true },
-			}),
-		]);
+	const [
+		recaps,
+		incomes,
+		expenses,
+		rentCharges,
+		payrolls,
+		categories,
+		orders,
+		losses,
+	] = await Promise.all([
+		db.shiftRecap.findMany({
+			where: { userId, date: span },
+			select: { date: true, shift: true, cashIncome: true, transferIncome: true },
+		}),
+		db.income.findMany({
+			where: { userId, date: span, deletedAt: null },
+			select: { date: true, amount: true, method: true, shift: true },
+		}),
+		db.expense.findMany({
+			where: { userId, date: span, deletedAt: null },
+			select: { date: true, amount: true, method: true, categoryId: true },
+		}),
+		db.rentCharge.findMany({
+			where: { userId, date: span },
+			select: { amount: true },
+		}),
+		db.payrollPeriod.findMany({
+			where: { userId, status: "PAID", paidAt: span },
+			select: { totalNet: true },
+		}),
+		db.expenseCategory.findMany({
+			where: { userId },
+			select: { id: true, name: true },
+		}),
+		db.order.findMany({
+			where: { userId, date: span },
+			select: { status: true, amount: true },
+		}),
+		db.loss.findMany({
+			where: { userId, date: span },
+			orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+			select: { id: true, date: true, description: true, amount: true, source: true },
+		}),
+	]);
 
 	const dayKey = (date: Date) => date.toISOString().slice(0, 10);
 	const daily = new Map<string, { income: number; expense: number }>();
@@ -920,6 +970,9 @@ export async function getReport(userId: string, range: ReportQueryData) {
 		totalIncome += income.amount;
 		if (income.method === "CASH") method.cashIn += income.amount;
 		else method.transferIn += income.amount;
+		// Paid customer orders carry the shift that worked them.
+		if (income.shift === "PAGI") shift.pagi += income.amount;
+		else if (income.shift === "MALAM") shift.malam += income.amount;
 		add(income.date, "income", income.amount);
 	}
 	for (const expense of expenses) {
@@ -933,6 +986,11 @@ export async function getReport(userId: string, range: ReportQueryData) {
 		add(expense.date, "expense", expense.amount);
 	}
 
+	const pendingOrders = orders.filter((row) => row.status === "PENDING");
+	const cancelledOrders = orders.filter((row) => row.status === "CANCELLED");
+	const sum = (rows: Array<{ amount: number }>) =>
+		rows.reduce((acc, row) => acc + row.amount, 0);
+
 	return {
 		from: dayKey(from),
 		to: dayKey(to),
@@ -943,6 +1001,24 @@ export async function getReport(userId: string, range: ReportQueryData) {
 		method,
 		rent: rentCharges.reduce((acc, row) => acc + row.amount, 0),
 		payroll: payrolls.reduce((acc, row) => acc + row.totalNet, 0),
+		orders: {
+			pendingCount: pendingOrders.length,
+			pendingAmount: sum(pendingOrders),
+			cancelledCount: cancelledOrders.length,
+			cancelledAmount: sum(cancelledOrders),
+		},
+		loss: {
+			total: sum(losses),
+			auto: sum(losses.filter((row) => row.source === "ORDER")),
+			manual: sum(losses.filter((row) => row.source === "MANUAL")),
+			rows: losses.map((row) => ({
+				id: row.id,
+				date: dayKey(row.date),
+				description: row.description,
+				amount: row.amount,
+				source: row.source,
+			})),
+		},
 		categories: [...byCategory.entries()]
 			.map(([name, amount]) => ({ name, amount }))
 			.sort((a, b) => b.amount - a.amount),
