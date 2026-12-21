@@ -240,6 +240,37 @@ function sumItem(
 	return { gross, net: gross - deduct.late - deduct.other };
 }
 
+/**
+ * Shift revenue used for targets: recap omzet plus customer orders worked by
+ * that shift — paid or still pending, since the work was already done. Hangus
+ * (CANCELLED) orders are excluded.
+ */
+async function shiftRevenueByDay(
+	userId: string,
+	range: { gte: Date; lte: Date },
+) {
+	const [recaps, orders] = await Promise.all([
+		db.shiftRecap.findMany({
+			where: { userId, date: range },
+			select: { date: true, shift: true, totalIncome: true },
+		}),
+		db.order.findMany({
+			where: { userId, date: range, status: { in: ["PENDING", "PAID"] } },
+			select: { date: true, shift: true, amount: true },
+		}),
+	]);
+	const byDay = new Map<string, { PAGI: number; MALAM: number }>();
+	const add = (date: Date, shift: "PAGI" | "MALAM", amount: number) => {
+		const key = date.toISOString().slice(0, 10);
+		const day = byDay.get(key) ?? { PAGI: 0, MALAM: 0 };
+		day[shift] += amount;
+		byDay.set(key, day);
+	};
+	for (const recap of recaps) add(recap.date, recap.shift, recap.totalIncome);
+	for (const order of orders) add(order.date, order.shift, order.amount);
+	return byDay;
+}
+
 export async function listPayrollPeriods(userId: string) {
 	const [periods, rule] = await Promise.all([
 		db.payrollPeriod.findMany({
@@ -252,26 +283,11 @@ export async function listPayrollPeriods(userId: string) {
 	]);
 	if (periods.length === 0) return [];
 
-	// PRD 3.E: compare each period's shift income with the Owner's target.
-	// Shift revenue lives in ShiftRecap (createShiftRecap never writes an
-	// Income row), so reading Income here left `actual` stuck at 0.
-	const recaps = await db.shiftRecap.findMany({
-		where: {
-			userId,
-			date: {
-				gte: periods[periods.length - 1]!.startDate,
-				lte: periods[0]!.endDate,
-			},
-		},
-		select: { date: true, shift: true, totalIncome: true },
+	// PRD 3.E: compare each period's shift revenue with the Owner's target.
+	const byDay = await shiftRevenueByDay(userId, {
+		gte: periods[periods.length - 1]!.startDate,
+		lte: periods[0]!.endDate,
 	});
-	const byDay = new Map<string, { PAGI: number; MALAM: number }>();
-	for (const recap of recaps) {
-		const key = recap.date.toISOString().slice(0, 10);
-		const day = byDay.get(key) ?? { PAGI: 0, MALAM: 0 };
-		day[recap.shift] += recap.totalIncome;
-		byDay.set(key, day);
-	}
 
 	return periods.map((period) => {
 		const actual = { PAGI: 0, MALAM: 0 };
@@ -306,7 +322,7 @@ export async function createPayrollPeriod(
 		gte: utcDay(data.startDate),
 		lte: utcDay(data.endDate),
 	};
-	const [rule, records, recaps] = await Promise.all([
+	const [rule, records, byDay] = await Promise.all([
 		getPayrollRule(userId),
 		db.attendanceRecord.findMany({
 			where: { employeeId: { in: employees.map((e) => e.id) }, date: range },
@@ -319,17 +335,9 @@ export async function createPayrollPeriod(
 			},
 		}),
 		// PRD 3.E: the daily-target bonus needs the per-day shift revenue.
-		db.shiftRecap.findMany({
-			where: { userId, date: range },
-			select: { date: true, shift: true, totalIncome: true },
-		}),
+		shiftRevenueByDay(userId, range),
 	]);
 	const empById = new Map(employees.map((e) => [e.id, e]));
-	const recapByDay = new Map<string, number>();
-	for (const recap of recaps) {
-		const key = `${recap.date.toISOString().slice(0, 10)}|${recap.shift}`;
-		recapByDay.set(key, (recapByDay.get(key) ?? 0) + recap.totalIncome);
-	}
 	const stats = new Map<
 		string,
 		{
@@ -368,7 +376,7 @@ export async function createPayrollPeriod(
 			const shift = shiftOf(record.shift, empById.get(record.employeeId)?.shift);
 			const day = record.date.toISOString().slice(0, 10);
 			const target = shift === "PAGI" ? rule.targetPagi : rule.targetMalam;
-			if (shift && target > 0 && (recapByDay.get(`${day}|${shift}`) ?? 0) >= target) {
+			if (shift && target > 0 && (byDay.get(day)?.[shift] ?? 0) >= target) {
 				row.targetDays.add(day);
 			}
 		}

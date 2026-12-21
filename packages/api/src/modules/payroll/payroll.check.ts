@@ -161,7 +161,8 @@ async function main() {
 		);
 		assert(accepted !== "accepted", "a Draft period must not be cancelled again");
 
-		// PRD 3.E: shift targets compare against ShiftRecap revenue.
+		// PRD 3.E: shift targets compare against recap + customer orders (pending
+		// orders count too; hangus orders do not).
 		await savePayrollRule(user.id, {
 			bonusOnTime: 10_000,
 			bonusOnTimeMinDays: 1,
@@ -177,14 +178,25 @@ async function main() {
 		await createShiftRecap(user.id, {
 			date: utcDay(),
 			shift: "PAGI",
-			cashIncome: 60_000,
+			cashIncome: 30_000,
 			transferIncome: 0,
+			orders: [{ description: "Fotokopi", amount: 25_000 }],
+		});
+		await db.order.create({
+			data: {
+				userId: user.id,
+				date: utcDay(),
+				shift: "PAGI",
+				description: "Hangus",
+				amount: 20_000,
+				status: "CANCELLED",
+			},
 		});
 		const withTargets = await listPayrollPeriods(user.id);
 		const today = withTargets.find((p) => p.id === period.id);
 		assert(today?.targets !== undefined, "period must carry targets");
 		assert(
-			today.targets.PAGI.actual === 60_000,
+			today.targets.PAGI.actual === 55_000,
 			`PAGI actual: ${today.targets.PAGI.actual}`,
 		);
 		assert(

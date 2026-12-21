@@ -54,7 +54,8 @@ export function PayrollRuleCard() {
 				<CardTitle>Aturan Gaji</CardTitle>
 				<CardDescription>
 					Dipakai saat periode baru dibuat; komponen tiap karyawan masih bisa
-					diubah manual.
+					diubah manual. Target shift menghitung omzet rekap ditambah pesanan
+					yang dikerjakan shift itu, sudah dibayar maupun belum.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
